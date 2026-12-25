@@ -31,7 +31,7 @@ hosted GitHub runners, small microbenchmarks or builds alone.
 | 1 | #13 | Source/backend reachability and build-matrix inventory; proven dead code only. [Inventory](bromax-reachability.md) done; removals in #62, #63, #64 | Backend-aware build and unit coverage; any build-time claims deferred |
 | 2 | #28 | Core autotuning API, mock candidates, timeout, -reprod/fallback unit tests **without selecting faster kernels** | No model changes, bounded calibration, reproducibility tests |
 | 2 | #29 and #27 | Document readiness/ownership; behavior-neutral API refactor behind existing paths | CPU/GPU-specific CTests; GPU scheduling remains gated |
-| 2 | #20 and #21 | ED shift and mixed PME correctness diagnosis and focused tests | PBC/DD/GPU-specific force/energy references as applicable |
+| 2 | #20 and #21 | ED shift fixed in PR #61. Mixed PME (#21) diagnosed and **not planned**: a CPU gather after a GPU spread was never implemented, no invalid path is reachable, and one local measurement (71 715-atom water box, one laptop GPU, 8 threads) puts the CPU gather alone at 0.35 ms per step against 1.13 ms for the whole all-GPU step. Reopen only with a workload or machine that shows a need | PBC/DD/GPU-specific force/energy references as applicable |
 | 3 | #1-5, #14-19, #23, #25-26 | Isolate hypotheses, add logging/coverage while preserving defaults | **Do not merge speedup/default selection until controlled local paired measurements** |
 | 3 | #44 | Independent cuFFT reset reproducer across supported toolkits | CUDA hardware/sanitizer; attribution evidence, no suppression |
 | Local | #51 | Published biomolecular workload provenance and GROMACS stable comparator protocol | Physically equivalent systems, published inputs, fixed-host repeats |

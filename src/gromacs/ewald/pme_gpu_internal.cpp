@@ -1359,7 +1359,11 @@ PmeGpu::PmeGpu(const gmx_pme_t&     pme,
     /* These settings are set here for the whole run; dynamic ones are set in pme_gpu_reinit() */
     /* A convenience variable. */
     settings.useDecomposition = (pme.nnodes != 1);
-    /* TODO: CPU gather with GPU spread is broken due to different theta/dtheta layout. */
+    /* Gathering always runs on the GPU. A CPU gather after a GPU spread is not implemented:
+     * the device theta/dtheta buffers use the per-warp layout of getSplineParamIndexBase(),
+     * the CPU gather the per-dimension layout of PmeAtomComm::spline, and the conversion
+     * only exists in the unit tests. docs/dev-manual/bromax-workplan.md records why this
+     * mixed mode is not planned (Bromax issue 21). */
     settings.performGPUGather = true;
     // By default GPU-side reduction is off (explicitly set here for tests, otherwise reset per-step)
     settings.useGpuForceReduction = false;
