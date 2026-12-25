@@ -195,21 +195,6 @@ void xvgrNewDataset(FILE*                            out,
 void xvgr_line_props(FILE* out, int NrSet, int LineStyle, int LineColor, const struct gmx_output_env_t* oenv);
 /* Set xvgr line styles and colors */
 
-void xvgr_box(FILE*                          out,
-              int                            LocType,
-              real                           xmin,
-              real                           ymin,
-              real                           xmax,
-              real                           ymax,
-              int                            LineStyle,
-              int                            LineWidth,
-              int                            LineColor,
-              int                            BoxFill,
-              int                            BoxColor,
-              int                            BoxPattern,
-              const struct gmx_output_env_t* oenv);
-/* Make a box */
-
 int read_xvg_legend(const std::filesystem::path& fn, double*** y, int* ny, char** subtitle, char*** legend);
 /* Read an xvg file for post processing. The number of rows is returned
  * fn is the filename, y is a pointer to a 2D array (to be allocated by

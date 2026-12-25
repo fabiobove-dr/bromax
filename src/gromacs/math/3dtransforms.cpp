@@ -51,17 +51,6 @@
 
 #define N 4
 
-void gmx_mat4_copy(mat4 a, mat4 b)
-{
-    for (int i = 0; i < N; ++i)
-    {
-        for (int j = 0; j < N; ++j)
-        {
-            b[i][j] = a[i][j];
-        }
-    }
-}
-
 void gmx_mat4_transform_point(mat4 m, const rvec x, vec4 v)
 {
     int i;
@@ -143,38 +132,4 @@ void gmx_mat4_init_translation(real tx, real ty, real tz, mat4 A)
     A[3][XX] = tx;
     A[3][YY] = ty;
     A[3][ZZ] = tz;
-}
-
-void gmx_mat4_print(FILE* fp, const char* s, mat4 A)
-{
-    int i, j;
-
-    if (fp)
-    {
-        fprintf(fp, "%s: ", s);
-        for (i = 0; i < N; i++)
-        {
-            fprintf(fp, "\t");
-            for (j = 0; j < N; j++)
-            {
-                fprintf(fp, "%10.5f", A[i][j]);
-            }
-            fprintf(fp, "\n");
-        }
-    }
-}
-
-void gmx_vec4_print(FILE* fp, const char* s, vec4 a)
-{
-    int j;
-
-    if (fp)
-    {
-        fprintf(fp, "%s: ", s);
-        for (j = 0; j < N; j++)
-        {
-            fprintf(fp, "%10.5f", a[j]);
-        }
-        fprintf(fp, "\n");
-    }
 }

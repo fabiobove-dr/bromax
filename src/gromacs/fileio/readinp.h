@@ -172,7 +172,6 @@ void create_ereal_output_placeholder(std::vector<t_inpfile>* inp, const char* na
 void create_estring_output_placeholder(std::vector<t_inpfile>* inp, const char* name, const char* def);
 
 const char* get_estr(std::vector<t_inpfile>* inp, const char* name, const char* def);
-const char* get_estr(std::vector<t_inpfile>* inp, const std::string& name, const char* def);
 
 int get_eeenum(std::vector<t_inpfile>* inp, const char* name, const char* const* defs, WarningHandler* wi);
 /* defs must be NULL terminated */

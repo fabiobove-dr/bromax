@@ -81,8 +81,6 @@ int pr_title(FILE* fp, int indent, const char* title);
 int pr_title_n(FILE* fp, int indent, const char* title, int n);
 //! Prints a title for a dumped section with two numbers suffixed (in NxM format).
 int pr_title_nxn(FILE* fp, int indent, const char* title, int n1, int n2);
-//! Prints an array of reals.
-void pr_reals(FILE* fp, int indent, const char* title, const real vec[], int n);
 //! Prints an array of doubles.
 void pr_doubles(FILE* fp, int indent, const char* title, const double* vec, int n);
 //! Prints an array of reals as a matrix with inner dimension dim.

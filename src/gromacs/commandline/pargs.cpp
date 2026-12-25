@@ -86,21 +86,6 @@ int nenum(const char* const enumc[])
     return i;
 }
 
-int opt2parg_int(const char* option, int nparg, t_pargs pa[])
-{
-    int i;
-
-    for (i = 0; (i < nparg); i++)
-    {
-        if (std::strcmp(pa[i].option, option) == 0)
-        {
-            return *pa[i].u.i;
-        }
-    }
-
-    gmx_fatal(FARGS, "No integer option %s in pargs", option);
-}
-
 gmx_bool opt2parg_bool(const char* option, int nparg, t_pargs pa[])
 {
     int i;
@@ -163,21 +148,6 @@ gmx_bool opt2parg_bSet(const char* option, int nparg, const t_pargs* pa)
     gmx_fatal(FARGS, "No such option %s in pargs", option);
 
     return FALSE; /* Too make some compilers happy */
-}
-
-const char* opt2parg_enum(const char* option, int nparg, t_pargs pa[])
-{
-    int i;
-
-    for (i = 0; (i < nparg); i++)
-    {
-        if (std::strcmp(pa[i].option, option) == 0)
-        {
-            return pa[i].u.c[0];
-        }
-    }
-
-    gmx_fatal(FARGS, "No such option %s in pargs", option);
 }
 
 /********************************************************************

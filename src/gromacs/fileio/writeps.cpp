@@ -227,16 +227,6 @@ void ps_fillbox(t_psdata* ps, real x1, real y1, real x2, real y2)
     fprintf(ps->fp, "f\n");
 }
 
-void ps_arc(t_psdata* ps, real x1, real y1, real rad, real a0, real a1)
-{
-    fprintf(ps->fp, "%g %g %g %g %g arc s\n", x1, y1, rad, a0, a1);
-}
-
-void ps_fillarc(t_psdata* ps, real x1, real y1, real rad, real a0, real a1)
-{
-    fprintf(ps->fp, "%g %g %g %g %g arc f\n", x1, y1, rad, a0, a1);
-}
-
 void ps_arcslice(t_psdata* ps, real xc, real yc, real rad1, real rad2, real a0, real a1)
 {
     fprintf(ps->fp, "newpath %g %g %g %g %g arc %g %g %g %g %g arcn closepath s\n", xc, yc, rad1, a0, a1, xc, yc, rad2, a1, a0);
@@ -245,11 +235,6 @@ void ps_arcslice(t_psdata* ps, real xc, real yc, real rad1, real rad2, real a0, 
 void ps_fillarcslice(t_psdata* ps, real xc, real yc, real rad1, real rad2, real a0, real a1)
 {
     fprintf(ps->fp, "newpath %g %g %g %g %g arc %g %g %g %g %g arcn closepath f\n", xc, yc, rad1, a0, a1, xc, yc, rad2, a1, a0);
-}
-
-void ps_circle(t_psdata* ps, real x1, real y1, real rad)
-{
-    ps_arc(ps, x1, y1, rad, 0, 360);
 }
 
 void ps_font(t_psdata* ps, Fonts font, real size)

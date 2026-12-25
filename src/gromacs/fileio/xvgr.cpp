@@ -405,39 +405,6 @@ void xvgr_line_props(FILE* out, int NrSet, int LineStyle, int LineColor, const g
     }
 }
 
-static constexpr std::array<const char*, 2> LocTypeStr = { "view", "world" };
-static constexpr std::array<const char*, 3> BoxFillStr = { "none", "color", "pattern" };
-
-void xvgr_box(FILE*                   out,
-              int                     LocType,
-              real                    xmin,
-              real                    ymin,
-              real                    xmax,
-              real                    ymax,
-              int                     LineStyle,
-              int                     LineWidth,
-              int                     LineColor,
-              int                     BoxFill,
-              int                     BoxColor,
-              int                     BoxPattern,
-              const gmx_output_env_t* oenv)
-{
-    if (output_env_get_print_xvgr_codes(oenv))
-    {
-        fprintf(out, "@with box\n");
-        fprintf(out, "@    box on\n");
-        fprintf(out, "@    box loctype %s\n", LocTypeStr[LocType]);
-        fprintf(out, "@    box %g, %g, %g, %g\n", xmin, ymin, xmax, ymax);
-        fprintf(out, "@    box linestyle %d\n", LineStyle);
-        fprintf(out, "@    box linewidth %d\n", LineWidth);
-        fprintf(out, "@    box color %d\n", LineColor);
-        fprintf(out, "@    box fill %s\n", BoxFillStr[BoxFill]);
-        fprintf(out, "@    box fill color %d\n", BoxColor);
-        fprintf(out, "@    box fill pattern %d\n", BoxPattern);
-        fprintf(out, "@box def\n");
-    }
-}
-
 /* reads a line into ptr, adjusting len and renewing ptr if neccesary */
 static char* fgets3(FILE* fp, char** ptr, int* len, int maxlen)
 {

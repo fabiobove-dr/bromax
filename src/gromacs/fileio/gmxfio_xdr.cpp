@@ -488,13 +488,6 @@ gmx_bool gmx_fio_doe_real(t_fileio* fio, real* item, const char* desc, const cha
     return ret;
 }
 
-gmx_bool gmx_fio_doe_float(t_fileio* fio, float* item, const char* desc, const char* srcfile, int line)
-{
-    gmx_bool ret;
-    ret = do_xdr(fio, item, 1, InputOutputType::Float, desc, srcfile, line);
-    return ret;
-}
-
 gmx_bool gmx_fio_doe_double(t_fileio* fio, double* item, const char* desc, const char* srcfile, int line)
 {
     gmx_bool ret;
@@ -528,13 +521,6 @@ gmx_bool gmx_fio_doe_int(t_fileio* fio, int* item, const char* desc, const char*
     return ret;
 }
 
-gmx_bool gmx_fio_doe_int32(t_fileio* fio, int32_t* item, const char* desc, const char* srcfile, int line)
-{
-    gmx_bool ret;
-    ret = do_xdr(fio, item, 1, InputOutputType::Int32, desc, srcfile, line);
-    return ret;
-}
-
 gmx_bool gmx_fio_doe_int64(t_fileio* fio, int64_t* item, const char* desc, const char* srcfile, int line)
 {
     gmx_bool ret;
@@ -542,52 +528,10 @@ gmx_bool gmx_fio_doe_int64(t_fileio* fio, int64_t* item, const char* desc, const
     return ret;
 }
 
-gmx_bool gmx_fio_doe_uchar(t_fileio* fio, unsigned char* item, const char* desc, const char* srcfile, int line)
-{
-    gmx_bool ret;
-    ret = do_xdr(fio, item, 1, InputOutputType::UnsignedChar, desc, srcfile, line);
-    return ret;
-}
-
-gmx_bool gmx_fio_doe_char(t_fileio* fio, char* item, const char* desc, const char* srcfile, int line)
-{
-    gmx_bool ret;
-    ret = do_xdr(fio, item, 1, InputOutputType::Char, desc, srcfile, line);
-    return ret;
-}
-
-gmx_bool gmx_fio_doe_ushort(t_fileio* fio, unsigned short* item, const char* desc, const char* srcfile, int line)
-{
-    gmx_bool ret;
-    ret = do_xdr(fio, item, 1, InputOutputType::UnsignedShort, desc, srcfile, line);
-    return ret;
-}
-
-gmx_bool gmx_fio_doe_rvec(t_fileio* fio, rvec* item, const char* desc, const char* srcfile, int line)
-{
-    gmx_bool ret;
-    ret = do_xdr(fio, item, 1, InputOutputType::RVec, desc, srcfile, line);
-    return ret;
-}
-
-gmx_bool gmx_fio_doe_ivec(t_fileio* fio, ivec* item, const char* desc, const char* srcfile, int line)
-{
-    gmx_bool ret;
-    ret = do_xdr(fio, item, 1, InputOutputType::IVec, desc, srcfile, line);
-    return ret;
-}
-
 gmx_bool gmx_fio_doe_string(t_fileio* fio, char* item, const char* desc, const char* srcfile, int line)
 {
     gmx_bool ret;
     ret = do_xdr(fio, item, 1, InputOutputType::String, desc, srcfile, line);
-    return ret;
-}
-
-gmx_bool gmx_fio_doe_opaque(t_fileio* fio, char* data, std::size_t size, const char* desc, const char* srcfile, int line)
-{
-    gmx_bool ret;
-    ret = do_xdr(fio, data, size, InputOutputType::Opaque, desc, srcfile, line);
     return ret;
 }
 
@@ -629,28 +573,6 @@ gmx_bool gmx_fio_ndoe_double(t_fileio* fio, double* item, int n, const char* des
 }
 
 
-gmx_bool gmx_fio_ndoe_gmx_bool(t_fileio* fio, gmx_bool* item, int n, const char* desc, const char* srcfile, int line)
-{
-    gmx_bool ret = TRUE;
-    int      i;
-
-    for (i = 0; i < n; i++)
-    {
-        if (fio->bRead)
-        {
-            int itmp = 0;
-            ret      = ret && do_xdr(fio, &itmp, 1, InputOutputType::Int, desc, srcfile, line);
-            item[i]  = (itmp != 0);
-        }
-        else
-        {
-            int itmp = static_cast<int>(item[i]);
-            ret      = ret && do_xdr(fio, &itmp, 1, InputOutputType::Int, desc, srcfile, line);
-        }
-    }
-    return ret;
-}
-
 gmx_bool gmx_fio_ndoe_int(t_fileio* fio, int* item, int n, const char* desc, const char* srcfile, int line)
 {
     gmx_bool ret = TRUE;
@@ -682,42 +604,11 @@ gmx_bool gmx_fio_ndoe_uchar(t_fileio* fio, unsigned char* item, int n, const cha
     return ret;
 }
 
-gmx_bool gmx_fio_ndoe_char(t_fileio* fio, char* item, int n, const char* desc, const char* srcfile, int line)
-{
-    gmx_bool ret = TRUE;
-    ret          = ret && do_xdr(fio, item, n, InputOutputType::CharArray, desc, srcfile, line);
-    return ret;
-}
-
-
-gmx_bool gmx_fio_ndoe_ushort(t_fileio* fio, unsigned short* item, int n, const char* desc, const char* srcfile, int line)
-{
-    gmx_bool ret = TRUE;
-    int      i;
-    for (i = 0; i < n; i++)
-    {
-        ret = ret && do_xdr(fio, &(item[i]), 1, InputOutputType::UnsignedShort, desc, srcfile, line);
-    }
-    return ret;
-}
-
 
 gmx_bool gmx_fio_ndoe_rvec(t_fileio* fio, rvec* item, int n, const char* desc, const char* srcfile, int line)
 {
     gmx_bool ret = TRUE;
     ret          = ret && do_xdr(fio, item, n, InputOutputType::RVecArray, desc, srcfile, line);
-    return ret;
-}
-
-
-gmx_bool gmx_fio_ndoe_ivec(t_fileio* fio, ivec* item, int n, const char* desc, const char* srcfile, int line)
-{
-    gmx_bool ret = TRUE;
-    int      i;
-    for (i = 0; i < n; i++)
-    {
-        ret = ret && do_xdr(fio, &(item[i]), 1, InputOutputType::IVec, desc, srcfile, line);
-    }
     return ret;
 }
 

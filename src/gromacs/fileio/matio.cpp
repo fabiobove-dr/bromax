@@ -174,15 +174,6 @@ void printcmap(FILE* out, int n, const t_mapping map[])
     }
 }
 
-void writecmap(const std::filesystem::path& fn, int n, const t_mapping map[])
-{
-    FILE* out;
-
-    out = gmx_fio_fopen(fn, "w");
-    printcmap(out, n, map);
-    gmx_fio_fclose(out);
-}
-
 static char* fgetline(char** line, int llmax, int* llalloc, FILE* in)
 {
     char* fg;

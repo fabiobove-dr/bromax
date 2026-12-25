@@ -109,20 +109,6 @@ int pr_title_nxn(FILE* fp, int indent, const char* title, int n1, int n2)
     return (indent + INDENT);
 }
 
-void pr_reals(FILE* fp, int indent, const char* title, const real* vec, int n)
-{
-    if (available(fp, vec, indent, title))
-    {
-        pr_indent(fp, indent);
-        fprintf(fp, "%s:\t", title);
-        for (int i = 0; i < n; i++)
-        {
-            fprintf(fp, "  %10g", vec[i]);
-        }
-        fprintf(fp, "\n");
-    }
-}
-
 void pr_doubles(FILE* fp, int indent, const char* title, const double* vec, int n)
 {
     if (available(fp, vec, indent, title))

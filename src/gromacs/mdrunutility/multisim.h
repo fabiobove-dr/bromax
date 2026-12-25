@@ -121,9 +121,6 @@ struct gmx_multisim_t
 //! Calculate the sum over the simulations of an array of ints
 void gmx_sumi_sim(int nr, int r[], const gmx_multisim_t* ms);
 
-//! Calculate the sum over the simulations of an array of large ints, the size of r cannot exceed MAX_INT
-void gmx_sumli_sim(gmx::ArrayRef<int64_t> r, const gmx_multisim_t& ms);
-
 //! Calculate the sum over the simulations of an array of floats
 void gmx_sumf_sim(int nr, float r[], const gmx_multisim_t* ms);
 

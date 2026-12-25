@@ -130,14 +130,6 @@ public:
     int computeStorageLocation(int index) const;
 
     /*! \brief
-     * Computes an index into \a frames_ that is one past the last frame
-     * stored.
-     *
-     * Does not throw.
-     */
-    size_t endStorageLocation() const;
-
-    /*! \brief
      * Extends \a frames_ to a new size.
      *
      * \throws std::bad_alloc if out of memory.
@@ -420,20 +412,6 @@ int AnalysisDataStorageImpl::computeStorageLocation(int index) const
         return -1;
     }
     return index % frames_.size();
-}
-
-
-size_t AnalysisDataStorageImpl::endStorageLocation() const
-{
-    if (storeAll())
-    {
-        return frames_.size();
-    }
-    if (frames_[0]->frameIndex() == 0 || firstFrameLocation_ == 0)
-    {
-        return frames_.size() - 1;
-    }
-    return firstFrameLocation_ - 1;
 }
 
 
