@@ -60,24 +60,40 @@ class QualityGateTests(unittest.TestCase):
 
     def test_header_selects_transitive_consumer(self):
         root = Path("/repo")
+        build = root / "build"
         commands = [
             {"file": "/repo/consumer.cpp", "output": "consumer.o"},
+            {"file": "/repo/relative.cpp", "output": "relative.o"},
             {"file": "/repo/unrelated.cpp", "output": "unrelated.o"},
         ]
+        # Ninja lists project headers relative to the build directory
         dependencies = (
             "consumer.o: #deps 2, deps mtime 1 (VALID)\n"
             "    /repo/wrapper.h\n    /repo/changed.h\n\n"
+            "relative.o: #deps 1, deps mtime 1 (VALID)\n"
+            "    ../changed.h\n\n"
             "unrelated.o: #deps 1, deps mtime 1 (VALID)\n"
-            "    /repo/other.h\n"
+            "    ../other.h\n"
         )
         self.assertEqual(
-            quality.tidy_sources(commands, ["changed.h"], dependencies, root),
-            ["/repo/consumer.cpp"],
+            quality.tidy_sources(commands, ["changed.h"], dependencies, root, build),
+            ["/repo/consumer.cpp", "/repo/relative.cpp"],
         )
         self.assertEqual(
-            quality.tidy_sources(commands, ["unrelated.cpp"], dependencies, root),
+            quality.tidy_sources(
+                commands, ["unrelated.cpp"], dependencies, root, build
+            ),
             ["/repo/unrelated.cpp"],
         )
+
+    def test_widely_included_header_samples_consumers(self):
+        sources = [f"/repo/{i:03}.cpp" for i in range(50)]
+        changed = {"/repo/007.cpp"}
+        self.assertEqual(quality.sample_consumers(sources, changed, 49), sources)
+        sampled = quality.sample_consumers(sources, changed, 10)
+        self.assertEqual(len(sampled), 11)
+        self.assertIn("/repo/007.cpp", sampled)
+        self.assertEqual(sampled, quality.sample_consumers(sources, changed, 10))
 
     @unittest.skipUnless(
         all(shutil.which(tool) for tool in ("clang-tidy-18", "clang++-18", "ninja")),
@@ -87,7 +103,9 @@ class QualityGateTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             subprocess.run(["git", "init", "-q", directory], check=True)
-            (root / ".gitattributes").write_text("*.h filter=complete_formatting\n")
+            (root / ".gitattributes").write_text(
+                "*.h filter=complete_formatting\n*.cpp filter=complete_formatting\n"
+            )
             (root / ".clang-tidy").write_text(
                 "Checks: '-*,clang-analyzer-core.DivideZero,bugprone-branch-clone'\n"
                 "HeaderFilterRegex: .*\nWarningsAsErrors: '*'\n"
@@ -103,12 +121,13 @@ class QualityGateTests(unittest.TestCase):
             source.write_text(
                 '#include "fixture.h"\n#include "inherited.h"\n'
                 "int f() { return division() + inherited(1); }\n"
+                "int own(int x) { if (x) { return 2; } else { return 2; } }\n"
             )
             (root / "build.ninja").write_text(
                 "rule compile\n"
                 "  command = clang++-18 -MD -MF $out.d -c $in -o $out\n"
                 "  depfile = $out.d\n  deps = gcc\n"
-                f"build fixture.o: compile {source}\n"
+                "build fixture.o: compile fixture.cpp\n"
             )
             subprocess.run(["ninja", "-C", directory], check=True, capture_output=True)
             commands = [
@@ -138,6 +157,11 @@ class QualityGateTests(unittest.TestCase):
             (root / "changed-files.json").write_text(json.dumps(["inherited.h"]))
             changed = subprocess.run(command, cwd=root, capture_output=True, text=True)
             self.assertNotEqual(changed.returncode, 0, changed.stdout + changed.stderr)
+            # The consumer's own inherited warning blocks only a change to it.
+            (root / "changed-files.json").write_text(json.dumps(["fixture.cpp"]))
+            own = subprocess.run(command, cwd=root, capture_output=True, text=True)
+            self.assertNotEqual(own.returncode, 0, own.stdout + own.stderr)
+            self.assertIn("fixture.cpp:4:", own.stdout + own.stderr)
             self.assertIn("bugprone-branch-clone", changed.stdout + changed.stderr)
 
     def test_git_paths_with_spaces_and_deleted_files(self):

@@ -32,6 +32,7 @@
 # the research papers on the package. Check out https://www.gromacs.org.
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 import re
@@ -41,6 +42,9 @@ import subprocess
 
 CPP_SUFFIXES = {".c", ".cpp", ".h", ".hpp", ".cu", ".cuh", ".cl", ".clh"}
 DOC_NAMES = {"README", "AUTHORS", "COPYING", "CITATION.cff"}
+# ponytail: evenly spaced sample of the consumers of changed headers, so a widely
+# included header cannot exceed the job timeout. Shard the job to analyse them all.
+MAX_HEADER_CONSUMERS = 100
 
 
 def needs_build(paths):
@@ -59,15 +63,17 @@ def changed_files(base):
     return [os.fsdecode(path) for path in output.split(b"\0") if path]
 
 
-def tidy_sources(commands, changed, dependencies, root):
+def tidy_sources(commands, changed, dependencies, root, build):
     changed = {str((root / path).resolve()) for path in changed}
+    build = str(build.resolve())
     affected = set()
     current = None
     for line in dependencies.splitlines():
         if ": #deps " in line and not line.startswith(" "):
             current = line.split(": #deps ", 1)[0]
-        elif line.startswith("    ") and line[4:] in changed:
-            if current is not None:
+        elif line.startswith("    ") and current is not None:
+            # Ninja records project headers relative to the build directory.
+            if os.path.normpath(os.path.join(build, line[4:])) in changed:
                 affected.add(current)
     return sorted(
         {
@@ -76,6 +82,16 @@ def tidy_sources(commands, changed, dependencies, root):
             if command["file"] in changed or command.get("output") in affected
         }
     )
+
+
+def sample_consumers(sources, changed, limit=MAX_HEADER_CONSUMERS):
+    consumers = [source for source in sources if source not in changed]
+    if len(consumers) <= limit:
+        return sources
+    step = len(consumers) / limit
+    kept = {consumers[int(i * step)] for i in range(limit)}
+    print(f"Sampling {limit} of {len(consumers)} consumers of changed headers.")
+    return [source for source in sources if source in changed or source in kept]
 
 
 def eligible_cpp(paths):
@@ -151,28 +167,43 @@ def main():
             )
             sources = [
                 source
-                for source in tidy_sources(commands, cpp, deps, Path.cwd())
+                for source in tidy_sources(commands, cpp, deps, Path.cwd(), args.build)
                 if "/src/external/" not in source
             ]
-            # Analyze consumers, but report header warnings only for changed files.
-            header_filter = (
-                "^("
-                + "|".join(
-                    re.escape(str((Path.cwd() / path).resolve())) for path in cpp
-                )
-                + ")$"
-            )
-            for source in sources:
-                subprocess.run(
+            changed = [str((Path.cwd() / path).resolve()) for path in cpp]
+            sources = sample_consumers(sources, set(changed))
+            # Analyze consumers, but report warnings only for changed files:
+            # the header filter admits changed headers and the line filter
+            # drops inherited warnings of unchanged consumer sources.
+            header_filter = "^(" + "|".join(re.escape(path) for path in changed) + ")$"
+            line_filter = json.dumps([{"name": path} for path in changed])
+
+            def tidy(source):
+                return subprocess.run(
                     [
                         "clang-tidy-18",
                         "-p",
                         str(args.build),
                         "--warnings-as-errors=*",
                         "--header-filter=" + header_filter,
+                        "--line-filter=" + line_filter,
                         source,
                     ],
-                    check=True,
+                    capture_output=True,
+                    text=True,
+                )
+
+            with ThreadPoolExecutor(os.cpu_count()) as pool:
+                failed = [
+                    result
+                    for result in pool.map(tidy, sources)
+                    if result.returncode != 0
+                ]
+            for result in failed:
+                print(result.stdout + result.stderr)
+            if failed:
+                raise SystemExit(
+                    f"clang-tidy failed for {len(failed)} translation units"
                 )
             if not sources:
                 print(
