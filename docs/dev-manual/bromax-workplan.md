@@ -28,7 +28,7 @@ hosted GitHub runners, small microbenchmarks or builds alone.
 | 1 | #22, PR #52 | Fast canonical NVE integrator checks; longer NVT/NPT ensemble and kinetic distribution **only after statistical calibration** | Scientific tests with original tolerance and raw evidence |
 | 1 | #48 | Triage inherited project-header Clang-Tidy findings; avoid vendored code/style mass changes | Changed-source gate and relevant tests |
 | 1 | #49, PR #50 | Immutable CPU Docker image/toolchain and short MD run proof, no paired timing | Image build, native MD smoke, CI; benchmarks deferred |
-| 1 | #13 | Source/backend reachability and build-matrix inventory; proven dead code only | Backend-aware build and unit coverage; any build-time claims deferred |
+| 1 | #13 | Source/backend reachability and build-matrix inventory; proven dead code only. [Inventory](bromax-reachability.md) done; removals in #62, #63, #64 | Backend-aware build and unit coverage; any build-time claims deferred |
 | 2 | #28 | Core autotuning API, mock candidates, timeout, -reprod/fallback unit tests **without selecting faster kernels** | No model changes, bounded calibration, reproducibility tests |
 | 2 | #29 and #27 | Document readiness/ownership; behavior-neutral API refactor behind existing paths | CPU/GPU-specific CTests; GPU scheduling remains gated |
 | 2 | #20 and #21 | ED shift and mixed PME correctness diagnosis and focused tests | PBC/DD/GPU-specific force/energy references as applicable |
