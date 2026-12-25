@@ -78,64 +78,9 @@ extern "C"
 #endif
     /* Double precision */
 
-    void F77_FUNC(dbdsdc, DBDSDC)(const char* uplo,
-                                  const char* compq,
-                                  int*        n,
-                                  double*     d,
-                                  double*     e,
-                                  double*     u,
-                                  int*        ldu,
-                                  double*     vt,
-                                  int*        ldvt,
-                                  double*     q,
-                                  int*        iq,
-                                  double*     work,
-                                  int*        iwork,
-                                  int*        info);
-
     void F77_FUNC(dgetf2, DGETF2)(int* m, int* n, double* a, int* lda, int* ipiv, int* info);
 
-    void F77_FUNC(dlamrg, DLAMRG)(int* n1, int* n2, double* a, int* dtrd1, int* dtrd2, int* index);
-
     void F77_FUNC(dlarnv, DLARNV)(int* idist, int* iseed, int* n, double* x);
-
-    void F77_FUNC(dlasd0, DLASD0)(int*    n,
-                                  int*    sqre,
-                                  double* d,
-                                  double* e,
-                                  double* u,
-                                  int*    ldu,
-                                  double* vt,
-                                  int*    ldvt,
-                                  int*    smlsiz,
-                                  int*    iwork,
-                                  double* work,
-                                  int*    info);
-
-    void F77_FUNC(dlasda, DLASDA)(int*    icompq,
-                                  int*    smlsiz,
-                                  int*    n,
-                                  int*    sqre,
-                                  double* d,
-                                  double* e,
-                                  double* u,
-                                  int*    ldu,
-                                  double* vt,
-                                  int*    k,
-                                  double* difl,
-                                  double* difr,
-                                  double* z,
-                                  double* poles,
-                                  int*    givptr,
-                                  int*    givcol,
-                                  int*    ldgcol,
-                                  int*    perm,
-                                  double* givnum,
-                                  double* c,
-                                  double* s,
-                                  double* work,
-                                  int*    iwork,
-                                  int*    info);
 
     void F77_FUNC(dlasq6, DLASQ6)(int*    i0,
                                   int*    n0,
@@ -148,47 +93,16 @@ extern "C"
                                   double* dnm1,
                                   double* dnm2);
 
-    void F77_FUNC(dorgl2,
-                  DORGL2)(int* m, int* n, int* k, double* a, int* lda, double* tau, double* work, int* info);
-
-    void F77_FUNC(dbdsqr, DBDSQR)(const char* uplo,
-                                  int*        n,
-                                  int*        ncvt,
-                                  int*        nru,
-                                  int*        ncc,
-                                  double*     d,
-                                  double*     e,
-                                  double*     vt,
-                                  int*        ldvt,
-                                  double*     u,
-                                  int*        ldu,
-                                  double*     c,
-                                  int*        ldc,
-                                  double*     work,
-                                  int*        info);
-
     void F77_FUNC(dgetrf, DGETRF)(int* m, int* n, double* a, int* lda, int* ipiv, int* info);
 
     void F77_FUNC(dgetri,
                   DGETRI)(int* n, double* a, int* lda, int* ipiv, double* work, int* lwork, int* info);
-
-    void F77_FUNC(dgetrs, DGETRS)(const char* trans,
-                                  int*        n,
-                                  int*        nrhs,
-                                  double*     a,
-                                  int*        lda,
-                                  int*        ipiv,
-                                  double*     b,
-                                  int*        ldb,
-                                  int*        info);
 
     void F77_FUNC(dtrtri,
                   DTRTRI)(const char* uplo, const char* diag, int* n, double* a, int* lda, int* info);
 
     void F77_FUNC(dtrti2,
                   DTRTI2)(const char* uplo, const char* diag, int* n, double* a, int* lda, int* info);
-
-    double F77_FUNC(dlange, DLANGE)(const char* norm, int* m, int* n, double* a, int* lda, double* work);
 
     void F77_FUNC(dlarrbx, DLARRBX)(int*    n,
                                     double* d,
@@ -207,38 +121,6 @@ extern "C"
                                     int*    iwork,
                                     int*    info);
 
-    void F77_FUNC(dlasd1, DLASD1)(int*    nl,
-                                  int*    nr,
-                                  int*    sqre,
-                                  double* d,
-                                  double* alpha,
-                                  double* beta,
-                                  double* u,
-                                  int*    ldu,
-                                  double* vt,
-                                  int*    ldvt,
-                                  int*    idxq,
-                                  int*    iwork,
-                                  double* work,
-                                  int*    info);
-
-    void F77_FUNC(dlasdq, DLASDQ)(const char* uplo,
-                                  int*        sqre,
-                                  int*        n,
-                                  int*        ncvt,
-                                  int*        nru,
-                                  int*        ncc,
-                                  double*     d,
-                                  double*     e,
-                                  double*     vt,
-                                  int*        ldvt,
-                                  double*     u,
-                                  int*        ldu,
-                                  double*     c,
-                                  int*        ldc,
-                                  double*     work,
-                                  int*        info);
-
     void F77_FUNC(dlasr, DLASR)(const char* side,
                                 const char* pivot,
                                 const char* direct,
@@ -248,9 +130,6 @@ extern "C"
                                 double*     s,
                                 double*     a,
                                 int*        lda);
-
-    void F77_FUNC(dorglq,
-                  DORGLQ)(int* m, int* n, int* k, double* a, int* lda, double* tau, double* work, int* lwork, int* info);
 
     void F77_FUNC(dormtr, DORMTR)(const char* side,
                                   const char* uplo,
@@ -265,31 +144,6 @@ extern "C"
                                   double*     work,
                                   int*        lwork,
                                   int*        info);
-
-    void F77_FUNC(dgebd2, DGEBD2)(int*    m,
-                                  int*    n,
-                                  double* a,
-                                  int*    lda,
-                                  double* d,
-                                  double* e,
-                                  double* tauq,
-                                  double* taup,
-                                  double* work,
-                                  int*    info);
-
-    void F77_FUNC(dlabrd, DLABRD)(int*    m,
-                                  int*    n,
-                                  int*    nb,
-                                  double* a,
-                                  int*    lda,
-                                  double* d,
-                                  double* e,
-                                  double* tauq,
-                                  double* taup,
-                                  double* x,
-                                  int*    ldx,
-                                  double* y,
-                                  int*    ldy);
 
     double F77_FUNC(dlanst, DLANST)(const char* norm, int* n, double* d, double* e);
 
@@ -316,59 +170,11 @@ extern "C"
                                     int*        iwork,
                                     int*        info);
 
-    void F77_FUNC(dlasd2, DLASD2)(int*    nl,
-                                  int*    nr,
-                                  int*    sqre,
-                                  int*    k,
-                                  double* d,
-                                  double* z,
-                                  double* alpha,
-                                  double* beta,
-                                  double* u,
-                                  int*    ldu,
-                                  double* vt,
-                                  int*    ldvt,
-                                  double* dsigma,
-                                  double* u2,
-                                  int*    ldu2,
-                                  double* vt2,
-                                  int*    ldvt2,
-                                  int*    idxp,
-                                  int*    idx,
-                                  int*    idxc,
-                                  int*    idxq,
-                                  int*    coltyp,
-                                  int*    info);
-
-    void F77_FUNC(dlasdt, DLASDT)(int* n, int* lvl, int* nd, int* inode, int* ndiml, int* ndimr, int* msub);
-
     void F77_FUNC(dlasrt, DLASRT)(const char* id, int* n, double* d, int* info);
 
     void F77_FUNC(dlasrt2, DLASRT2)(const char* id, int* n, double* d, int* key, int* info);
 
     void F77_FUNC(ilasrt2, ILASRT2)(const char* id, int* n, int* d, int* key, int* info);
-
-    void F77_FUNC(dorgqr,
-                  DORGQR)(int* m, int* n, int* k, double* a, int* lda, double* tau, double* work, int* lwork, int* info);
-
-    void F77_FUNC(dstebz, DSTEBZ)(const char* range,
-                                  const char* order,
-                                  int*        n,
-                                  double*     vl,
-                                  double*     vu,
-                                  int*        il,
-                                  int*        iu,
-                                  double*     abstol,
-                                  double*     d,
-                                  double*     e,
-                                  int*        m,
-                                  int*        nsplit,
-                                  double*     w,
-                                  int*        iblock,
-                                  int*        isplit,
-                                  double*     work,
-                                  int*        iwork,
-                                  int*        info);
 
     void F77_FUNC(dsteqr, DSTEQR)(const char* compz,
                                   int*        n,
@@ -379,23 +185,10 @@ extern "C"
                                   double*     work,
                                   int*        info);
 
-    void F77_FUNC(dgebrd, DGEBRD)(int*    m,
-                                  int*    n,
-                                  double* a,
-                                  int*    lda,
-                                  double* d,
-                                  double* e,
-                                  double* tauq,
-                                  double* taup,
-                                  double* work,
-                                  int*    lwork,
-                                  int*    info);
-
     void F77_FUNC(dlacpy,
                   DLACPY)(const char* uplo, int* m, int* n, double* a, int* lda, double* b, int* ldb);
 
     double F77_FUNC(dlapy2, DLAPY2)(double* x, double* y);
-
 
     void F77_FUNC(dlarrfx, DLARRFX)(int*    n,
                                     double* d,
@@ -410,27 +203,6 @@ extern "C"
                                     double* lplus,
                                     double* work,
                                     int*    info);
-
-    void F77_FUNC(dlasd3, DLASD3)(int*    nl,
-                                  int*    nr,
-                                  int*    sqre,
-                                  int*    k,
-                                  double* d,
-                                  double* q,
-                                  int*    ldq,
-                                  double* dsigma,
-                                  double* u,
-                                  int*    ldu,
-                                  double* u2,
-                                  int*    ldu2,
-                                  double* vt,
-                                  int*    ldvt,
-                                  double* vt2,
-                                  int*    ldvt2,
-                                  int*    idxc,
-                                  int*    ctot,
-                                  double* z,
-                                  int*    info);
 
     void F77_FUNC(dlaset,
                   DLASET)(const char* uplo, int* m, int* n, double* alpha, double* beta, double* a, int* lda);
@@ -474,8 +246,6 @@ extern "C"
     void F77_FUNC(ssteqr,
                   SSTEQR)(const char* compz, int* n, float* d__, float* e, float* z__, int* ldz, float* work, int* info);
 
-    void F77_FUNC(dgelq2, DGELQ2)(int* m, int* n, double* a, int* lda, double* tau, double* work, int* info);
-
     void F77_FUNC(dlae2, DLAE2)(double* a, double* b, double* c, double* rt1, double* rt2);
 
     void F77_FUNC(dlaev2,
@@ -515,29 +285,6 @@ extern "C"
                                     int*    iwork,
                                     int*    info);
 
-    void F77_FUNC(dlasd4, DLASD4)(int*    n,
-                                  int*    i,
-                                  double* d,
-                                  double* z,
-                                  double* delta,
-                                  double* rho,
-                                  double* sigma,
-                                  double* work,
-                                  int*    info);
-
-    void F77_FUNC(dlasq1, DLASQ1)(int* n, double* d, double* e, double* work, int* info);
-
-
-    void F77_FUNC(dlasv2, DLASV2)(double* f,
-                                  double* g,
-                                  double* h,
-                                  double* ssmin,
-                                  double* ssmax,
-                                  double* snr,
-                                  double* csr,
-                                  double* snl,
-                                  double* csl);
-
     void F77_FUNC(dorm2r, DORM2R)(const char* side,
                                   const char* trans,
                                   int*        m,
@@ -565,30 +312,6 @@ extern "C"
                                   int*    ifail,
                                   int*    info);
 
-    void F77_FUNC(dgelqf,
-                  DGELQF)(int* m, int* n, double* a, int* lda, double* tau, double* work, int* lwork, int* info);
-
-    void F77_FUNC(dlaebz, DLAEBZ)(int*    ijob,
-                                  int*    nitmax,
-                                  int*    n,
-                                  int*    mmax,
-                                  int*    minp,
-                                  int*    nbmin,
-                                  double* abstol,
-                                  double* reltol,
-                                  double* pivmin,
-                                  double* d,
-                                  double* e,
-                                  double* e2,
-                                  int*    nval,
-                                  double* ab,
-                                  double* c,
-                                  int*    mout,
-                                  int*    nab,
-                                  double* work,
-                                  int*    iwork,
-                                  int*    info);
-
     void F77_FUNC(dlarf, DLARF)(const char* side,
                                 int*        m,
                                 int*        n,
@@ -600,9 +323,6 @@ extern "C"
                                 double*     work);
 
     void F77_FUNC(dlartg, DLARTG)(double* f, double* g, double* cs, double* sn, double* r);
-
-    void F77_FUNC(dlasd5,
-                  DLASD5)(int* i, double* d, double* z, double* delta, double* rho, double* dsigma, double* work);
 
     void F77_FUNC(dlasq2, DLASQ2)(int* n, double* z, int* info);
 
@@ -621,33 +341,7 @@ extern "C"
 
     void F77_FUNC(dlaswp, DLASWP)(int* n, double* a, int* lda, int* k1, int* k2, int* ipiv, int* incx);
 
-    void F77_FUNC(dormbr, DORMBR)(const char* vect,
-                                  const char* side,
-                                  const char* trans,
-                                  int*        m,
-                                  int*        n,
-                                  int*        k,
-                                  double*     a,
-                                  int*        lda,
-                                  double*     tau,
-                                  double*     c,
-                                  int*        ldc,
-                                  double*     work,
-                                  int*        lwork,
-                                  int*        info);
-
-    void F77_FUNC(dsterf, DSTERF)(int* n, double* d, double* e, int* info);
-
     void F77_FUNC(dgeqr2, DGEQR2)(int* m, int* n, double* a, int* lda, double* tau, double* work, int* info);
-
-    void F77_FUNC(dlaed6, DLAED6)(int*    kniter,
-                                  int*    orgati,
-                                  double* rho,
-                                  double* d,
-                                  double* z,
-                                  double* finit,
-                                  double* tau,
-                                  int*    info);
 
     void F77_FUNC(dlarfb, DLARFB)(const char* side,
                                   const char* trans,
@@ -667,33 +361,6 @@ extern "C"
 
     void F77_FUNC(dlaruv, DLARUV)(int* iseed, int* n, double* x);
 
-    void F77_FUNC(dlasd6, DLASD6)(int*    icompq,
-                                  int*    nl,
-                                  int*    nr,
-                                  int*    sqre,
-                                  double* d,
-                                  double* vf,
-                                  double* vl,
-                                  double* alpha,
-                                  double* beta,
-                                  int*    idxq,
-                                  int*    perm,
-                                  int*    givptr,
-                                  int*    givcol,
-                                  int*    ldgcol,
-                                  double* givnum,
-                                  int*    ldgnum,
-                                  double* poles,
-                                  double* difl,
-                                  double* difr,
-                                  double* z,
-                                  int*    k,
-                                  double* c,
-                                  double* s,
-                                  double* work,
-                                  int*    iwork,
-                                  int*    info);
-
     void F77_FUNC(dlatrd, DLATRD)(const char* uplo,
                                   int*        n,
                                   int*        nb,
@@ -703,40 +370,6 @@ extern "C"
                                   double*     tau,
                                   double*     w,
                                   int*        ldw);
-
-    void F77_FUNC(dorml2, DORML2)(const char* side,
-                                  const char* trans,
-                                  int*        m,
-                                  int*        n,
-                                  int*        k,
-                                  double*     a,
-                                  int*        lda,
-                                  double*     tau,
-                                  double*     c,
-                                  int*        ldc,
-                                  double*     work,
-                                  int*        info);
-
-    void F77_FUNC(dstevr, DSTEVR)(const char* jobz,
-                                  const char* range,
-                                  int*        n,
-                                  double*     d,
-                                  double*     e,
-                                  double*     vl,
-                                  double*     vu,
-                                  int*        il,
-                                  int*        iu,
-                                  double*     abstol,
-                                  int*        m,
-                                  double*     w,
-                                  double*     z,
-                                  int*        ldz,
-                                  int*        isuppz,
-                                  double*     work,
-                                  int*        lwork,
-                                  int*        iwork,
-                                  int*        liwork,
-                                  int*        info);
 
     void F77_FUNC(dsytrd, DSYTRD)(const char* uplo,
                                   int*        n,
@@ -799,17 +432,6 @@ extern "C"
                                   int*        lwork,
                                   int*        info);
 
-    void F77_FUNC(dorgbr, DORGBR)(const char* vect,
-                                  int*        m,
-                                  int*        n,
-                                  int*        k,
-                                  double*     a,
-                                  int*        lda,
-                                  double*     tau,
-                                  double*     work,
-                                  int*        lwork,
-                                  int*        info);
-
     void F77_FUNC(dlasq5, DLASQ5)(int*    i0,
                                   int*    n0,
                                   double* z,
@@ -822,19 +444,6 @@ extern "C"
                                   double* dnm1,
                                   double* dnm2,
                                   int*    ieee);
-
-    void F77_FUNC(dlasd8, DLASD8)(int*    icompq,
-                                  int*    k,
-                                  double* d,
-                                  double* z,
-                                  double* vf,
-                                  double* vl,
-                                  double* difl,
-                                  double* difr,
-                                  int*    lddifr,
-                                  double* dsigma,
-                                  double* work,
-                                  int*    info);
 
     void F77_FUNC(dlascl, DLASCL)(const char* type,
                                   int*        kl,
@@ -868,40 +477,8 @@ extern "C"
                                   double* tol,
                                   int*    info);
 
-    void F77_FUNC(dgesdd, DGESDD)(const char* jobz,
-                                  int*        m,
-                                  int*        n,
-                                  double*     a,
-                                  int*        lda,
-                                  double*     s,
-                                  double*     u,
-                                  int*        ldu,
-                                  double*     vt,
-                                  int*        ldvt,
-                                  double*     work,
-                                  int*        lwork,
-                                  int*        iwork,
-                                  int*        info);
-
     void F77_FUNC(dsytd2,
                   DSYTD2)(const char* uplo, int* n, double* a, int* lda, double* d, double* e, double* tau, int* info);
-
-    void F77_FUNC(dormlq, DORMLQ)(const char* side,
-                                  const char* trans,
-                                  int*        m,
-                                  int*        n,
-                                  int*        k,
-                                  double*     a,
-                                  int*        lda,
-                                  double*     tau,
-                                  double*     c,
-                                  int*        ldc,
-                                  double*     work,
-                                  int*        lwork,
-                                  int*        info);
-
-    void F77_FUNC(dorg2r,
-                  DORG2R)(int* m, int* n, int* k, double* a, int* lda, double* tau, double* work, int* info);
 
     void F77_FUNC(dlasq4, DLASQ4)(int*    i0,
                                   int*    n0,
@@ -917,36 +494,6 @@ extern "C"
                                   double* tau,
                                   int*    ttype);
 
-    void F77_FUNC(dlasd7, DLASD7)(int*    icompq,
-                                  int*    nl,
-                                  int*    nr,
-                                  int*    sqre,
-                                  int*    k,
-                                  double* d,
-                                  double* z,
-                                  double* zw,
-                                  double* vf,
-                                  double* vfw,
-                                  double* vl,
-                                  double* vlw,
-                                  double* alpha,
-                                  double* beta,
-                                  double* dsigma,
-                                  int*    idx,
-                                  int*    idxp,
-                                  int*    idxq,
-                                  int*    perm,
-                                  int*    givptr,
-                                  int*    givcol,
-                                  int*    ldgcol,
-                                  double* givnum,
-                                  int*    ldgnum,
-                                  double* c,
-                                  double* s,
-                                  int*    info);
-
-    void F77_FUNC(dlas2, DLAS2)(double* f, double* g, double* h, double* ssmin, double* ssmax);
-
     void F77_FUNC(dlarfg, DLARFG)(int* n, double* alpha, double* x, int* incx, double* tau);
 
     void F77_FUNC(dlagtf, DLAGTF)(int*    n,
@@ -959,70 +506,9 @@ extern "C"
                                   int*    in,
                                   int*    info);
 
-    void F77_FUNC(dgeqrf,
-                  DGEQRF)(int* m, int* n, double* a, int* lda, double* tau, double* work, int* lwork, int* info);
-
-
     /* Single precision */
 
-    void F77_FUNC(sbdsdc, SBDSDC)(const char* uplo,
-                                  const char* compq,
-                                  int*        n,
-                                  float*      d,
-                                  float*      e,
-                                  float*      u,
-                                  int*        ldu,
-                                  float*      vt,
-                                  int*        ldvt,
-                                  float*      q,
-                                  int*        iq,
-                                  float*      work,
-                                  int*        iwork,
-                                  int*        info);
-
-    void F77_FUNC(sgetf2, SGETF2)(int* m, int* n, float* a, int* lda, int* ipiv, int* info);
-
-    void F77_FUNC(slamrg, SLAMRG)(int* n1, int* n2, float* a, int* dtrd1, int* dtrd2, int* index);
-
     void F77_FUNC(slarnv, SLARNV)(int* idist, int* iseed, int* n, float* x);
-
-    void F77_FUNC(slasd0, SLASD0)(int*   n,
-                                  int*   sqre,
-                                  float* d,
-                                  float* e,
-                                  float* u,
-                                  int*   ldu,
-                                  float* vt,
-                                  int*   ldvt,
-                                  int*   smlsiz,
-                                  int*   iwork,
-                                  float* work,
-                                  int*   info);
-
-    void F77_FUNC(slasda, SLASDA)(int*   icompq,
-                                  int*   smlsiz,
-                                  int*   n,
-                                  int*   sqre,
-                                  float* d,
-                                  float* e,
-                                  float* u,
-                                  int*   ldu,
-                                  float* vt,
-                                  int*   k,
-                                  float* difl,
-                                  float* difr,
-                                  float* z,
-                                  float* poles,
-                                  int*   givptr,
-                                  int*   givcol,
-                                  int*   ldgcol,
-                                  int*   perm,
-                                  float* givnum,
-                                  float* c,
-                                  float* s,
-                                  float* work,
-                                  int*   iwork,
-                                  int*   info);
 
     void F77_FUNC(slasq6, SLASQ6)(int*   i0,
                                   int*   n0,
@@ -1034,45 +520,6 @@ extern "C"
                                   float* dn,
                                   float* dnm1,
                                   float* dnm2);
-
-    void F77_FUNC(sorgl2,
-                  SORGL2)(int* m, int* n, int* k, float* a, int* lda, float* tau, float* work, int* info);
-
-    void F77_FUNC(sbdsqr, SBDSQR)(const char* uplo,
-                                  int*        n,
-                                  int*        ncvt,
-                                  int*        nru,
-                                  int*        ncc,
-                                  float*      d,
-                                  float*      e,
-                                  float*      vt,
-                                  int*        ldvt,
-                                  float*      u,
-                                  int*        ldu,
-                                  float*      c,
-                                  int*        ldc,
-                                  float*      work,
-                                  int*        info);
-
-    void F77_FUNC(sgetrf, SGETRF)(int* m, int* n, float* a, int* lda, int* ipiv, int* info);
-
-    void F77_FUNC(sgetri, SGETRI)(int* n, float* a, int* lda, int* ipiv, float* work, int* lwork, int* info);
-
-    void F77_FUNC(sgetrs, SGETRS)(const char* trans,
-                                  int*        n,
-                                  int*        nrhs,
-                                  float*      a,
-                                  int*        lda,
-                                  int*        ipiv,
-                                  float*      b,
-                                  int*        ldb,
-                                  int*        info);
-
-    void F77_FUNC(strtri, STRTRI)(const char* uplo, const char* diag, int* n, float* a, int* lda, int* info);
-
-    void F77_FUNC(strti2, STRTI2)(const char* uplo, const char* diag, int* n, float* a, int* lda, int* info);
-
-    float F77_FUNC(slange, SLANGE)(const char* norm, int* m, int* n, float* a, int* lda, float* work);
 
     void F77_FUNC(slarrbx, SLARRBX)(int*   n,
                                     float* d,
@@ -1091,38 +538,6 @@ extern "C"
                                     int*   iwork,
                                     int*   info);
 
-    void F77_FUNC(slasd1, SLASD1)(int*   nl,
-                                  int*   nr,
-                                  int*   sqre,
-                                  float* d,
-                                  float* alpha,
-                                  float* beta,
-                                  float* u,
-                                  int*   ldu,
-                                  float* vt,
-                                  int*   ldvt,
-                                  int*   idxq,
-                                  int*   iwork,
-                                  float* work,
-                                  int*   info);
-
-    void F77_FUNC(slasdq, SLASDQ)(const char* uplo,
-                                  int*        sqre,
-                                  int*        n,
-                                  int*        ncvt,
-                                  int*        nru,
-                                  int*        ncc,
-                                  float*      d,
-                                  float*      e,
-                                  float*      vt,
-                                  int*        ldvt,
-                                  float*      u,
-                                  int*        ldu,
-                                  float*      c,
-                                  int*        ldc,
-                                  float*      work,
-                                  int*        info);
-
     void F77_FUNC(slasr, SLASR)(const char* side,
                                 const char* pivot,
                                 const char* direct,
@@ -1132,9 +547,6 @@ extern "C"
                                 float*      s,
                                 float*      a,
                                 int*        lda);
-
-    void F77_FUNC(sorglq,
-                  SORGLQ)(int* m, int* n, int* k, float* a, int* lda, float* tau, float* work, int* lwork, int* info);
 
     void F77_FUNC(sormtr, SORMTR)(const char* side,
                                   const char* uplo,
@@ -1149,31 +561,6 @@ extern "C"
                                   float*      work,
                                   int*        lwork,
                                   int*        info);
-
-    void F77_FUNC(sgebd2, SGEBD2)(int*   m,
-                                  int*   n,
-                                  float* a,
-                                  int*   lda,
-                                  float* d,
-                                  float* e,
-                                  float* tauq,
-                                  float* taup,
-                                  float* work,
-                                  int*   info);
-
-    void F77_FUNC(slabrd, SLABRD)(int*   m,
-                                  int*   n,
-                                  int*   nb,
-                                  float* a,
-                                  int*   lda,
-                                  float* d,
-                                  float* e,
-                                  float* tauq,
-                                  float* taup,
-                                  float* x,
-                                  int*   ldx,
-                                  float* y,
-                                  int*   ldy);
 
     float F77_FUNC(slanst, SLANST)(const char* norm, int* n, float* d, float* e);
 
@@ -1200,69 +587,9 @@ extern "C"
                                     int*        iwork,
                                     int*        info);
 
-    void F77_FUNC(slasd2, SLASD2)(int*   nl,
-                                  int*   nr,
-                                  int*   sqre,
-                                  int*   k,
-                                  float* d,
-                                  float* z,
-                                  float* alpha,
-                                  float* beta,
-                                  float* u,
-                                  int*   ldu,
-                                  float* vt,
-                                  int*   ldvt,
-                                  float* dsigma,
-                                  float* u2,
-                                  int*   ldu2,
-                                  float* vt2,
-                                  int*   ldvt2,
-                                  int*   idxp,
-                                  int*   idx,
-                                  int*   idxc,
-                                  int*   idxq,
-                                  int*   coltyp,
-                                  int*   info);
-
-    void F77_FUNC(slasdt, SLASDT)(int* n, int* lvl, int* nd, int* inode, int* ndiml, int* ndimr, int* msub);
-
     void F77_FUNC(slasrt, SLASRT)(const char* id, int* n, float* d, int* info);
 
     void F77_FUNC(slasrt2, SLASRT2)(const char* id, int* n, float* d, int* key, int* info);
-
-    void F77_FUNC(sorgqr,
-                  SORGQR)(int* m, int* n, int* k, float* a, int* lda, float* tau, float* work, int* lwork, int* info);
-
-    void F77_FUNC(sstebz, SSTEBZ)(const char* range,
-                                  const char* order,
-                                  int*        n,
-                                  float*      vl,
-                                  float*      vu,
-                                  int*        il,
-                                  int*        iu,
-                                  float*      abstol,
-                                  float*      d,
-                                  float*      e,
-                                  int*        m,
-                                  int*        nsplit,
-                                  float*      w,
-                                  int*        iblock,
-                                  int*        isplit,
-                                  float*      work,
-                                  int*        iwork,
-                                  int*        info);
-
-    void F77_FUNC(sgebrd, SGEBRD)(int*   m,
-                                  int*   n,
-                                  float* a,
-                                  int*   lda,
-                                  float* d,
-                                  float* e,
-                                  float* tauq,
-                                  float* taup,
-                                  float* work,
-                                  int*   lwork,
-                                  int*   info);
 
     void F77_FUNC(slacpy, SLACPY)(const char* uplo, int* m, int* n, float* a, int* lda, float* b, int* ldb);
 
@@ -1281,27 +608,6 @@ extern "C"
                                     float* lplus,
                                     float* work,
                                     int*   info);
-
-    void F77_FUNC(slasd3, SLASD3)(int*   nl,
-                                  int*   nr,
-                                  int*   sqre,
-                                  int*   k,
-                                  float* d,
-                                  float* q,
-                                  int*   ldq,
-                                  float* dsigma,
-                                  float* u,
-                                  int*   ldu,
-                                  float* u2,
-                                  int*   ldu2,
-                                  float* vt,
-                                  int*   ldvt,
-                                  float* vt2,
-                                  int*   ldvt2,
-                                  int*   idxc,
-                                  int*   ctot,
-                                  float* z,
-                                  int*   info);
 
     void F77_FUNC(slaset,
                   SLASET)(const char* uplo, int* m, int* n, float* alpha, float* beta, float* a, int* lda);
@@ -1342,8 +648,6 @@ extern "C"
                                   int*        liwork,
                                   int*        info);
 
-    void F77_FUNC(sgelq2, SGELQ2)(int* m, int* n, float* a, int* lda, float* tau, float* work, int* info);
-
     void F77_FUNC(slae2, SLAE2)(float* a, float* b, float* c, float* rt1, float* rt2);
 
     void F77_FUNC(slaev2,
@@ -1383,29 +687,6 @@ extern "C"
                                     int*   iwork,
                                     int*   info);
 
-    void F77_FUNC(slasd4, SLASD4)(int*   n,
-                                  int*   i,
-                                  float* d,
-                                  float* z,
-                                  float* delta,
-                                  float* rho,
-                                  float* sigma,
-                                  float* work,
-                                  int*   info);
-
-    void F77_FUNC(slasq1, SLASQ1)(int* n, float* d, float* e, float* work, int* info);
-
-
-    void F77_FUNC(slasv2, SLASV2)(float* f,
-                                  float* g,
-                                  float* h,
-                                  float* ssmin,
-                                  float* ssmax,
-                                  float* snr,
-                                  float* csr,
-                                  float* snl,
-                                  float* csl);
-
     void F77_FUNC(sorm2r, SORM2R)(const char* side,
                                   const char* trans,
                                   int*        m,
@@ -1433,37 +714,10 @@ extern "C"
                                   int*   ifail,
                                   int*   info);
 
-    void F77_FUNC(sgelqf,
-                  SGELQF)(int* m, int* n, float* a, int* lda, float* tau, float* work, int* lwork, int* info);
-
-    void F77_FUNC(slaebz, SLAEBZ)(int*   ijob,
-                                  int*   nitmax,
-                                  int*   n,
-                                  int*   mmax,
-                                  int*   minp,
-                                  int*   nbmin,
-                                  float* abstol,
-                                  float* reltol,
-                                  float* pivmin,
-                                  float* d,
-                                  float* e,
-                                  float* e2,
-                                  int*   nval,
-                                  float* ab,
-                                  float* c,
-                                  int*   mout,
-                                  int*   nab,
-                                  float* work,
-                                  int*   iwork,
-                                  int*   info);
-
     void F77_FUNC(slarf,
                   SLARF)(const char* side, int* m, int* n, float* v, int* incv, float* tau, float* c, int* ldc, float* work);
 
     void F77_FUNC(slartg, SLARTG)(float* f, float* g, float* cs, float* sn, float* r);
-
-    void F77_FUNC(slasd5,
-                  SLASD5)(int* i, float* d, float* z, float* delta, float* rho, float* dsigma, float* work);
 
     void F77_FUNC(slasq2, SLASQ2)(int* n, float* z, int* info);
 
@@ -1480,29 +734,7 @@ extern "C"
                                   int*   ndiv,
                                   int*   ieee);
 
-    void F77_FUNC(slaswp, SLASWP)(int* n, float* a, int* lda, int* k1, int* k2, int* ipiv, int* incx);
-
-    void F77_FUNC(sormbr, SORMBR)(const char* vect,
-                                  const char* side,
-                                  const char* trans,
-                                  int*        m,
-                                  int*        n,
-                                  int*        k,
-                                  float*      a,
-                                  int*        lda,
-                                  float*      tau,
-                                  float*      c,
-                                  int*        ldc,
-                                  float*      work,
-                                  int*        lwork,
-                                  int*        info);
-
-    void F77_FUNC(ssterf, SSTERF)(int* n, float* d, float* e, int* info);
-
     void F77_FUNC(sgeqr2, SGEQR2)(int* m, int* n, float* a, int* lda, float* tau, float* work, int* info);
-
-    void F77_FUNC(slaed6,
-                  SLAED6)(int* kniter, int* orgati, float* rho, float* d, float* z, float* finit, float* tau, int* info);
 
     void F77_FUNC(slarfb, SLARFB)(const char* side,
                                   const char* trans,
@@ -1522,69 +754,8 @@ extern "C"
 
     void F77_FUNC(slaruv, SLARUV)(int* iseed, int* n, float* x);
 
-    void F77_FUNC(slasd6, SLASD6)(int*   icompq,
-                                  int*   nl,
-                                  int*   nr,
-                                  int*   sqre,
-                                  float* d,
-                                  float* vf,
-                                  float* vl,
-                                  float* alpha,
-                                  float* beta,
-                                  int*   idxq,
-                                  int*   perm,
-                                  int*   givptr,
-                                  int*   givcol,
-                                  int*   ldgcol,
-                                  float* givnum,
-                                  int*   ldgnum,
-                                  float* poles,
-                                  float* difl,
-                                  float* difr,
-                                  float* z,
-                                  int*   k,
-                                  float* c,
-                                  float* s,
-                                  float* work,
-                                  int*   iwork,
-                                  int*   info);
-
     void F77_FUNC(slatrd,
                   SLATRD)(const char* uplo, int* n, int* nb, float* a, int* lda, float* e, float* tau, float* w, int* ldw);
-
-    void F77_FUNC(sorml2, SORML2)(const char* side,
-                                  const char* trans,
-                                  int*        m,
-                                  int*        n,
-                                  int*        k,
-                                  float*      a,
-                                  int*        lda,
-                                  float*      tau,
-                                  float*      c,
-                                  int*        ldc,
-                                  float*      work,
-                                  int*        info);
-
-    void F77_FUNC(sstevr, SSTEVR)(const char* jobz,
-                                  const char* range,
-                                  int*        n,
-                                  float*      d,
-                                  float*      e,
-                                  float*      vl,
-                                  float*      vu,
-                                  int*        il,
-                                  int*        iu,
-                                  float*      abstol,
-                                  int*        m,
-                                  float*      w,
-                                  float*      z,
-                                  int*        ldz,
-                                  int*        isuppz,
-                                  float*      work,
-                                  int*        lwork,
-                                  int*        iwork,
-                                  int*        liwork,
-                                  int*        info);
 
     void F77_FUNC(ssytrd, SSYTRD)(const char* uplo,
                                   int*        n,
@@ -1647,17 +818,6 @@ extern "C"
                                   int*        lwork,
                                   int*        info);
 
-    void F77_FUNC(sorgbr, SORGBR)(const char* vect,
-                                  int*        m,
-                                  int*        n,
-                                  int*        k,
-                                  float*      a,
-                                  int*        lda,
-                                  float*      tau,
-                                  float*      work,
-                                  int*        lwork,
-                                  int*        info);
-
     void F77_FUNC(slasq5, SLASQ5)(int*   i0,
                                   int*   n0,
                                   float* z,
@@ -1670,19 +830,6 @@ extern "C"
                                   float* dnm1,
                                   float* dnm2,
                                   int*   ieee);
-
-    void F77_FUNC(slasd8, SLASD8)(int*   icompq,
-                                  int*   k,
-                                  float* d,
-                                  float* z,
-                                  float* vf,
-                                  float* vl,
-                                  float* difl,
-                                  float* difr,
-                                  int*   lddifr,
-                                  float* dsigma,
-                                  float* work,
-                                  int*   info);
 
     void F77_FUNC(slascl, SLASCL)(const char* type,
                                   int*        kl,
@@ -1708,40 +855,8 @@ extern "C"
     void F77_FUNC(slagts,
                   SLAGTS)(int* job, int* n, float* a, float* b, float* c, float* d, int* in, float* y, float* tol, int* info);
 
-    void F77_FUNC(sgesdd, SGESDD)(const char* jobz,
-                                  int*        m,
-                                  int*        n,
-                                  float*      a,
-                                  int*        lda,
-                                  float*      s,
-                                  float*      u,
-                                  int*        ldu,
-                                  float*      vt,
-                                  int*        ldvt,
-                                  float*      work,
-                                  int*        lwork,
-                                  int*        iwork,
-                                  int*        info);
-
     void F77_FUNC(ssytd2,
                   SSYTD2)(const char* uplo, int* n, float* a, int* lda, float* d, float* e, float* tau, int* info);
-
-    void F77_FUNC(sormlq, SORMLQ)(const char* side,
-                                  const char* trans,
-                                  int*        m,
-                                  int*        n,
-                                  int*        k,
-                                  float*      a,
-                                  int*        lda,
-                                  float*      tau,
-                                  float*      c,
-                                  int*        ldc,
-                                  float*      work,
-                                  int*        lwork,
-                                  int*        info);
-
-    void F77_FUNC(sorg2r,
-                  SORG2R)(int* m, int* n, int* k, float* a, int* lda, float* tau, float* work, int* info);
 
     void F77_FUNC(slasq4, SLASQ4)(int*   i0,
                                   int*   n0,
@@ -1757,44 +872,10 @@ extern "C"
                                   float* tau,
                                   int*   ttype);
 
-    void F77_FUNC(slasd7, SLASD7)(int*   icompq,
-                                  int*   nl,
-                                  int*   nr,
-                                  int*   sqre,
-                                  int*   k,
-                                  float* d,
-                                  float* z,
-                                  float* zw,
-                                  float* vf,
-                                  float* vfw,
-                                  float* vl,
-                                  float* vlw,
-                                  float* alpha,
-                                  float* beta,
-                                  float* dsigma,
-                                  int*   idx,
-                                  int*   idxp,
-                                  int*   idxq,
-                                  int*   perm,
-                                  int*   givptr,
-                                  int*   givcol,
-                                  int*   ldgcol,
-                                  float* givnum,
-                                  int*   ldgnum,
-                                  float* c,
-                                  float* s,
-                                  int*   info);
-
-    void F77_FUNC(slas2, SLAS2)(float* f, float* g, float* h, float* ssmin, float* ssmax);
-
     void F77_FUNC(slarfg, SLARFG)(int* n, float* alpha, float* x, int* incx, float* tau);
 
     void F77_FUNC(slagtf,
                   SLAGTF)(int* n, float* a, float* lambda, float* b, float* c, float* tol, float* d, int* in, int* info);
-
-    void F77_FUNC(sgeqrf,
-                  SGEQRF)(int* m, int* n, float* a, int* lda, float* tau, float* work, int* lwork, int* info);
-
 
 #ifdef __cplusplus
 }
