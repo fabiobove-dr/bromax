@@ -111,8 +111,6 @@ extern "C"
 
     double F77_FUNC(dnrm2, DNRM2)(int* n, double* x, int* incx);
 
-    void F77_FUNC(drot, DROT)(int* n, double* dx, int* incx, double* dy, int* incy, double* c, double* s);
-
     void F77_FUNC(dscal, DSCAL)(int* n, double* fact, double* dx, int* incx);
 
     void F77_FUNC(dswap, DSWAP)(int* n, double* dx, int* incx, double* dy, int* incy);
@@ -186,7 +184,6 @@ extern "C"
 
     int F77_FUNC(idamax, IDAMAX)(int* n, double* dx, int* incx);
 
-
     /* Single precision versions */
     float F77_FUNC(sasum, SASUM)(int* n, float* dx, int* incx);
 
@@ -226,8 +223,6 @@ extern "C"
                   SGER)(int* m, int* n, float* alpha, float* x, int* incx, float* y, int* incy, float* a, int* lda);
 
     float F77_FUNC(snrm2, SNRM2)(int* n, float* x, int* incx);
-
-    void F77_FUNC(srot, SROT)(int* n, float* dx, int* incx, float* dy, int* incy, float* c, float* s);
 
     void F77_FUNC(sscal, SSCAL)(int* n, float* fact, float* dx, int* incx);
 
@@ -288,20 +283,7 @@ extern "C"
                                 float*      x,
                                 int*        incx);
 
-    void F77_FUNC(strsm, STRSM)(const char* side,
-                                const char* uplo,
-                                const char* transa,
-                                const char* diag,
-                                int*        m,
-                                int*        n,
-                                float*      alpha,
-                                float*      a,
-                                int*        lda,
-                                float*      b,
-                                int*        ldb);
-
     int F77_FUNC(isamax, ISAMAX)(int* n, float* dx, int* incx);
-
 
 #ifdef __cplusplus
 }
