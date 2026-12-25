@@ -133,26 +133,3 @@ void cross_corr(int n, real f[], real g[], real corr[])
     gmx_fft_destroy(fft);
     gmx_fft_cleanup();
 }
-
-void many_cross_corr(int nFunc, int* nData, real** f, real** g, real** corr)
-{
-#pragma omp parallel
-    // gmx_fft_t is not thread safe, so structure are allocated per thread.
-    {
-        int i;
-
-#pragma omp for
-        for (i = 0; i < nFunc; i++)
-        {
-            try
-            {
-                gmx_fft_t fft;
-                gmx_fft_init_1d(&fft, zeroPaddingSize(nData[i]), GMX_FFT_FLAG_CONSERVATIVE);
-                cross_corr_low(nData[i], f[i], g[i], corr[i], fft);
-                gmx_fft_destroy(fft);
-            }
-            GMX_CATCH_ALL_AND_EXIT_WITH_FATAL_ERROR
-        }
-    }
-    gmx_fft_cleanup();
-}

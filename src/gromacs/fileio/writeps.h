@@ -101,13 +101,8 @@ void ps_line(t_psdata* ps, real x1, real y1, real x2, real y2);
 
 void ps_box(t_psdata* ps, real x1, real y1, real x2, real y2);
 void ps_fillbox(t_psdata* ps, real x1, real y1, real x2, real y2);
-
-void ps_arc(t_psdata* ps, real x1, real y1, real rad, real a0, real a1);
-void ps_fillarc(t_psdata* ps, real x1, real y1, real rad, real a0, real a1);
 void ps_arcslice(t_psdata* ps, real xc, real yc, real rad1, real rad2, real a0, real a1);
 void ps_fillarcslice(t_psdata* ps, real xc, real yc, real rad1, real rad2, real a0, real a1);
-
-void ps_circle(t_psdata* ps, real x1, real y1, real rad);
 
 void ps_font(t_psdata* ps, Fonts font, real size);
 void ps_strfont(t_psdata* ps, char* font, real size);

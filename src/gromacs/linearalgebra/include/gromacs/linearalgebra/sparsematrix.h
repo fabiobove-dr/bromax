@@ -125,22 +125,6 @@ gmx_sparsematrix_t* gmx_sparsematrix_init(int nrow);
 void gmx_sparsematrix_destroy(gmx_sparsematrix_t* A);
 
 
-/*! \brief Print sparse matrix to a stream.
- *
- *  Mainly used for debugging. Be warned that the real sparse matrices used
- *  in Gromacs runs can be HUGE (think 100,000 rows).
- */
-void gmx_sparsematrix_print(FILE* stream, gmx_sparsematrix_t* A);
-
-/* Adds value at row,col. If the value did not exist
- * previously it is added, otherwise it is incremented with difference.
- *
- * The column sort order might change, so you need to run fix_sparsematrix
- * once you are done changing the matrix.
- */
-real gmx_sparsematrix_value(gmx_sparsematrix_t* A, int row, int col);
-
-
 /* Adds value at row,col. If the value did not exist
  * previously it is added, otherwise it is incremented with difference.
  *
@@ -148,18 +132,6 @@ real gmx_sparsematrix_value(gmx_sparsematrix_t* A, int row, int col);
  * once you are done changing the matrix.
  */
 void gmx_sparsematrix_increment_value(gmx_sparsematrix_t* A, int row, int col, real difference);
-
-
-/*! \brief Sort elements in each column and remove zeros.
- *
- *  Sparse matrix access is faster when the elements are stored in
- *  increasing column order in each row. In some cases previously non-zero
- *  elements will be zero after adding more data, and this routine also removes
- *  those entries to reduce the storage requirements.
- *
- *  It never hurts to run this routine if you have been updating the matrix...
- */
-void gmx_sparsematrix_compress(gmx_sparsematrix_t* A);
 
 
 /*! \brief Sparse matrix vector multiplication

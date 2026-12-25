@@ -86,65 +86,6 @@ void gmx_sparsematrix_destroy(gmx_sparsematrix_t* A)
 }
 
 
-void gmx_sparsematrix_print(FILE* stream, gmx_sparsematrix_t* A)
-{
-    int i, j, k;
-
-    for (i = 0; i < A->nrow; i++)
-    {
-        if (A->ndata[i] == 0)
-        {
-            for (j = 0; j < A->nrow; j++)
-            {
-                std::fprintf(stream, " %6.3f", 0.0);
-            }
-        }
-        else
-        {
-            k = 0;
-            for (j = 0; j < A->ndata[i]; j++)
-            {
-                while (k++ < A->data[i][j].col)
-                {
-                    std::fprintf(stream, " %6.3f", 0.0);
-                }
-                std::fprintf(stream, " %6.3f", A->data[i][j].value);
-            }
-            while (k++ < A->nrow)
-            {
-                std::fprintf(stream, " %6.3f", 0.0);
-            }
-        }
-        std::fprintf(stream, "\n");
-    }
-}
-
-
-real gmx_sparsematrix_value(gmx_sparsematrix_t* A, int row, int col)
-{
-    gmx_bool found = FALSE;
-    int      i;
-    real     value;
-
-    assert(row < A->nrow);
-
-    value = 0;
-
-    /* Find previous value */
-    for (i = 0; i < A->ndata[row] && (found == FALSE); i++)
-    {
-        if (A->data[row][i].col == col)
-        {
-            found = TRUE;
-            value = A->data[row][i].value;
-        }
-    }
-
-    /* value=0 if we didn't find any match */
-    return value;
-}
-
-
 void gmx_sparsematrix_increment_value(gmx_sparsematrix_t* A, int row, int col, real difference)
 {
     gmx_bool found = FALSE;
@@ -182,62 +123,6 @@ void gmx_sparsematrix_increment_value(gmx_sparsematrix_t* A, int row, int col, r
         /* Previous value was 0.0 */
         A->data[row][A->ndata[row]].value = difference;
         A->ndata[row]++;
-    }
-}
-
-
-/* Routine to compare column values of two entries, used for quicksort of each row.
- *
- * The data entries to compare are of the type gmx_sparsematrix_entry_t, but quicksort
- * uses void pointers as arguments, so we cast them back internally.
- */
-static int compare_columns(const void* v1, const void* v2)
-{
-    int c1 = ((gmx_sparsematrix_entry_t*)v1)->col;
-    int c2 = ((gmx_sparsematrix_entry_t*)v2)->col;
-
-    if (c1 < c2)
-    {
-        return -1;
-    }
-    else if (c1 > c2)
-    {
-        return 1;
-    }
-    else
-    {
-        return 0;
-    }
-}
-
-
-void gmx_sparsematrix_compress(gmx_sparsematrix_t* A)
-{
-    int i, j;
-
-    for (i = 0; i < A->nrow; i++)
-    {
-        /* Remove last value on this row while it is zero */
-        while (A->ndata[i] > 0 && A->data[i][A->ndata[i] - 1].value == 0)
-        {
-            A->ndata[i]--;
-        }
-
-        /* Go through values on this row and look for more zero elements */
-        for (j = 0; j < A->ndata[i]; j++)
-        {
-            /* If this element was zero, exchange it with the last non-zero
-             * element on the row (yes, this will invalidate the sort order)
-             */
-            if (A->data[i][j].value == 0)
-            {
-                A->data[i][j].value = A->data[i][A->ndata[i] - 1].value;
-                A->data[i][j].col   = A->data[i][A->ndata[i] - 1].col;
-                A->ndata[i]--;
-            }
-        }
-        /* Only non-zero elements remaining on this row. Sort them after column index */
-        std::qsort((void*)(A->data[i]), A->ndata[i], sizeof(gmx_sparsematrix_entry_t), compare_columns);
     }
 }
 

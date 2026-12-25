@@ -154,18 +154,6 @@ typedef struct
 int nenum(const char* const enumc[]);
 
 /*! \brief
- * Returns value of an etINT option.
- *
- * \param[in] option Name of etINT argument to query.
- * \param[in] nparg  Number of elements in \p pa.
- * \param[in] pa     Array of arguments.
- * \returns   Value of \p option.
- *
- * \p option must specify a valid argument in \p pa of the correct type.
- */
-int opt2parg_int(const char* option, int nparg, t_pargs pa[]);
-
-/*! \brief
  * Returns value of an etBOOL option.
  *
  * \param[in] option Name of etBOOL argument to query.
@@ -200,18 +188,6 @@ real opt2parg_real(const char* option, int nparg, t_pargs pa[]);
  * \p option must specify a valid argument in \p pa of the correct type.
  */
 const char* opt2parg_str(const char* option, int nparg, t_pargs pa[]);
-
-/*! \brief
- * Returns value of an etENUM option.
- *
- * \param[in] option Name of etENUM argument to query.
- * \param[in] nparg  Number of elements in \p pa.
- * \param[in] pa     Array of arguments.
- * \returns   Value of \p option.
- *
- * \p option must specify a valid argument in \p pa of the correct type.
- */
-const char* opt2parg_enum(const char* option, int nparg, t_pargs pa[]);
 
 /*! \brief
  * Returns whether an argument has been set.

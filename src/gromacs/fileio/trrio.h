@@ -113,20 +113,6 @@ gmx_bool gmx_trr_read_frame_data(struct t_fileio* fio, gmx_trr_header_t* sh, rve
  * Return FALSE on error
  */
 
-gmx_bool gmx_trr_read_frame(struct t_fileio* fio,
-                            int64_t*         step,
-                            real*            t,
-                            real*            lambda,
-                            rvec*            box,
-                            int*             natoms,
-                            rvec*            x,
-                            rvec*            v,
-                            rvec*            f);
-/* Read a trr frame, including the header from fp. box, x, v, f may
- * be NULL, in which case the data will be skipped over.
- * return FALSE on error
- */
-
 void gmx_trr_write_frame(struct t_fileio* fio,
                          int64_t          step,
                          real             t,

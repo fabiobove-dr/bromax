@@ -145,9 +145,6 @@ std::vector<t_mapping> readcmap(const std::filesystem::path& fn);
 void printcmap(FILE* out, int n, const t_mapping map[]);
 /* print mapping table to out */
 
-void writecmap(const std::filesystem::path& fn, int n, const t_mapping map[]);
-/* print mapping table to fn */
-
 //! Reads and returns a number of matrices from .xpm file \c fnm.
 std::vector<t_matrix> read_xpm_matrix(const std::filesystem::path& fnm);
 

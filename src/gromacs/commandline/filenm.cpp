@@ -135,21 +135,6 @@ const char* ftp2fn(int ftp, int nfile, const t_filenm fnm[])
     return nullptr;
 }
 
-gmx::ArrayRef<const std::string> ftp2fns(int ftp, int nfile, const t_filenm fnm[])
-{
-    for (int i = 0; (i < nfile); i++)
-    {
-        if (ftp == fnm[i].ftp)
-        {
-            return fnm[i].filenames;
-        }
-    }
-
-    GMX_RELEASE_ASSERT(false, "ftp2fns should be called with a valid option");
-
-    return {};
-}
-
 gmx_bool ftp2bSet(int ftp, int nfile, const t_filenm fnm[])
 {
     int i;

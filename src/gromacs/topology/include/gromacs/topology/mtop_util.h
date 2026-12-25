@@ -78,9 +78,6 @@ void gmx_mtop_count_atomtypes(const gmx_mtop_t& mtop, int state, int typecount[]
  */
 int gmx_mtop_num_molecules(const gmx_mtop_t& mtop);
 
-/* Returns the total number of residues in mtop. */
-int gmx_mtop_nres(const gmx_mtop_t& mtop);
-
 /* Returns the total number of interactions in the system of type ftype */
 int gmx_mtop_ftype_count(const gmx_mtop_t& mtop, InteractionFunction ftype);
 

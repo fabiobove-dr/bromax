@@ -98,16 +98,6 @@ int gmx_mtop_num_molecules(const gmx_mtop_t& mtop)
     return numMolecules;
 }
 
-int gmx_mtop_nres(const gmx_mtop_t& mtop)
-{
-    int nres = 0;
-    for (const gmx_molblock_t& molb : mtop.molblock)
-    {
-        nres += molb.nmol * mtop.moltype[molb.type].atoms.nres;
-    }
-    return nres;
-}
-
 int gmx_mtop_ftype_count(const gmx_mtop_t& mtop, InteractionFunction ftype)
 {
     int n = 0;

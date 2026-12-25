@@ -61,11 +61,23 @@ reachable function in the two BLAS/LAPACK directories, and no new candidate.
   of 1910 s of compile CPU time, measured once. Removed in
   [#62](https://github.com/fabiobove-dr/bromax/issues/62).
 - **68 functions without callers** in other Bromax sources (two precision
-  variants count twice), for example `gmx_sparsematrix_print`, `opt2parg_enum`,
-  `xvgr_box` and `gmx_mtop_nres`. Their names occur nowhere outside their own
-  source and header. About 11 kB of unoptimized code; the gain is maintenance,
-  not size. Each needs a last check against installed headers. Tracked in
-  [#63](https://github.com/fabiobove-dr/bromax/issues/63).
+  variants count twice), about 11 kB of unoptimized code; the gain is
+  maintenance, not size. Reviewed in
+  [#63](https://github.com/fabiobove-dr/bromax/issues/63):
+  - 52 removed (38 names): free functions such as `gmx_sparsematrix_print`,
+    `opt2parg_enum`, `xvgr_box` and `gmx_mtop_nres`, twelve `gmx_fio_doe_*`
+    and `gmx_fio_ndoe_*` serializers with their unused wrapper macros, and
+    one private member function. None was declared in an installed header.
+  - 16 kept. `gmx_wallcycle::checkStart` and `checkStop` are called when
+    `DEBUG_WCYCLE` is set. `gmx_set_error_handler` is the only way to replace
+    the fatal error handler. `logHardwareDetectionWarnings` is the only
+    reader of the warnings that device detection collects, so its missing
+    caller is a question about diagnostics, not dead code. The other twelve
+    are public member functions that complete a class interface
+    (`SurfaceAreaCalculator` setters, `StatePropagatorData` and `AtomProxy`
+    accessors, `ModularSimulatorAlgorithmBuilderHelper` registration
+    functions, `TextTableFormatter` and `WarningHandler` helpers); removing
+    them would only add divergence from upstream.
 
 ### 2. Build redundancy
 

@@ -548,11 +548,6 @@ const char* get_estr(std::vector<t_inpfile>* inp, const char* name, const char* 
     }
 }
 
-const char* get_estr(std::vector<t_inpfile>* inp, const std::string& name, const char* def)
-{
-    return get_estr(inp, name.c_str(), def);
-}
-
 /* Note that sanitizing the trailing part of inp[ii].value was the responsibility of read_inpfile() */
 int get_eeenum(std::vector<t_inpfile>* inp, const char* name, const char* const* defs, WarningHandler* wi)
 {

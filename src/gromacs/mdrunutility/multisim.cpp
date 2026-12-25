@@ -212,11 +212,6 @@ void gmx_sumi_sim(int nr, int r[], const gmx_multisim_t* ms)
     mpiAllSumReduce(nr, r, ms->mainRanksComm_);
 }
 
-void gmx_sumli_sim(gmx::ArrayRef<int64_t> r, const gmx_multisim_t& ms)
-{
-    mpiAllSumReduce(r, ms.mainRanksComm_);
-}
-
 std::vector<int> gatherIntFromMultiSimulation(const gmx_multisim_t* ms, const int localValue)
 {
     std::vector<int> valuesFromAllRanks;

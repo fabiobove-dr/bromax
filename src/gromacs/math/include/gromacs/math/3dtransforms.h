@@ -56,8 +56,6 @@ typedef real vec4[4];
  */
 typedef real mat4[4][4];
 
-void gmx_mat4_copy(mat4 a, mat4 b);
-
 void gmx_mat4_transform_point(mat4 m, const rvec x, vec4 v);
 
 /*! \brief
@@ -72,9 +70,5 @@ void gmx_mat4_init_unity(mat4 m);
 void gmx_mat4_init_rotation(int axis, real angle, mat4 A);
 
 void gmx_mat4_init_translation(real tx, real ty, real tz, mat4 A);
-
-void gmx_mat4_print(FILE* fp, const char* s, mat4 A);
-
-void gmx_vec4_print(FILE* fp, const char* s, vec4 a);
 
 #endif

@@ -309,20 +309,6 @@ unsigned int gmx_string_fullhash_func(const char* s, unsigned int hash_init)
     return hash_init;
 }
 
-unsigned int gmx_string_hash_func(const char* s, unsigned int hash_init)
-{
-    int c = 0;
-
-    while ((c = std::toupper(*s++)) != '\0')
-    {
-        if (std::isalnum(c))
-        {
-            hash_init = ((hash_init << 5) + hash_init) ^ c; /* (hash * 33) xor c */
-        }
-    }
-    return hash_init;
-}
-
 int gmx_wcmatch(const char* pattern, const char* str)
 {
     while (*pattern)

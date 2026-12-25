@@ -129,19 +129,6 @@ extern const unsigned int gmx_string_hash_init;
 unsigned int gmx_string_fullhash_func(const char* s, unsigned int hash_init);
 
 /*! \brief
- * Return a hash of the string according to Dan J. Bernsteins algorithm.
- *
- * \param[in] s          String to calculate hash for.
- * \param[in] hash_init  Initial (or previous) hash value.
- * \returns   Updated hash value (hash_init combined with string hash).
- *
- * Identical to gmx_string_fullhash_func, except that
- * this routine only uses characters for which isalnum(c) is true,
- * and all characters are converted to upper case.
- */
-unsigned int gmx_string_hash_func(const char* s, unsigned int hash_init);
-
-/*! \brief
  * Wraps lines, optionally indenting lines.
  *
  * Wraps lines at \p linewidth, indenting all following lines by \p indent

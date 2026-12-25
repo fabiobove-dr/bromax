@@ -56,19 +56,4 @@
  */
 void cross_corr(int n, real f[], real g[], real corr[]);
 
-/*! \brief
- * fft cross correlation algorithm.
- *
- * Computes corr[n] = f[n][i] (.) g[n][i], that is for nFunc
- * pairs of arrays n the cross correlation is computed in parallel
- * using OpenMP.
- *
- * \param[in] nFunc nuber of function to crosscorrelate
- * \param[in] nData number of data point in eatch function
- * \param[in] f 2D array of first function to crosscorrelate
- * \param[in] g 2D array of second function to crosscorrelate
- * \param[out] corr 2D array of the cross correlations
- */
-void many_cross_corr(int nFunc, int* nData, real** f, real** g, real** corr);
-
 #endif

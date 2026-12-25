@@ -64,9 +64,6 @@
  * group (as a \c t_block structure), and calculate the centers for
  * each group defined by the \c t_block structure separately.
  *
- * Finally, there is a function gmx_calc_comg_blocka() that takes both the
- * index group and the partitioning as a single \c t_blocka structure.
- *
  * \author Teemu Murtola <teemu.murtola@gmail.com>
  * \ingroup module_selection
  */
@@ -160,9 +157,5 @@ void gmx_calc_comg_f_block(const gmx_mtop_t* top,
                            const int         index[],
                            bool              bMass,
                            rvec              fout[]);
-/** Calculate centers of mass/geometry for a set of blocks; */
-void gmx_calc_comg_blocka(const gmx_mtop_t* top, rvec x[], const t_blocka* block, bool bMass, rvec xout[]);
-/** Calculate forces on centers of mass/geometry for a set of blocks; */
-void gmx_calc_comg_f_blocka(const gmx_mtop_t* top, rvec x[], const t_blocka* block, bool bMass, rvec xout[]);
 
 #endif

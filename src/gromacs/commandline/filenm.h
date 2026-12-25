@@ -135,13 +135,6 @@ gmx::ArrayRef<const std::string> opt2fnsIfOptionSet(const char* opt, int nfile, 
 //! Returns the first file name with type ftp, or NULL when none found.
 const char* ftp2fn(int ftp, int nfile, const t_filenm fnm[]);
 
-/*! \brief
- * Returns the filenames for the first option with type ftp.
- *
- * An assertion will fail when when none found.
- */
-gmx::ArrayRef<const std::string> ftp2fns(int ftp, int nfile, const t_filenm fnm[]);
-
 //! Returns a file pointer from the file type.
 #define ftp2FILE(ftp, nfile, fnm, mode) gmx_ffopen(ftp2fn(ftp, nfile, fnm), mode)
 

@@ -353,19 +353,6 @@ void gmx_trr_write_frame(t_fileio*   fio,
 }
 
 
-gmx_bool gmx_trr_read_frame(t_fileio* fio,
-                            int64_t*  step,
-                            real*     t,
-                            real*     lambda,
-                            rvec*     box,
-                            int*      natoms,
-                            rvec*     x,
-                            rvec*     v,
-                            rvec*     f)
-{
-    return do_trr_frame(fio, true, step, t, lambda, box, natoms, x, v, f);
-}
-
 gmx_bool gmx_trr_read_frame_data(t_fileio* fio, gmx_trr_header_t* header, rvec* box, rvec* x, rvec* v, rvec* f)
 {
     return do_trr_frame_data(fio, header, box, x, v, f);
