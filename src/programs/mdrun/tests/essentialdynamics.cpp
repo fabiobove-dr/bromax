@@ -52,8 +52,14 @@
  * - Flooding1: Flooding potential initialization (0 steps)
  * - Flooding2: Flooding potential evolution (50 steps)
  *
- * All tests run on a single rank (4-atom system too small for domain decomposition,
+ * These tests run on a single rank (4-atom system too small for domain decomposition,
  * 4076-atom flooding system matches original regressiontests single-rank behavior).
+ *
+ * In addition, the Flooding2 case is repeated with the system translated by
+ * half a box length, so that the flooded protein straddles a box face and its
+ * atoms are in different periodic images. That test runs with any number of
+ * ranks and has to reproduce the single-rank reference of the untranslated
+ * system, because flooding acts on a fitted, whole structure.
  *
  * EDI files were generated using gmx make_edi with eigenvectors from
  * essentialdynamics-eigenvec.trr (computed via PCA on the 4-atom system).
@@ -78,6 +84,7 @@
 #include <gtest/gtest.h>
 
 #include "gromacs/fileio/gmxfio.h"
+#include "gromacs/gmxpreprocess/editconf.h"
 #include "gromacs/topology/ifunc.h"
 #include "gromacs/trajectory/energyframe.h"
 #include "gromacs/utility/basenetwork.h"
@@ -156,13 +163,19 @@ const NameOfTestFromTuple<EDParameters> sc_testNamer{ std::make_tuple(useString,
 //! Helper to make reference data filenames match test names (includes both ED type and nsteps)
 const RefDataFilenameMaker<EDParameters> sc_refDataFilenameMaker{ std::make_tuple(useString, intToString) };
 
-TEST_P(EssentialDynamicsTest, WithinTolerances)
+/*! \brief Runs an ED simulation and compares energies and ED output with \p refDataFilename
+ *
+ * A non-zero \p translationAlongX translates all coordinates before the run.
+ */
+void runEssentialDynamicsTest(SimulationRunner*            runner,
+                              TestFileManager*             fileManager,
+                              const std::string&           edType,
+                              const int                    nsteps,
+                              const std::filesystem::path& refDataFilename,
+                              const real                   translationAlongX)
 {
-    GMX_MPI_TEST(RequireRankCount<1>);
-
-    auto params = GetParam();
-    auto edType = std::get<0>(params);
-    auto nsteps = std::get<1>(params);
+    SimulationRunner& runner_      = *runner;
+    TestFileManager&  fileManager_ = *fileManager;
 
     SCOPED_TRACE(formatString("Testing essential dynamics mode '%s' with %d steps", edType.c_str(), nsteps));
 
@@ -192,6 +205,24 @@ TEST_P(EssentialDynamicsTest, WithinTolerances)
     // Set up the coordinate and topology files
     // Flooding tests use a 4076-atom protein system, other ED tests use 4-atom system
     runner_.useTopGroAndNdxFromDatabase(systemBaseName);
+    if (translationAlongX != 0)
+    {
+        const std::string translatedGroFileName =
+                fileManager_.getTemporaryFilePath("translated.gro").string();
+        // As for grompp, only one rank prepares the input
+        if (gmx_node_rank() == 0)
+        {
+            CommandLine editconfCommandLine;
+            editconfCommandLine.append("editconf");
+            editconfCommandLine.addOption("-f", runner_.groFileName_);
+            editconfCommandLine.addOption("-o", translatedGroFileName);
+            editconfCommandLine.addOption("-translate", std::to_string(translationAlongX));
+            editconfCommandLine.append("0");
+            editconfCommandLine.append("0");
+            ASSERT_EQ(0, gmx_editconf(editconfCommandLine.argc(), editconfCommandLine.argv()));
+        }
+        runner_.groFileName_ = translatedGroFileName;
+    }
 
     // Construct path to EDI file in the simulation database
     std::filesystem::path ediPath = gmx::test::TestFileManager::getTestSimulationDatabaseDirectory()
@@ -215,7 +246,7 @@ TEST_P(EssentialDynamicsTest, WithinTolerances)
     ASSERT_EQ(0, runner_.callMdrun(mdrunCommandLine));
 
     // Compare results to reference data using descriptive filename based on ED type
-    TestReferenceData refData(sc_refDataFilenameMaker(GetParam()));
+    TestReferenceData refData(refDataFilename);
     auto              checker = refData.rootChecker();
 
     // Check energies with very loose tolerances appropriate for chaotic ED trajectories.
@@ -246,7 +277,34 @@ TEST_P(EssentialDynamicsTest, WithinTolerances)
     }
 }
 
-// All tests run on single rank (small systems)
+TEST_P(EssentialDynamicsTest, WithinTolerances)
+{
+    GMX_MPI_TEST(RequireRankCount<1>);
+
+    auto params = GetParam();
+    runEssentialDynamicsTest(
+            &runner_, &fileManager_, std::get<0>(params), std::get<1>(params), sc_refDataFilenameMaker(params), 0);
+}
+
+//! Test fixture for flooding with the flooded group split over periodic images
+using EssentialDynamicsPeriodicImageTest = MdrunTestFixture;
+
+TEST_F(EssentialDynamicsPeriodicImageTest, FloodingMatchesWholeProteinReference)
+{
+    // Runs with any number of ranks, so GMX_MPI_TEST is not used here
+
+    // Half the box length along x, in the precision of the coordinate file
+    const real halfBoxLength = 1.767;
+    runEssentialDynamicsTest(
+            &runner_,
+            &fileManager_,
+            "flooding2",
+            50,
+            "EssentialDynamicsTests_EssentialDynamicsTest_WithinTolerances_flooding2_50.xml",
+            halfBoxLength);
+}
+
+// These tests run on single rank (small systems)
 INSTANTIATE_TEST_SUITE_P(EssentialDynamicsTests,
                          EssentialDynamicsTest,
                          ::testing::Values(EDParameters{ "linacc", 50 },

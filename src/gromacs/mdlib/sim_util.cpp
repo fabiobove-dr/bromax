@@ -609,10 +609,7 @@ static void checkPotentialEnergyValidity(int64_t step, const gmx_enerdata_t& ene
  * \param[in,out] forceWithVirialMtsLevel1  Force and virial for MTS level1 forces, can be nullptr
  * \param[in,out] enerd            Energy buffer
  * \param[in,out] ed               Essential dynamics pointer
- * \param[in]     didNeighborSearch  Tells if we did neighbor searching this step,
- *                                   used for ED sampling
  *
- * \todo Remove didNeighborSearch, which is used incorrectly.
  * \todo Convert all other algorithms called here to ForceProviders.
  */
 static void computeSpecialForces(FILE*                fplog,
@@ -635,8 +632,7 @@ static void computeSpecialForces(FILE*                fplog,
                                  ForceWithVirial*     forceWithVirialMtsLevel0,
                                  ForceWithVirial*     forceWithVirialMtsLevel1,
                                  gmx_enerdata_t*      enerd,
-                                 edsam*               ed,
-                                 bool                 didNeighborSearch)
+                                 edsam*               ed)
 {
     /* NOTE: Currently all ForceProviders only provide forces.
      *       When they also provide energies, remove this conditional.
@@ -713,7 +709,7 @@ static void computeSpecialForces(FILE*                fplog,
          * Thus if no other algorithm (e.g. PME) requires it, the forces
          * here will contribute to the virial.
          */
-        do_flood(mpiComm, inputrec, x, forceWithVirialMtsLevel0->force_, ed, box, step, didNeighborSearch);
+        do_flood(mpiComm, inputrec, x, forceWithVirialMtsLevel0->force_, ed, box, step);
     }
 
     /* Add forces from interactive molecular dynamics (IMD), if any */
@@ -2292,8 +2288,7 @@ void do_force(FILE*                         fplog,
                              &forceOutMtsLevel0.forceWithVirial(),
                              forceOutMtsLevel1 ? &forceOutMtsLevel1->forceWithVirial() : nullptr,
                              enerd,
-                             ed,
-                             stepWork.doNeighborSearch);
+                             ed);
     }
 
     if (simulationWork.havePpDomainDecomposition && stepWork.computeForces && stepWork.useGpuFHalo
