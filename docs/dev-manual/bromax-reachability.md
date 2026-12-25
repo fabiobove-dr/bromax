@@ -47,13 +47,18 @@ that defines them (0.48 MB of unoptimized code):
 | Vendored libraries in `src/external` | 378 | 3 (thread-MPI) |
 | Other Bromax sources | 397 | 1 |
 
+The 89 internal BLAS/LAPACK routines have since been removed
+([#62](https://github.com/fabiobove-dr/bromax/issues/62)). The same seven
+builds of that change report 775 functions in 177 sources, no source without a
+reachable function in the two BLAS/LAPACK directories, and no new candidate.
+
 ### 1. Safe to remove
 
 - **89 internal BLAS/LAPACK routines** (3 BLAS, 86 LAPACK), mainly the singular
-  value decomposition chain. No reachable internal routine calls them and no
-  source outside the two directories names them. In the mixed-precision `-O3`
-  build they are 404 kB of 10.3 MB of global function text (3.9%) and 19.5 s of
-  1910 s of compile CPU time, measured once. Tracked in
+  value decomposition chain. No reachable internal routine called them and no
+  source outside the two directories named them. In the mixed-precision `-O3`
+  build they were 404 kB of 10.3 MB of global function text (3.9%) and 19.5 s
+  of 1910 s of compile CPU time, measured once. Removed in
   [#62](https://github.com/fabiobove-dr/bromax/issues/62).
 - **68 functions without callers** in other Bromax sources (two precision
   variants count twice), for example `gmx_sparsematrix_print`, `opt2parg_enum`,
@@ -66,10 +71,11 @@ that defines them (0.48 MB of unoptimized code):
 
 Needed in some configurations, compiled in more:
 
-- 112 internal BLAS/LAPACK sources are reachable in one precision only: the
-  mixed-precision build compiles 52 routines it cannot call (231 kB, 12 s of
-  compile CPU time), the double-precision build 60. No follow-up issue: the cost is small and only exists
-  without external BLAS/LAPACK.
+- 112 of the remaining 128 internal BLAS/LAPACK sources are reachable in one
+  precision only: the mixed-precision build compiles 52 routines it cannot
+  call (231 kB, 12 s of compile CPU time), the double-precision build 60. No
+  follow-up issue: the cost is small and only exists without external
+  BLAS/LAPACK.
 - `gpu_utils/gpueventsynchronizer_helpers.cpp` and
   `mdlib/constraint_gpu_helpers.cpp` are compiled in CPU-only builds, where
   nothing calls them.
