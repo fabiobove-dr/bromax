@@ -101,16 +101,17 @@ completeness, not as work to schedule.
 
 ### 3. Legacy fork infrastructure
 
-- No reference anywhere in the tree: `admin/ccache-wrapper-c.in`,
-  `admin/ccache-wrapper-cxx.in`, `admin/iwyu.sh`, `admin/iwyu.imp`.
-- `CTestConfig.cmake` only configures dashboard submission to the upstream
-  CDash server.
+Removed in [#64](https://github.com/fabiobove-dr/bromax/issues/64):
 
-These are tracked in
-[#64](https://github.com/fabiobove-dr/bromax/issues/64). `admin/ci-scripts/`
-and `admin/containers/` have no workflow caller either, but
-`github-actions.rst` documents them as retained on purpose, so they are not
-candidates.
+- `admin/ccache-wrapper-c.in`, `admin/ccache-wrapper-cxx.in`, `admin/iwyu.sh`
+  and `admin/iwyu.imp` had no reference anywhere in the tree.
+- `CTestConfig.cmake` only configured dashboard submission to the upstream
+  CDash server. Local `ctest` runs, including `ctest -D ExperimentalTest`, do
+  not need it.
+
+`admin/ci-scripts/` and `admin/containers/` have no workflow caller either,
+but `github-actions.rst` documents them as retained on purpose, so they are
+not candidates.
 
 ### 4. Keep
 
