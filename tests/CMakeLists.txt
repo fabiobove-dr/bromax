@@ -187,7 +187,9 @@ if(REGRESSIONTEST_PATH)
             #windows requires the command to be perl and not the script
             COMMAND perl "${REGRESSIONTEST_PATH}/gmxtest.pl" ${subtest} ${ARGS})
         set_tests_properties(regressiontests/${subtest} PROPERTIES
-            ENVIRONMENT "PATH=${PATH}"
+            # Sanitizer builds suppress the known leaks of complete mdrun runs here,
+            # as the inherited regression-test CI did. Unit tests stay unsuppressed.
+            ENVIRONMENT "PATH=${PATH};LSAN_OPTIONS=suppressions=${PROJECT_SOURCE_DIR}/admin/lsan-suppressions.txt:print_suppressions=0"
             LABELS "SlowGpuTest"
             RUN_SERIAL TRUE)
     endforeach()
