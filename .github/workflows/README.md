@@ -66,6 +66,41 @@ These checks do not establish GPU correctness, physical/statistical
 equivalence, or a performance baseline. Issues #22, #30 and #32 track those
 additional guardrails. Do not infer backend validation from a CPU CI pass.
 
+## Inherited clang-tidy baseline
+
+The PR gate checks changed code. It is **not** a statement that the tree is
+free of clang-tidy findings. An informational audit of `main` at `aedf63633e`
+(2026-12-25, Clang 18.1.3, CPU-only thread-MPI compilation database without
+SIMD, the 1686 translation units outside `src/external`, all headers reported)
+found 1270 distinct locations:
+
+| Location | Count | Classification |
+| --- | --- | --- |
+| Vendored colvars, PLUMED, thread_mpi, Boost STL interfaces, scope_guard | 576 | Third-party style. Not reformatted, to keep import provenance. |
+| Generated `config.h` | 229 | `cppcoreguidelines-macro-to-enum` on generated macros. Tooling. |
+| Generated selection `parser.cpp` and `scanner.cpp` | 131 | Bison/Flex output. Tooling. |
+| Project headers, checks enabled only by other directory configurations | 276 | Style, mostly `readability-identifier-length` in the legacy vector headers. |
+| Project files, checks enabled by `src/.clang-tidy` | 58 | Listed below. |
+
+The 58 project findings were: 30 `readability-redundant-inline-specifier`
+(style), 18 `cppcoreguidelines-virtual-class-destructor` on interface classes
+with a protected virtual destructor (style), 4
+`cppcoreguidelines-missing-std-forward`, 2
+`readability-avoid-return-with-void-value` and one each of
+`misc-redundant-expression` (a configuration constant that is trivially
+redundant in a CPU build), `bugprone-forward-declaration-namespace`,
+`google-build-namespaces`, `readability-identifier-length` and
+`cppcoreguidelines-avoid-non-const-global-variables`. None is a demonstrated
+correctness defect. The four forwarding findings are converting view
+constructors (`ArrayRef`, `ArrayRefWithPadding`, `SimdArrayRef`,
+`makeCheckpointArrayRef`) that must not consume their source; they carry a
+justified `NOLINTNEXTLINE`. The others remain and are reported when a PR
+changes the file that contains them. GPU-only sources are outside this
+compilation database and were not audited.
+
+Reproduce with a Clang 18 build directory:
+`run-clang-tidy-18 -p build -header-filter='.*' -quiet '^<source>/(?!src/external/)'`.
+
 ## Manual and scheduled checks
 
 Run `gh workflow run ci.yml --repo fabiobove-dr/bromax` for quality gates,

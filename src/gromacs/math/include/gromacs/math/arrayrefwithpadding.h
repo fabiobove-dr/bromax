@@ -120,8 +120,11 @@ public:
         auto constArrayRefWithPadding = o.constArrayRefWithPadding();
         *this                         = std::move(constArrayRefWithPadding);
     }
-    //! Convenience overload constructor to make an ArrayRefWithPadding<const T> from a non-const one (rvalue overload).
+    /*! \brief Convenience overload constructor to make an ArrayRefWithPadding<const T> from a non-const one (rvalue overload).
+     *
+     * The source is deliberately not forwarded: a view only reads from it. */
     template<typename U, typename = std::enable_if_t<std::is_same_v<value_type, const typename std::remove_reference_t<U>::value_type>>>
+    // NOLINTNEXTLINE(cppcoreguidelines-missing-std-forward)
     ArrayRefWithPadding(U&& o)
     {
         auto constArrayRefWithPadding = o.constArrayRefWithPadding();

@@ -189,8 +189,13 @@ public:
      *
      * This constructor is not explicit to allow directly passing
      * a temporary to a method that takes ArrayRef.
+     *
+     * The enable_if rejects lvalues, so \p o is always an rvalue. It is
+     * deliberately not forwarded: a view only reads data() and size()
+     * and must not consume its source.
      */
     template<typename U, typename = std::enable_if_t<std::is_convertible_v<typename U::pointer, pointer>>>
+    // NOLINTNEXTLINE(cppcoreguidelines-missing-std-forward)
     ArrayRef(U&& o) : begin_(o.data()), end_(o.data() + o.size())
     {
     }
