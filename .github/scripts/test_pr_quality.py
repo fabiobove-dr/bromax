@@ -163,6 +163,14 @@ class QualityGateTests(unittest.TestCase):
             self.assertNotEqual(own.returncode, 0, own.stdout + own.stderr)
             self.assertIn("fixture.cpp:4:", own.stdout + own.stderr)
             self.assertIn("bugprone-branch-clone", changed.stdout + changed.stderr)
+            # A directory whose configuration disables every check has opted out.
+            (root / ".clang-tidy").write_text("Checks: '-*'\n")
+            opted_out = subprocess.run(
+                command, cwd=root, capture_output=True, text=True
+            )
+            self.assertEqual(
+                opted_out.returncode, 0, opted_out.stdout + opted_out.stderr
+            )
 
     def test_git_paths_with_spaces_and_deleted_files(self):
         with tempfile.TemporaryDirectory() as directory:

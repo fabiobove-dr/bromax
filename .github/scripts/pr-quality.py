@@ -194,10 +194,13 @@ def main():
                 )
 
             with ThreadPoolExecutor(os.cpu_count()) as pool:
+                # A directory whose .clang-tidy disables every check has opted
+                # out of analysis; clang-tidy reports that as an error.
                 failed = [
                     result
                     for result in pool.map(tidy, sources)
                     if result.returncode != 0
+                    and "Error: no checks enabled." not in result.stderr
                 ]
             for result in failed:
                 print(result.stdout + result.stderr)
