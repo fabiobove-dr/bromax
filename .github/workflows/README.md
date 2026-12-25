@@ -38,7 +38,8 @@ using the existing per-directory `.clang-tidy` settings. Diagnostics are
 reported only for the changed files themselves, so inherited warnings in
 unchanged headers or consumer sources do not block the PR. A header with more
 than 100 consumers is analysed in an evenly spaced sample of 100 of them to
-stay within the job timeout. The broader matrices run only after this gate. CPU analysis reports sources absent from its compile
+stay within the job timeout. A source whose `.clang-tidy` disables every check,
+as in `src/gromacs/linearalgebra`, is skipped. The broader matrices run only after this gate. CPU analysis reports sources absent from its compile
 database; it cannot replace CUDA/HIP/SYCL/OpenCL configuration checks. Compiler
 cache entries are shared with the equivalent Linux Clang Release build.
 
