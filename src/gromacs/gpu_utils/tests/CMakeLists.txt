@@ -47,6 +47,7 @@ gmx_add_unit_test(GpuUtilsUnitTests gpu_utils-test HARDWARE_DETECTION
     GPU_CPP_SOURCE_FILES
         device_buffer.cpp
         gpueventsynchronizer.cpp
+        gpuregiontimer.cpp
         hostallocator.cpp
         typecasts.cpp
         pinnedmemorychecker.cpp

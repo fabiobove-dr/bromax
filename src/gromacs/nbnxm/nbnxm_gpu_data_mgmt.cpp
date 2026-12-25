@@ -937,27 +937,16 @@ void gpu_init_feppairlist(NbnxmGpu*                 nb,
         h_fepdata->exclFepHost[j] = jList[j].interacts;
     }
 
-    bool                bDoTime      = (nb->bDoTime && numiAtoms != 0);
+    // These transfers are not timed: gpu_init_pairlist() has already used the pair-list
+    // H2D timer of this locality in this step, and a region timer measures one region
+    // between reads.
     const DeviceStream& deviceStream = *nb->deviceStreams[iloc];
-
-    GpuTimers::Interaction& iTimers = nb->timers->interaction[iloc];
-
-    if (bDoTime)
-    {
-        iTimers.pl_h2d.openTimingRegion(deviceStream);
-        iTimers.didPairlistH2D = true;
-    }
 
     const DeviceContext& deviceContext = nb->deviceContext;
     reallocateDeviceBuffer(
             &d_feplist->iinr, numiAtoms, &d_feplist->numiAtoms, &d_feplist->maxNumiAtoms, deviceContext);
-    copyToDeviceBuffer(&d_feplist->iinr,
-                       h_fepdata->iinrHost.data(),
-                       0,
-                       numiAtoms,
-                       deviceStream,
-                       GpuApiCallBehavior::Async,
-                       bDoTime ? iTimers.pl_h2d.fetchNextEvent() : nullptr);
+    copyToDeviceBuffer(
+            &d_feplist->iinr, h_fepdata->iinrHost.data(), 0, numiAtoms, deviceStream, GpuApiCallBehavior::Async, nullptr);
 
     reallocateDeviceBuffer(
             &d_feplist->shift, numiAtoms, &d_feplist->numShift, &d_feplist->maxNumShift, deviceContext);
@@ -967,7 +956,7 @@ void gpu_init_feppairlist(NbnxmGpu*                 nb,
                        numiAtoms,
                        deviceStream,
                        GpuApiCallBehavior::Async,
-                       bDoTime ? iTimers.pl_h2d.fetchNextEvent() : nullptr);
+                       nullptr);
 
     reallocateDeviceBuffer(
             &d_feplist->jIndex, numiAtoms + 1, &d_feplist->numjIndex, &d_feplist->maxNumjIndex, deviceContext);
@@ -977,17 +966,12 @@ void gpu_init_feppairlist(NbnxmGpu*                 nb,
                        numiAtoms + 1,
                        deviceStream,
                        GpuApiCallBehavior::Async,
-                       bDoTime ? iTimers.pl_h2d.fetchNextEvent() : nullptr);
+                       nullptr);
 
     reallocateDeviceBuffer(
             &d_feplist->jjnr, numjAtoms, &d_feplist->numjAtoms, &d_feplist->maxNumjAtoms, deviceContext);
-    copyToDeviceBuffer(&d_feplist->jjnr,
-                       h_fepdata->jjnrHost.data(),
-                       0,
-                       numjAtoms,
-                       deviceStream,
-                       GpuApiCallBehavior::Async,
-                       bDoTime ? iTimers.pl_h2d.fetchNextEvent() : nullptr);
+    copyToDeviceBuffer(
+            &d_feplist->jjnr, h_fepdata->jjnrHost.data(), 0, numjAtoms, deviceStream, GpuApiCallBehavior::Async, nullptr);
 
     reallocateDeviceBuffer(
             &d_feplist->exclFep, numjAtoms, &d_feplist->numExcl, &d_feplist->maxNumExcl, deviceContext);
@@ -997,12 +981,7 @@ void gpu_init_feppairlist(NbnxmGpu*                 nb,
                        numjAtoms,
                        deviceStream,
                        GpuApiCallBehavior::Async,
-                       bDoTime ? iTimers.pl_h2d.fetchNextEvent() : nullptr);
-
-    if (bDoTime)
-    {
-        iTimers.pl_h2d.closeTimingRegion(deviceStream);
-    }
+                       nullptr);
 }
 
 void gpu_init_atomdata(NbnxmGpu* nb, const nbnxm_atomdata_t* nbat)
@@ -1600,7 +1579,6 @@ static FusedXToXqLaunchParams setupFusedXToXqLaunchParams(ArrayRef<const Grid> g
 void nbnxm_gpu_init_x_to_nbat_x(const GridSet& gridSet, NbnxmGpu* gpu_nbv)
 {
     const DeviceStream& localStream = *gpu_nbv->deviceStreams[InteractionLocality::Local];
-    const bool          bDoTime     = gpu_nbv->bDoTime;
     const int           maxNumCells = gridSet.numCellsMax();
 
     reallocateDeviceBuffer(&gpu_nbv->numAtomsPerCell,
@@ -1624,59 +1602,34 @@ void nbnxm_gpu_init_x_to_nbat_x(const GridSet& gridSet, NbnxmGpu* gpu_nbv)
         const int* numAtomsPerCell = grid.numAtomsPerCell().data();
         const int* cellToBin       = grid.cellToBin().data();
 
-        auto* timerH2D = bDoTime ? &gpu_nbv->timers->xf[AtomLocality::Local].nb_h2d : nullptr;
-
         reallocateDeviceBuffer(&gpu_nbv->atomIndices,
                                atomIndicesSize,
                                &gpu_nbv->atomIndicesSize,
                                &gpu_nbv->atomIndicesSize_alloc,
                                gpu_nbv->deviceContext);
 
+        // These transfers are not timed: this step's X/q H2D timer is opened again
+        // by gpu_copy_xq_to_gpu(), and a region timer measures one region between reads.
         if (atomIndicesSize > 0)
         {
-            if (bDoTime)
-            {
-                timerH2D->openTimingRegion(localStream);
-            }
-
             copyToDeviceBuffer(&gpu_nbv->atomIndices,
                                atomIndices,
                                0,
                                atomIndicesSize,
                                localStream,
                                GpuApiCallBehavior::Async,
-                               bDoTime ? timerH2D->fetchNextEvent() : nullptr);
-
-            if (bDoTime)
-            {
-                timerH2D->closeTimingRegion(localStream);
-            }
+                               nullptr);
         }
 
         if (numCells > 0)
         {
-            if (bDoTime)
-            {
-                timerH2D->openTimingRegion(localStream);
-            }
-
             copyToDeviceBuffer(&gpu_nbv->numAtomsPerCell,
                                numAtomsPerCell,
                                maxNumCells * g,
                                numCells,
                                localStream,
                                GpuApiCallBehavior::Async,
-                               bDoTime ? timerH2D->fetchNextEvent() : nullptr);
-
-            if (bDoTime)
-            {
-                timerH2D->closeTimingRegion(localStream);
-            }
-
-            if (bDoTime)
-            {
-                timerH2D->openTimingRegion(localStream);
-            }
+                               nullptr);
 
             copyToDeviceBuffer(&gpu_nbv->cellToBin,
                                cellToBin,
@@ -1684,12 +1637,7 @@ void nbnxm_gpu_init_x_to_nbat_x(const GridSet& gridSet, NbnxmGpu* gpu_nbv)
                                numCells,
                                localStream,
                                GpuApiCallBehavior::Async,
-                               bDoTime ? timerH2D->fetchNextEvent() : nullptr);
-
-            if (bDoTime)
-            {
-                timerH2D->closeTimingRegion(localStream);
-            }
+                               nullptr);
         }
     }
 
