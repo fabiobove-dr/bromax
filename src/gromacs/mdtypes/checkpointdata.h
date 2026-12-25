@@ -96,6 +96,7 @@ enum class CheckpointDataOperation
  *  serialize(makeCheckpointArrayRef<operation, real>(someVector));
  *
  * where the container is an L-value whose lifetime is sufficient for the use case.
+ * The container is deliberately not forwarded: the returned view only refers to it.
  *
  * \ingroup module_modularsimulator
  */
@@ -103,6 +104,7 @@ template<CheckpointDataOperation operation, typename T>
 ArrayRef<std::conditional_t<operation == CheckpointDataOperation::Write || std::is_const_v<std::remove_reference_t<T>>,
                             const typename std::remove_reference_t<T>::value_type,
                             typename std::remove_reference_t<T>::value_type>>
+// NOLINTNEXTLINE(cppcoreguidelines-missing-std-forward)
 makeCheckpointArrayRef(T&& container)
 {
     return container;
