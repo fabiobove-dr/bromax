@@ -329,14 +329,14 @@ bool gpu_try_finish_task(NbnxmGpu*           nb,
                 return false;
             }
         }
-        else if (haveResultToWaitFor)
+        else if (haveResultToWaitFor || nb->bDoTime)
         {
+            // The region timers read below need their events completed. With force
+            // buffer operations on the GPU there is otherwise nothing to wait for here,
+            // so enabling GPU timing adds this wait to such steps.
             nb->deviceStreams[iLocality]->synchronize();
         }
 
-        // TODO: this needs to be moved later because conditional wait could brake timing
-        // with a future OpenCL implementation, but with CUDA timing is anyway disabled
-        // in all cases where we skip the wait.
         gpu_accumulate_timings(
                 nb->timings.get(), nb->timers, nb->plist[iLocality].get(), aloc, stepWork, nb->bDoTime);
 

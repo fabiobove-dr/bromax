@@ -72,6 +72,8 @@ class GpuRegionTimerWrapper
         Stopped
     } debugState_ = TimerState::Idle;
 
+    //! Whether a region was closed since the last call to getLastRangeTime()
+    bool haveUnreadRegion_ = false;
     //! The number of times the timespan has been measured
     unsigned int callCount_ = 0;
     //! The accumulated duration of the timespans measured (milliseconds)
@@ -113,6 +115,7 @@ public:
             debugState_ = TimerState::Stopped;
         }
         callCount_++;
+        haveUnreadRegion_ = true;
         impl_.closeTimingRegion(deviceStream);
     }
     /*! \brief
@@ -120,7 +123,8 @@ public:
      * and resets the internal timer state.
      * To be called after closeTimingRegion() and the command stream of the event having been
      * synchronized.
-     * \returns The last timespan (in milliseconds).
+     * \returns The last timespan (in milliseconds), or zero when no region was closed
+     *          since the previous call, so that a region is never counted twice.
      */
     double getLastRangeTime()
     {
@@ -140,6 +144,11 @@ public:
              */
             debugState_ = TimerState::Idle;
         }
+        if (!haveUnreadRegion_)
+        {
+            return 0.0;
+        }
+        haveUnreadRegion_   = false;
         double milliseconds = impl_.getLastRangeTime();
         totalMilliseconds_ += milliseconds;
         return milliseconds;
@@ -153,6 +162,7 @@ public:
         }
         totalMilliseconds_ = 0.0;
         callCount_         = 0;
+        haveUnreadRegion_  = false;
         impl_.reset();
     }
     /*! \brief Gets total time recorded (in milliseconds). */
