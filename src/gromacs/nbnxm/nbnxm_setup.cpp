@@ -256,13 +256,18 @@ static EwaldExclusionType pickNbnxmKernelCpuSimdExclusion(const gmx_hw_info_t gm
 #endif
 }
 
+bool nbnxmPlainC1x1KernelIsForced()
+{
+    return std::getenv("GMX_NBNXM_PLAINC_1X1") != nullptr;
+}
+
 /*! \brief Returns the most suitable CPU kernel type and Ewald handling */
 static NbnxmKernelSetup pickNbnxmKernelCpu(const t_inputrec&    inputrec,
                                            const gmx_hw_info_t& hardwareInfo,
                                            bool                 useSimd,
                                            const MDLogger&      mdlog)
 {
-    const bool forcePlainC1x1 = (std::getenv("GMX_NBNXM_PLAINC_1X1") != nullptr);
+    const bool forcePlainC1x1 = nbnxmPlainC1x1KernelIsForced();
     const bool forcePlainC4x4 = (std::getenv("GMX_NBNXM_PLAINC_4X4") != nullptr);
     if (forcePlainC1x1 && forcePlainC4x4)
     {
@@ -526,6 +531,19 @@ std::unique_ptr<nonbonded_verlet_t> init_nb_verlet(const gmx::MDLogger& mdlog,
     {
         setupDynamicPairlistPruning(
                 mdlog, inputrec, mtop, effectiveAtomDensity, *forcerec.ic, &pairlistParams);
+    }
+    else if (EI_DYNAMICS(inputrec.eI)
+             && (inputrec.verletbuf_tol <= 0
+                 || (EI_MD(inputrec.eI) && inputrec.etc == TemperatureCoupling::No)))
+    {
+        // mdrun only re-estimates the buffer with a tolerance and temperature coupling
+        GMX_LOG(mdlog.warning)
+                .asParagraph()
+                .appendText(
+                        "NOTE: The plain-C 1x1 kernel uses an atom-pair list, but the pair-list "
+                        "buffer of this run was set manually or by grompp for a 4x4 cluster "
+                        "pair list. An atom-pair list misses the implicit buffering of cluster "
+                        "pairs, so the energy drift can be larger than with the other kernels.");
     }
 
     if (EI_DYNAMICS(inputrec.eI))

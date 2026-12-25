@@ -131,6 +131,8 @@ TEST_F(BoxDeformationTest, EnergiesWithinTolerances)
     // We force nstlist=10 to trigger put_atoms_in_box more often
     // which requires correcting the velocities with the box deformation.
     // We use a (high) shear rate of 10 (ns^-1).
+    // With this manual buffer the reference energies are specific to cluster pair lists:
+    // the atom-pair list of GMX_NBNXM_PLAINC_1X1 lacks their implicit buffering.
     std::string theMdpFile =
             "coulombtype      = PME\n"
             "nstenergy        = 10\n"

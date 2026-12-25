@@ -365,6 +365,14 @@ Performance and Run Control
 ``GMX_NBNXM_PLAINC_1X1``
         force the use of the reference 1x1 non-SIMD CPU non-bonded kernel,
         mutually exclusive of ``GMX_NBNXM_PLAINC_4X4``, ``GMX_NBNXM_SIMD_2XNN`` and ``GMX_NBNXM_SIMD_4XN``.
+        This experimental kernel uses an atom-pair list, which lacks the implicit
+        buffering of cluster pair lists. :ref:`gmx mdrun` estimates the pair-list
+        buffer for a 1x1 list when it sets ``rlist`` itself, which requires a positive
+        :mdp:`verlet-buffer-tolerance` and temperature coupling. Otherwise the ``rlist``
+        of the run input file is kept, which was set manually or by :ref:`gmx grompp`
+        for a 4x4 cluster list. Energies then differ from those of the cluster-pair
+        kernels at the same ``rlist`` and the drift can exceed the requested tolerance;
+        :ref:`gmx mdrun` notes this in the log file.
 
 ``GMX_NBNXM_PLAINC_4X4``
         force the use of the reference 4x4 non-SIMD CPU non-bonded kernel,
