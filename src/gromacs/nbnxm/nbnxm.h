@@ -535,6 +535,12 @@ void nbnxm_put_on_grid_nonlocal(nonbonded_verlet_t*     nb_verlet,
  * support, if applicable to the build. */
 std::optional<std::string> nbnxmGpuClusteringDescription();
 
+/*! \brief Returns whether the environment forces the plain-C 1x1 CPU kernel
+ *
+ * That kernel uses an atom-pair list, which lacks the implicit buffering
+ * of cluster pair lists, so its Verlet buffer needs a 1x1 list setup. */
+bool nbnxmPlainC1x1KernelIsForced();
+
 } // namespace gmx
 
 #endif // GMX_NBNXM_NBNXM_H

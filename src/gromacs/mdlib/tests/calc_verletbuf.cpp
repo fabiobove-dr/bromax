@@ -57,6 +57,7 @@
 #include "gromacs/utility/real.h"
 #include "gromacs/utility/vectypes.h"
 
+#include "testutils/setenv.h"
 #include "testutils/testasserts.h"
 #include "testutils/topologyhelpers.h"
 
@@ -297,6 +298,29 @@ TEST(VerletBufferSize, SizeAboveFourIsEquivalent)
                                                   setupEight);
 
     EXPECT_FLOAT_EQ(resultFour, resultEight);
+}
+
+/* An atom-pair list lacks the implicit buffering of cluster pairs, so the list setup
+ * mdrun uses for its buffer estimate has to follow a forced plain-C 1x1 kernel.
+ */
+TEST(VerletBufferSize, ForcedPlainC1x1KernelGetsAtomPairListSetup)
+{
+    const char* const variable = "GMX_NBNXM_PLAINC_1X1";
+    {
+        GmxEnvGuard unsetKernel(variable, nullptr);
+        EXPECT_EQ(verletbufGetSafeListSetup(ListSetupType::CpuSimdWhenSupported).cluster_size_i, 4);
+    }
+    GmxEnvGuard              forceKernel(variable, "1");
+    const VerletbufListSetup mdrunCpuSetup =
+            verletbufGetSafeListSetup(ListSetupType::CpuSimdWhenSupported);
+    EXPECT_EQ(mdrunCpuSetup.cluster_size_i, 1);
+    EXPECT_EQ(mdrunCpuSetup.cluster_size_j, 1);
+
+    // The tpr content and GPU lists do not depend on a CPU kernel override in mdrun
+    const VerletbufListSetup gromppSetup = verletbufGetSafeListSetup(ListSetupType::CpuNoSimd);
+    EXPECT_EQ(gromppSetup.cluster_size_i, 4);
+    EXPECT_EQ(gromppSetup.cluster_size_j, 4);
+    EXPECT_GE(verletbufGetSafeListSetup(ListSetupType::Gpu).cluster_size_j, 4);
 }
 
 } // namespace

@@ -168,6 +168,11 @@ VerletbufListSetup verletbufGetSafeListSetup(ListSetupType listType)
     {
         nbnxmKernelType = gmx::NbnxmKernelType::Gpu8x8x8;
     }
+    else if (listType == ListSetupType::CpuSimdWhenSupported && gmx::nbnxmPlainC1x1KernelIsForced())
+    {
+        /* mdrun will use an atom-pair list without implicit cluster buffering */
+        nbnxmKernelType = gmx::NbnxmKernelType::Cpu1x1_PlainC;
+    }
 #if GMX_SIMD && GMX_USE_SIMD_KERNELS
     else if (listType == ListSetupType::CpuSimdWhenSupported)
     {

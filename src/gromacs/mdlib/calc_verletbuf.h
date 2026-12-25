@@ -91,7 +91,7 @@ enum class ChanceTarget
 enum class ListSetupType
 {
     CpuNoSimd,            /* CPU Plain-C 4x4 list */
-    CpuSimdWhenSupported, /* CPU 4xN list, where N=4 when the binary doesn't support SIMD or the smallest N supported by SIMD in this binary */
+    CpuSimdWhenSupported, /* CPU list used by mdrun: 1x1 when the plain-C 1x1 kernel is forced, otherwise 4xN, where N=4 when the binary doesn't support SIMD or the smallest N supported by SIMD in this binary */
     Gpu                   /* GPU (8x2x)8x4 list */
 };
 
