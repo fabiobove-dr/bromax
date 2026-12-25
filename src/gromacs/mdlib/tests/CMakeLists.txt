@@ -42,6 +42,7 @@ gmx_add_unit_test(MdlibUnitTest mdlib-test HARDWARE_DETECTION
         energyoutput.cpp
         expanded.cpp
         freeenergyparameters.cpp
+        groupcoord.cpp
         langevintestdata.cpp
         leapfrogtestdata.cpp
         parrinellorahman.cpp

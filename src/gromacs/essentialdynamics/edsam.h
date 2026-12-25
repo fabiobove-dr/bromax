@@ -159,7 +159,9 @@ void dd_make_local_ed_indices(gmx_domdec_t* dd, edsam* ed);
  * \param ed                The essential dynamics data.
  * \param box               The simulation box.
  * \param step              Number of the time step.
- * \param bNS               Are we in a neighbor searching step?
+ *
+ * The flooding group is kept whole by checking the periodic image of its atoms
+ * at every call, independently of neighbor searching and domain repartitioning.
  */
 void do_flood(const MpiComm&       mpiComm,
               const t_inputrec&    ir,
@@ -167,8 +169,7 @@ void do_flood(const MpiComm&       mpiComm,
               ArrayRef<RVec>       force,
               edsam*               ed,
               const matrix         box,
-              int64_t              step,
-              bool                 bNS);
+              int64_t              step);
 
 } // namespace gmx
 

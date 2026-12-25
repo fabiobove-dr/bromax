@@ -281,19 +281,24 @@ edsam::~edsam()
 struct t_do_edsam
 {
     real  oldrad;
-    rvec* xcoll;                  /* Positions from all nodes, this is the
-                                     collective set we work on.
-                                     These are the positions of atoms with
-                                     average structure indices */
-    rvec*    xc_ref;              /* same but with reference structure indices */
-    ivec*    shifts_xcoll;        /* Shifts for xcoll  */
-    ivec*    extra_shifts_xcoll;  /* xcoll shift changes since last NS step */
-    ivec*    shifts_xc_ref;       /* Shifts for xc_ref */
-    ivec*    extra_shifts_xc_ref; /* xc_ref shift changes since last NS step */
-    gmx_bool bUpdateShifts;       /* TRUE in NS steps to indicate that the
-                                     ED shifts for this ED group need to
-                                     be updated */
+    rvec* xcoll;               /* Positions from all nodes, this is the
+                                  collective set we work on.
+                                  These are the positions of atoms with
+                                  average structure indices */
+    rvec* xc_ref;              /* same but with reference structure indices */
+    ivec* shifts_xcoll;        /* Shifts for xcoll  */
+    ivec* extra_shifts_xcoll;  /* xcoll shift changes since the last call */
+    ivec* shifts_xc_ref;       /* Shifts for xc_ref */
+    ivec* extra_shifts_xc_ref; /* xc_ref shift changes since the last call */
 };
+
+/* ED keeps its groups whole by itself: at every call the collective positions
+ * are compared with the whole positions of the previous call (x_old) and the
+ * periodic shifts are updated when an atom changed its periodic image. This is
+ * valid as long as no atom moves by half a box length or more between two
+ * calls, and does not depend on when the caller searches for neighbors, puts
+ * atoms in the box or repartitions the domains. */
+static const gmx_bool c_updateShiftsAtEveryCall = TRUE;
 
 
 /* definition of ED buffer structure */
@@ -914,8 +919,7 @@ static void do_single_flood(FILE*                          edo,
                             t_edpar*                       edi,
                             int64_t                        step,
                             const matrix                   box,
-                            const gmx::MpiComm&            mpiComm,
-                            gmx_bool bNS) /* Are we in a neighbor searching step? */
+                            const gmx::MpiComm&            mpiComm)
 {
     int                i;
     matrix             rotmat;   /* rotation matrix */
@@ -935,7 +939,7 @@ static void do_single_flood(FILE*                          edo,
                                 buf->xcoll,
                                 buf->shifts_xcoll,
                                 buf->extra_shifts_xcoll,
-                                bNS,
+                                c_updateShiftsAtEveryCall,
                                 as_rvec_array(coords.data()),
                                 edi->sav.nr,
                                 edi->sav.nr_loc,
@@ -951,7 +955,7 @@ static void do_single_flood(FILE*                          edo,
                                     buf->xc_ref,
                                     buf->shifts_xc_ref,
                                     buf->extra_shifts_xc_ref,
-                                    bNS,
+                                    c_updateShiftsAtEveryCall,
                                     as_rvec_array(coords.data()),
                                     edi->sref.nr,
                                     edi->sref.nr_loc,
@@ -960,10 +964,6 @@ static void do_single_flood(FILE*                          edo,
                                     edi->sref.x_old,
                                     box);
     }
-
-    /* If bUpdateShifts was TRUE, the shifts have just been updated in get_positions.
-     * We do not need to update the shifts until the next NS step */
-    buf->bUpdateShifts = FALSE;
 
     /* Now all nodes have all of the ED/flooding positions in edi->sav->xcoll,
      * as well as the indices in edi->sav.anrs */
@@ -1038,8 +1038,7 @@ void do_flood(const gmx::MpiComm&            mpiComm,
               gmx::ArrayRef<gmx::RVec>       force,
               edsam*                         ed,
               const matrix                   box,
-              int64_t                        step,
-              bool                           bNS)
+              int64_t                        step)
 {
     /* Write time to edo, when required. Output the time anyhow since we need
      * it in the output file for ED constraints. */
@@ -1058,7 +1057,7 @@ void do_flood(const gmx::MpiComm&            mpiComm,
         /* Call flooding for one matrix */
         if (edi.flood.vecs.neig)
         {
-            do_single_flood(ed->edo, coords, force, &edi, step, box, mpiComm, bNS);
+            do_single_flood(ed->edo, coords, force, &edi, step, box, mpiComm);
         }
     }
 }
@@ -2012,10 +2011,6 @@ void dd_make_local_ed_indices(gmx_domdec_t* dd, struct edsam* ed)
                                         &edi.sav.anrs_loc,
                                         &edi.sav.nalloc_loc,
                                         edi.sav.c_ind);
-
-            /* Indicate that the ED shift vectors for this structure need to be updated
-             * at the next call to communicate_group_positions, since obviously we are in a NS step */
-            edi.buf->do_edsam->bUpdateShifts = TRUE;
         }
     }
 }
@@ -3123,7 +3118,7 @@ void do_edsam(const t_inputrec*        ir,
                                         buf->xcoll,
                                         buf->shifts_xcoll,
                                         buf->extra_shifts_xcoll,
-                                        mpiComm.isParallel() ? buf->bUpdateShifts : TRUE,
+                                        c_updateShiftsAtEveryCall,
                                         as_rvec_array(coords.data()),
                                         edi.sav.nr,
                                         edi.sav.nr_loc,
@@ -3139,7 +3134,7 @@ void do_edsam(const t_inputrec*        ir,
                                             buf->xc_ref,
                                             buf->shifts_xc_ref,
                                             buf->extra_shifts_xc_ref,
-                                            mpiComm.isParallel() ? buf->bUpdateShifts : TRUE,
+                                            c_updateShiftsAtEveryCall,
                                             as_rvec_array(coords.data()),
                                             edi.sref.nr,
                                             edi.sref.nr_loc,
@@ -3148,11 +3143,6 @@ void do_edsam(const t_inputrec*        ir,
                                             edi.sref.x_old,
                                             box);
             }
-
-            /* If bUpdateShifts was TRUE then the shifts have just been updated in communicate_group_positions.
-             * We do not need to update the shifts until the next NS step. Note that dd_make_local_ed_indices
-             * set bUpdateShifts=TRUE in the parallel case. */
-            buf->bUpdateShifts = FALSE;
 
             /* Now all nodes have all of the ED positions in edi.sav->xcoll,
              * as well as the indices in edi.sav.anrs */
