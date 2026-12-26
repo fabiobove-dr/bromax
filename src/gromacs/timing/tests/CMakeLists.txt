@@ -33,6 +33,7 @@
 
 gmx_add_unit_test(GmxTimingTests timing-test
     CPP_SOURCE_FILES
+        autotune.cpp
         timing.cpp
     )
 target_link_libraries(timing-test PRIVATE timing)
