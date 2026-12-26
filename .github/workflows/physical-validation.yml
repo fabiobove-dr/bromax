@@ -99,9 +99,8 @@ jobs:
   # at the rate documented in admin/physical-validation/README.md.
   ensemble:
     if: github.repository == 'fabiobove-dr/bromax' && github.event_name != 'pull_request'
-    name: Ensemble replicate ${{ matrix.replicate }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 240
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
