@@ -62,7 +62,10 @@
  * false: Atoms with zero charges are processed by PME. Could introduce some overhead.
  * true:  Atoms with zero charges are not processed by PME. Adds branching to the spread/gather.
  *        Could be good for performance in specific systems with lots of neutral atoms.
- * \todo Estimate performance differences.
+ *
+ * The CUDA kernels skip atoms with zero charge whenever there is a single
+ * grid, whatever this is set to; see pme_gpu_check_atom_charge(). The other
+ * backends follow this setting, as their kernels were not measured.
  */
 constexpr bool c_skipNeutralAtoms = false;
 
