@@ -122,8 +122,10 @@ algorithm selection or ownership. Consult :doc:`mdrun-features` and
 `#30 <https://github.com/fabiobove-dr/bromax/issues/30>`_ tracks remaining coverage.
 
 CPU repeat/restart checks now run in the GCC and Clang Release/thread-MPI GitHub
-jobs. For each canonical NVE water, NVT water and NPT argon case, one rank with
-one or two OpenMP threads performs two 200-step ``-reprod`` runs and a run stopped
+jobs. Each canonical NVE water, NVT water and NPT argon case runs on one rank
+with one or two OpenMP threads and on two ranks with domain decomposition; the
+two PME water cases also run on three particle-particle ranks with one separate
+PME rank. Every layout performs two 200-step ``-reprod`` runs and a run stopped
 at step 100 and resumed from its checkpoint with ``-append``. Nonempty TRR
 (coordinates, velocities and forces) and EDR files must match byte for byte
 within each configuration. Output is sampled every ten steps; the first corpus
@@ -138,7 +140,8 @@ The current adaptive-choice audit distinguishes these paths:
   timing-based tuning can run (``ewald/pme_load_balancing.cpp``).
 * Domain-decomposition load balancing: ``domdec.cpp`` disables automatic DLB
   in reproducible mode and rejects an incompatible explicit request. The
-  one-rank corpus check does not exercise DD or separate PME ranks.
+  multi-rank layouts of the corpus check run with it off; no check covers a
+  run with dynamic load balancing on.
 * CPU FFT planning: ``parallel_3dfft.cpp`` supplies ``FFT5D_NOMEASURE`` for
   reproducible mode, avoiding timing-based planning.
 * Rank/thread division: ``taskassignment/resourcedivision.cpp`` currently uses
@@ -166,8 +169,9 @@ GPU kernels that accumulate with unordered floating-point atomics, such as PME
 charge spreading, can produce different rounding across launches. ``-reprod``
 does not make these paths bitwise deterministic. CUDA Graph capture preserves
 dependencies but does not establish deterministic reduction order. The CPU
-check supplies no GPU, multi-GPU/DD, external-MPI or double-precision guarantee;
-those paths require their own supported-tier validation.
+check supplies no GPU, multi-GPU, external-MPI or double-precision guarantee,
+and its domain-decomposition evidence is limited to thread-MPI with at most four
+ranks; other paths require their own supported-tier validation.
 
 Reproducible performance measurements
 -------------------------------------

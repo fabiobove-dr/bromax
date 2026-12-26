@@ -17,13 +17,28 @@ OpenMP development headers are explicitly installed.
 CTest also removes the ambient `OMP_NUM_THREADS` so tests that explicitly
 request one thread do not conflict with the job environment.
 
-Each of the three corpus cases runs at one rank with one and two OpenMP threads.
+Each of the three corpus cases runs in these thread-MPI layouts:
+
+| Ranks | Separate PME ranks | OpenMP threads | Cases |
+| --- | --- | --- | --- |
+| 1 | 0 | 1 | all |
+| 1 | 0 | 2 | all |
+| 2 | 0 | 1 | all; domain decomposition 2 x 1 x 1 |
+| 4 | 1 | 1 | the two PME water cases; domain decomposition 3 x 1 x 1 |
+
+That is 11 configurations. Rank counts and `-npme` are explicit, so mdrun fails
+rather than choosing another layout. Under `-reprod` dynamic load balancing
+stays off, which the log of each multi-rank run records.
 Within each configuration, two independent 200-step `-reprod` runs and a
 100-step run followed by an appended checkpoint restart to step 200 must have
 identical nonempty TRR and EDR SHA256 hashes. Comparisons are within each layout;
-one-thread results are not compared against two-thread results. CPU work is
-explicit, and inherited `OMP_NUM_THREADS` is removed from child processes in
-favor of explicit `-ntomp`. There is no wall-time stopping condition.
+results of different rank or thread counts are not compared with each other. CPU
+work is explicit, and inherited `OMP_NUM_THREADS` is removed from child processes
+in favor of explicit `-ntomp`. There is no wall-time stopping condition.
+
+The multi-rank layouts reuse the checksummed corpus inputs only for this
+identity check. Corpus v1 still permits one rank for benchmarks and scientific
+validation; these runs are neither.
 
 Working MDPs change only duration, output intervals (every ten steps), and the
 first recorded corpus validation seed for `ld-seed` and `gen-seed`. They retain
@@ -38,7 +53,8 @@ Normal CI retains them for seven days. Missing, empty or unequal files fail;
 outputs are never silently overwritten. A restart appends only after mdrun
 validates the checkpoint and existing output files.
 
-GPU, multi-rank/DD, external MPI, double precision, changing compiler/hardware,
+GPU, external MPI, double precision, more than four ranks, more than one
+separate PME rank, dynamic load balancing, changing compiler/hardware,
 signal-driven stopping and other integrators/features are outside this check.
 See the user performance guide for the adaptive-choice audit and equivalence
 tiers. This representative coverage does not close all of issue #30.

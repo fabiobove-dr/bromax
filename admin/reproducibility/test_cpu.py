@@ -38,10 +38,16 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from cpu import compare_outputs, main
+from cpu import compare_outputs, layouts, main
 
 
 class ReproducibilityTests(unittest.TestCase):
+    def test_separate_pme_rank_only_for_pme_cases(self):
+        self.assertIn((4, 1, 1), layouts({"tags": ["cpu", "pme"]}))
+        argon = layouts({"tags": ["cpu", "lj"]})
+        self.assertIn((2, 0, 1), argon)
+        self.assertTrue(all(pme_ranks == 0 for _, pme_ranks, _ in argon))
+
     def test_identity_corruption_missing_and_empty_outputs(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

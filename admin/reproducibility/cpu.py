@@ -59,7 +59,19 @@ def compare_outputs(folder):
     return hashes
 
 
-def run_case(case, source, executable, folder, seed, threads):
+def layouts(case):
+    """Return (ranks, separate PME ranks, OpenMP threads) for each run layout.
+
+    More than one rank runs with domain decomposition. A separate PME rank
+    needs a case that uses PME.
+    """
+    result = [(1, 0, 1), (1, 0, 2), (2, 0, 1)]
+    if "pme" in case["tags"]:
+        result.append((4, 1, 1))
+    return result
+
+
+def run_case(case, source, executable, folder, seed, ranks, pme_ranks, threads):
     folder.mkdir()
     for filename in case["inputs"]:
         shutil.copy2(source / filename, folder / Path(filename).name)
@@ -119,7 +131,9 @@ def run_case(case, source, executable, folder, seed, threads):
         "run",
         "-reprod",
         "-ntmpi",
-        "1",
+        str(ranks),
+        "-npme",
+        str(pme_ranks),
         "-ntomp",
         str(threads),
         "-nb",
@@ -146,6 +160,8 @@ def run_case(case, source, executable, folder, seed, threads):
     return {
         "case": case["name"],
         "seed": seed,
+        "ranks": ranks,
+        "pme_ranks": pme_ranks,
         "threads": threads,
         "steps": 200,
         "checkpoint_step": 100,
@@ -167,6 +183,7 @@ def main():
     )
     output.mkdir(parents=True, exist_ok=False)
     report = {"status": "failed", "cases": []}
+    expected = 0
     try:
         report["build"] = build_info(source, build, output)
         manifest = json.loads((source / MANIFEST.relative_to(ROOT)).read_text())
@@ -174,18 +191,26 @@ def main():
         shutil.copy2(source / MANIFEST.relative_to(ROOT), output / "corpus.json")
         report["corpus_sha256"] = digest(output / "corpus.json")
         seed = manifest["seed_policy"]["validation_ld_seeds"][0]
-        for case in select_cases(manifest, ["cpu"]):
-            for threads in (1, 2):
-                report["cases"].append(
-                    run_case(
-                        case,
-                        source,
-                        build / "bin/gmx",
-                        output / f"{case['name']}-{threads}threads",
-                        seed,
-                        threads,
-                    )
+        runs = [
+            (case, layout)
+            for case in select_cases(manifest, ["cpu"])
+            for layout in layouts(case)
+        ]
+        expected = len(runs)
+        for case, (ranks, pme_ranks, threads) in runs:
+            layout = f"{ranks}ranks-{pme_ranks}pme-{threads}threads"
+            report["cases"].append(
+                run_case(
+                    case,
+                    source,
+                    build / "bin/gmx",
+                    output / f"{case['name']}-{layout}",
+                    seed,
+                    ranks,
+                    pme_ranks,
+                    threads,
                 )
+            )
         report["status"] = "passed"
     except Exception as error:
         report["error"] = str(error)
@@ -194,7 +219,7 @@ def main():
         (output / "result.json").write_text(json.dumps(report, indent=2) + "\n")
         summary = (
             f"CPU repeat/restart bitwise checks: **{report['status']}**\n\n"
-            f"Completed configurations: {len(report['cases'])}/6. "
+            f"Completed configurations: {len(report['cases'])}/{expected}. "
             "Each compares repeated and appended-restart TRR/EDR bytes.\n"
         )
         if "error" in report:
