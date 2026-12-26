@@ -583,7 +583,7 @@ __launch_bounds__(c_gatherMaxThreadsPerBlock, c_gatherMinBlocksPerMP) __global__
     float fy = 0.0F;
     float fz = 0.0F;
 
-    const int chargeCheck = pme_gpu_check_atom_charge(gm_coefficientsA[atomIndexGlobal]);
+    const int chargeCheck = pme_gpu_check_atom_charge<numGrids>(gm_coefficientsA[atomIndexGlobal]);
 
     const int nx  = kernelParams.grid.realGridSize[XX];
     const int ny  = kernelParams.grid.realGridSize[YY];
@@ -660,10 +660,10 @@ __launch_bounds__(c_gatherMaxThreadsPerBlock, c_gatherMinBlocksPerMP) __global__
 
         /* We must sync here since the same shared memory is used as above. */
         __syncthreads();
-        fx                     = 0.0F;
-        fy                     = 0.0F;
-        fz                     = 0.0F;
-        const int chargeCheckB = pme_gpu_check_atom_charge(gm_coefficientsB[atomIndexGlobal]);
+        fx = 0.0F;
+        fy = 0.0F;
+        fz = 0.0F;
+        const int chargeCheckB = pme_gpu_check_atom_charge<numGrids>(gm_coefficientsB[atomIndexGlobal]);
         if (chargeCheckB)
         {
             sumForceComponents<order, atomsPerWarp, wrapX, wrapY>(&fx,

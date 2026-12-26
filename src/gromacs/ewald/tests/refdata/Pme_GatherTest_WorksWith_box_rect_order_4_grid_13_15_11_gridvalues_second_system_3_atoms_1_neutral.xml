@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<?xml-stylesheet type="text/xsl" href="referencedata.xsl"?>
+<ReferenceData>
+  <Sequence Name="Forces">
+    <Int Name="Length">3</Int>
+    <Vector>
+      <Real Name="X">-1.4793497206907873</Real>
+      <Real Name="Y">-16.803876865046085</Real>
+      <Real Name="Z">-0.43892794666956853</Real>
+    </Vector>
+    <Vector>
+      <Real Name="X">0</Real>
+      <Real Name="Y">0</Real>
+      <Real Name="Z">0</Real>
+    </Vector>
+    <Vector>
+      <Real Name="X">-0.66182853484905335</Real>
+      <Real Name="Y">-4.4195064989667658</Real>
+      <Real Name="Z">-1.5736920301024337</Real>
+    </Vector>
+  </Sequence>
+</ReferenceData>

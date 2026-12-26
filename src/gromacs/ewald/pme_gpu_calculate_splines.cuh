@@ -101,15 +101,22 @@ static int __device__ __forceinline__ getSplineParamIndex(int paramIndexBase, in
 /*! \internal \brief
  * An inline CUDA function for skipping the zero-charge atoms.
  *
+ * With a single grid, atoms without charge are skipped: they contribute
+ * nothing to the grid and get no force from it. With two grids (FEP) an
+ * atom can be neutral in one state only, so all atoms are processed
+ * unless \c c_skipNeutralAtoms asks otherwise.
+ *
+ * \tparam    numGrids             The number of grids used by the kernel.
  * \returns                        Non-0 if atom should be processed, 0 otherwise.
  * \param[in] coefficient          The atom charge.
  *
  * This is called from the spline_and_spread and gather PME kernels.
  */
+template<int numGrids>
 static bool __device__ __forceinline__ pme_gpu_check_atom_charge(const float coefficient)
 {
     GMX_DEVICE_ASSERT(isfinite(coefficient));
-    return c_skipNeutralAtoms ? (coefficient != 0.0F) : true;
+    return (c_skipNeutralAtoms || numGrids == 1) ? (coefficient != 0.0F) : true;
 }
 
 //! Controls if the atom and charge data is prefeched into shared memory or loaded per thread from global
@@ -302,7 +309,7 @@ static __device__ __forceinline__ void calculate_splines(const PmeGpuKernelParam
 
         /* B-spline calculation */
 
-        const int chargeCheck = pme_gpu_check_atom_charge(atomCharge);
+        const int chargeCheck = pme_gpu_check_atom_charge<numGrids>(atomCharge);
         /* With FEP (numGrids == 2), we might have 0 charge in state A, but !=0 in state B, so we always calculate splines */
         if (numGrids == 2 || chargeCheck)
         {

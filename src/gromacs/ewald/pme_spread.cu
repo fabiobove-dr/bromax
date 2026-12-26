@@ -59,6 +59,7 @@
  * \tparam     wrapX                Whether the grid overlap in dimension X should be wrapped.
  * \tparam     wrapY                Whether the grid overlap in dimension Y should be wrapped.
  * \tparam     gridIndex            The index of the grid to use in the kernel.
+ * \tparam     numGrids             The number of grids used by the calling kernel.
  * \tparam     threadsPerAtom       How many threads work on each atom
  *
  * \param[in]  kernelParams         Input PME CUDA data in constant memory.
@@ -66,7 +67,7 @@
  * \param[in]  sm_gridlineIndices   Atom gridline indices in the shared memory.
  * \param[in]  sm_theta             Atom spline values in the shared memory.
  */
-template<int order, bool wrapX, bool wrapY, int gridIndex, ThreadsPerAtom threadsPerAtom>
+template<int order, bool wrapX, bool wrapY, int gridIndex, int numGrids, ThreadsPerAtom threadsPerAtom>
 __device__ __forceinline__ void spread_charges(const PmeGpuKernelParams kernelParams,
                                                const float*             atomCharge,
                                                const int* __restrict__ sm_gridlineIndices,
@@ -89,7 +90,7 @@ __device__ __forceinline__ void spread_charges(const PmeGpuKernelParams kernelPa
 
     const int atomIndexLocal = threadIdx.z;
 
-    const bool chargeCheck = pme_gpu_check_atom_charge(*atomCharge);
+    const bool chargeCheck = pme_gpu_check_atom_charge<numGrids>(*atomCharge);
     if (chargeCheck)
     {
         // Spline Z coordinates
@@ -268,7 +269,7 @@ __launch_bounds__(c_spreadMaxThreadsPerBlock) CLANG_DISABLE_OPTIMIZATION_ATTRIBU
         if (atomIndexGlobal < kernelParams.atoms.nAtoms
             && (!kernelParams.usePipeline || (atomIndexGlobal < kernelParams.pipelineAtomEnd)))
         {
-            spread_charges<order, wrapX, wrapY, 0, threadsPerAtom>(
+            spread_charges<order, wrapX, wrapY, 0, numGrids, threadsPerAtom>(
                     kernelParams, &atomCharge, sm_gridlineIndices, sm_theta);
         }
     }
@@ -291,7 +292,7 @@ __launch_bounds__(c_spreadMaxThreadsPerBlock) CLANG_DISABLE_OPTIMIZATION_ATTRIBU
             if (atomIndexGlobal < kernelParams.atoms.nAtoms
                 && (!kernelParams.usePipeline || (atomIndexGlobal < kernelParams.pipelineAtomEnd)))
             {
-                spread_charges<order, wrapX, wrapY, 1, threadsPerAtom>(
+                spread_charges<order, wrapX, wrapY, 1, numGrids, threadsPerAtom>(
                         kernelParams, &atomCharge, sm_gridlineIndices, sm_theta);
             }
         }

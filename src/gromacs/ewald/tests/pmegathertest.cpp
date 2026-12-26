@@ -226,6 +226,11 @@ std::map<std::string, TestSystem> c_testSystems = {
       { GridLineIndicesVector{ { IVec(1, 4, 10), IVec(0, 6, 6) } },
         ChargesVector{ { 3.11F, 3.97F } },
         CoordinatesVector(2, { 1e6, 1e7, -1e8 }) } },
+    // The GPU kernels can skip atoms without charge, which must get no force
+    { "3 atoms 1 neutral",
+      { GridLineIndicesVector{ { IVec(1, 4, 10), IVec(4, 2, 6), IVec(0, 6, 6) } },
+        ChargesVector{ { 3.11F, 0.0F, 3.97F } },
+        CoordinatesVector(3, { 1e6, 1e7, -1e8 }) } },
     { "13 atoms",
       { GridLineIndicesVector{ {
                 IVec{ 0, 1, 4 },
@@ -454,6 +459,16 @@ void registerDynamicalPmeGatherTests(const Range<int> hardwareContextIndexRange)
             ::testing::Range(*hardwareContextIndexRange.begin(), *hardwareContextIndexRange.end()));
     gmx::test::registerTests<GatherTest, GatherTestBody, decltype(testCombinations)>(
             "Pme_GatherTest", nameOfTest, fullNameOfTest, testCombinations);
+    // GPU kernels only support order 4, so that is enough for the neutral atom
+    const auto neutralAtomCombinations = ::testing::Combine(
+            c_inputBoxNames,
+            ::testing::Values(4),
+            ::testing::ValuesIn(c_inputGridSizes),
+            c_inputGridNames,
+            ::testing::Values("3 atoms 1 neutral"),
+            ::testing::Range(*hardwareContextIndexRange.begin(), *hardwareContextIndexRange.end()));
+    gmx::test::registerTests<GatherTest, GatherTestBody, decltype(neutralAtomCombinations)>(
+            "Pme_GatherTest", nameOfTest, fullNameOfTest, neutralAtomCombinations);
 }
 
 } // namespace test
