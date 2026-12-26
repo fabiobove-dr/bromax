@@ -17,8 +17,8 @@ Rules for this page:
 
 ## Performance compared with the baseline
 
-Current `main` (`a9e10754d9`) against the baseline commit, measured on
-2026-12-26. Both were built from clean checkouts with identical options and
+`main` at `a9e10754d9` against the baseline commit, measured on 2026-12-26.
+PR #81, merged later, is not part of it. Both were built from clean checkouts with identical options and
 each prepared its own run input with its own `gmx grompp`, so a changed
 default is part of the comparison. One rank, 8 OpenMP threads pinned to the
 performance cores, `-notunepme`, counters reset after the first fifth of the
@@ -62,6 +62,7 @@ from, not with a GROMACS release.
 | --- | --- | --- | --- |
 | PME grid sizes 90, 180 and 360 are reachable ([PR #77](https://github.com/fabiobove-dr/bromax/pull/77)) | A box dimension that needs 85 to 90, 169 to 180 or 337 to 360 grid points; `gmx grompp` chose 96, 192 and 384 | GPU-resident, 72,900-atom water, 90 against 96 points, four alternating rounds: +4.6 to +5.3 % ns/day. Against the baseline, 16 pairs: median +4.4 % (table above). CPU with FFTW, three rounds: -2.9 to +3.3 %, inside the spread. 180 and 360 not timed | Default since #77 |
 | Start-up choice between the 4xM and 2xMM CPU nonbonded kernels ([PR #78](https://github.com/fabiobove-dr/bromax/pull/78)) | CPU nonbonded kernels on builds that have both layouts (AVX2_256 and wider) | 2xMM against the default 4xM, 72,900-atom water, CPU only: +3.7 to +9.4 % over six rounds on 8 pinned threads (mean +6.3 %); positive in 11 of 12 further pairs over three thread layouts. End to end with the timing switched on, against the baseline, 16 pairs: median +6.3 % (table above) | Opt-in, `GMX_NBNXM_SIMD_AUTOTUNE`; default unchanged |
+| CUDA PME spread and gather skip atoms with zero charge ([PR #81](https://github.com/fabiobove-dr/bromax/pull/81)) | CUDA, a single charge grid (no perturbed charges), systems that contain atoms without charge | GPU-resident water with charges zeroed on part of the molecules, six paired rounds against `a9e10754d9`: +4.0 % with a quarter of the atoms neutral, +8.2 % (72,900 atoms) and +9.3 % (583,200) with half. With no neutral atoms: -0.3 and -0.1 %, half of the rounds faster. The system is artificial; no real system with neutral atoms was measured | Default on CUDA since #81; other backends unchanged |
 
 ## Measured and not implemented
 

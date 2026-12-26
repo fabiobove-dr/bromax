@@ -11,10 +11,12 @@ What Bromax has changed since the GROMACS commit it started from, and every
 performance measurement made so far, is recorded in
 docs/dev-manual/bromax-evidence.md. In short:
 
-* Simulation speed with default settings is that of the baseline. Two
-  narrow changes are faster where they apply: about 4% on GPU for boxes
-  whose PME grid can now be 90, 180 or 360 points, and about 6% for CPU
-  nonbonded kernels on the one CPU tested, when the opt-in start-up timing
+* Simulation speed with default settings is that of the baseline on
+  ordinary systems. Three narrow changes are faster where they apply:
+  about 4% on GPU for boxes whose PME grid can now be 90, 180 or 360
+  points; 4 to 9% for CUDA PME on test systems where a quarter to half of
+  the atoms have no charge; and about 6% for CPU nonbonded kernels on the
+  one CPU tested, when the opt-in start-up timing
   (GMX_NBNXM_SIMD_AUTOTUNE) is used.
 * Six correctness fixes, among them the Verlet buffer estimate for scalar
   kernels and a GPU memory leak in PME load balancing.
