@@ -18,6 +18,8 @@ on:
       - 'admin/physical-validation/**'
       - '.github/workflows/physical-validation.yml'
   workflow_dispatch:
+  schedule:
+    - cron: '41 4 * * 6'
 
 permissions:
   contents: read
@@ -28,7 +30,7 @@ concurrency:
 
 jobs:
   integrator:
-    if: github.repository == 'fabiobove-dr/bromax'
+    if: github.repository == 'fabiobove-dr/bromax' && github.event_name != 'schedule'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     defaults:
@@ -87,6 +89,74 @@ jobs:
           retention-days: 14
           path: |
             physical-systems.json
+            physical-configure.log
+            physical-build.log
+            physical-validation.log
+            physical-results/
+            build/CMakeCache.txt
+
+  # Statistical replicates. Never a PR gate: a correct simulation is rejected
+  # at the rate documented in admin/physical-validation/README.md.
+  ensemble:
+    if: github.repository == 'fabiobove-dr/bromax' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        replicate: [0, 1, 2, 3, 4]
+    defaults:
+      run:
+        shell: bash
+    env:
+      CC: gcc-13
+      CXX: g++-13
+      OMP_NUM_THREADS: '2'
+      CI_JOB_ID: ${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Install pinned physical-analysis and build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends gcc-13 g++-13 ninja-build libfftw3-dev
+          python -m pip install 'numpy==1.23.5' 'scipy==1.10.1' 'pymbar==3.1.0' 'six==1.17.0'
+          python -c 'import numpy, scipy, pymbar, importlib.metadata; print("numpy", numpy.__version__, "scipy", scipy.__version__, "pymbar", importlib.metadata.version("pymbar"))'
+      - name: Build native single-rank CPU GROMACS
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_C_COMPILER=gcc-13 -DCMAKE_CXX_COMPILER=g++-13 \
+            -DGMX_GPU=OFF -DGMX_SIMD=SSE2 -DGMX_DOUBLE=OFF \
+            -DGMX_THREAD_MPI=OFF -DGMX_MPI=OFF \
+            -DGMX_BUILD_UNITTESTS=ON -DREGRESSIONTEST_DOWNLOAD=OFF \
+            2>&1 | tee physical-configure.log
+          cmake --build build --target gmx --parallel 2 2>&1 | tee physical-build.log
+      - name: Run the canonical NVT and NPT ensemble and kinetic-energy checks
+        env:
+          REPLICATE: ${{ matrix.replicate }}
+        run: |
+          python -m unittest discover -s tests/corpus
+          seed=$(python -c 'import json, os; print(json.load(open("tests/corpus/corpus.json"))["seed_policy"]["validation_ld_seeds"][int(os.environ["REPLICATE"])])')
+          echo "ld-seed $seed" | tee physical-validation.log
+          admin/physical-validation/ensemble.sh "$seed" build/bin/gmx physical-results \
+            2>&1 | tee -a physical-validation.log
+      - name: Publish physical-validation status
+        if: always()
+        run: |
+          if [ -f physical-validation.log ]; then
+            { echo '```'; grep -E 'ld-seed|Analyzing|PASSED|FAILED|quantiles from' physical-validation.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Retain scientific inputs, outputs and errors
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: canonical-ensemble-physical-validation-${{ matrix.replicate }}
+          retention-days: 90
+          path: |
             physical-configure.log
             physical-build.log
             physical-validation.log

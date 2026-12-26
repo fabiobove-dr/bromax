@@ -260,8 +260,11 @@ validated commit, workload and results when backend/feature evidence changes.
        (maximum deviation 0.027 versus inherited 0.25). Argon NPT ran four
        500000-step states with seed 20261012; all ensemble comparisons passed
        the inherited four-quantile limit. Kinetic test p=0.518044, alpha=0.01.
-     - One seed, specific water/argon cases. More replicates and variance
-       characterization are required before statistical tests become PR gates.
+     - One seed, specific water/argon cases. A later 20-seed run of the water
+       NVT and argon NPT checks (``main`` at ``05f050f2ef``, SSE2, two threads)
+       rejected nothing in 100 ensemble estimates and 40 kinetic tests. That
+       does not measure rejection rates of 1 % or less, so the statistical
+       tests stay scheduled reports, not PR gates.
    * - SYCL / HIP
      - Inherited implementations; no Bromax hardware results recorded here.
      - Unverified for fork changes; CPU passes provide no backend evidence.
@@ -293,9 +296,13 @@ coordinates quality/Linux/platform checks. The canonical CPU corpus landed in
 CPU benchmarking landed in `PR #42 <https://github.com/fabiobove-dr/bromax/pull/42>`_.
 The `real paired run <https://github.com/fabiobove-dr/bromax/actions/runs/38234369133>`_
 completed five argon pairs with both correctness gates passed and timing
-indistinguishable from noise. Physical-validation CI remains tracked in
-`#22 <https://github.com/fabiobove-dr/bromax/issues/22>`_. Local scientific
-results do not establish that this CI workflow has been implemented.
+indistinguishable from noise. ``physical-validation.yml`` checks the NVE
+integrator convergence on PRs that touch numerical code, and runs the NVT water
+and NPT argon ensemble and kinetic-energy checks for the five corpus seeds on a
+weekly schedule and on manual dispatch. The scheduled checks reject a correct
+simulation at a known rate and are not a merge gate;
+``admin/physical-validation/README.md`` gives the thresholds, the rates and a
+20-seed local calibration. CPU, mixed precision and one rank only.
 
 Evidence required for a performance PR
 --------------------------------------

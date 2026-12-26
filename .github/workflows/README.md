@@ -67,6 +67,12 @@ These checks do not establish GPU correctness, physical/statistical
 equivalence, or a performance baseline. Issues #22, #30 and #32 track those
 additional guardrails. Do not infer backend validation from a CPU CI pass.
 
+`physical-validation.yml` is separate from the control plane. Its `integrator`
+job runs on PRs that touch numerical code. Its `ensemble` matrix runs five
+seeded replicates of the NVT/NPT ensemble and kinetic-energy checks every
+Saturday at 04:41 UTC and on manual dispatch, never on PRs, and is not a merge
+gate. See `admin/physical-validation/README.md` for how to read it.
+
 ## Inherited clang-tidy baseline
 
 The PR gate checks changed code. It is **not** a statement that the tree is
