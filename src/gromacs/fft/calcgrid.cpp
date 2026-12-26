@@ -139,8 +139,10 @@ real calcFftGrid(FILE* fp, const matrix box, real gridSpacing, int minGridPoints
                 {
                     fac2 *= 2;
                 }
-                /* Find the smallest grid that is >= nmin */
-                do
+                /* Find the smallest grid that is >= nmin. The loop has to
+                 * include index 0, as 90, 180 and 360 only come from 45.
+                 */
+                for (; i >= 0; i--)
                 {
                     attempt = fac2 * grid_base[i];
                     /* We demand a factor of 4, avoid 140, allow 90 */
@@ -148,8 +150,7 @@ real calcFftGrid(FILE* fp, const matrix box, real gridSpacing, int minGridPoints
                     {
                         n[d] = attempt;
                     }
-                    i--;
-                } while (i > 0);
+                }
             }
         }
 

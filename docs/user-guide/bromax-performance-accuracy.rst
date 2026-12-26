@@ -53,6 +53,14 @@ Options that affect accuracy
      - Affect reciprocal/direct-space electrostatic accuracy. A faster FFT grid
        must still satisfy the requested accuracy; changing these inputs is not
        an unchanged-physics kernel optimization.
+       ``gmx grompp`` picks the smallest size from its table that gives a
+       spacing no larger than ``fourierspacing``. Sizes of 90, 180 and 360
+       points are part of that table: a dimension that needs 85 to 90,
+       169 to 180 or 337 to 360 points gets them where earlier versions
+       chose 96, 192 and 384. A run input file written by an earlier version
+       keeps its grid; regenerating it for such a box gives the coarser of
+       the two sizes, still within the requested spacing, so its results are
+       not bitwise comparable with the old file.
    * - ``rcoulomb``, ``rvdw``, interaction modifiers and potential formulation
      - Can change interactions or their approximation. Keep the requested model
        and its error constraints fixed when comparing execution implementations.
