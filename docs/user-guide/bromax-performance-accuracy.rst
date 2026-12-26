@@ -242,9 +242,14 @@ validated commit, workload and results when backend/feature evidence changes.
        SIMD=Auto, mixed precision, CPU FFTPACK/GPU cuFFT. Quick GPU tests passed
        29/29 CTest entries; full CUDA build passed 107/107. GPU cases executed.
      - Single-device evidence; unsupported GTest subcases remain skipped.
-       Ten-step memcheck reports a 6,967,984-byte cuFFT allocation at context
-       reset, reproduced independently with plan/create/destroy/reset calls.
-       Memory-check qualification remains unresolved. No multi-GPU claim.
+       Compute Sanitizer memcheck reports one cuFFT allocation outstanding at
+       context reset: 6,967,984 bytes with cuFFT 12.0.0.15 (CUDA 13.0) and
+       6,798,544 bytes with cuFFT 11.3.0.4 (CUDA 12.6.3). A program that only
+       creates and destroys cuFFT plans before ``cudaDeviceReset()`` reports the
+       same single block for one to twelve grids from 28 to 128 points per
+       dimension, and none without the reset. The block is internal to cuFFT
+       and does not grow; Bromax destroys its plans. A memcheck of a run with
+       GPU PME therefore still exits with this one report. No multi-GPU claim.
    * - GPU-resident water / CUDA Graphs
      - On that CUDA build, rigid NVT water ran with GPU nonbonded, PME and
        updates. A 1000-step graph-eligible run recorded 740 MD Graph launches.

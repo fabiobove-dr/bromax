@@ -1734,7 +1734,9 @@ void gpu_free(NbnxmGpu* nb)
     }
 
     /* Free nbparam */
-    if (nbparam->elecType == ElecType::EwaldTab || nbparam->elecType == ElecType::EwaldTabTwin)
+    // PME load balancing builds the table for analytical Ewald kernels too,
+    // so the kernel type does not tell whether it was allocated.
+    if (nbparam->coulomb_tab)
     {
         destroyParamLookupTable(&nbparam->coulomb_tab, &nbparam->coulomb_tab_texobj);
     }
