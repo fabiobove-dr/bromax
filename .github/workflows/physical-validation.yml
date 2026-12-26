@@ -6,6 +6,11 @@ on:
     paths:
       - 'src/gromacs/nbnxm/**'
       - 'src/gromacs/ewald/**'
+      - 'src/gromacs/fft/**'
+      - 'src/gromacs/simd/**'
+      - 'src/gromacs/math/**'
+      - 'src/gromacs/pbcutil/**'
+      - 'src/gromacs/tables/**'
       - 'src/gromacs/mdlib/**'
       - 'src/gromacs/mdrun/**'
       - 'src/gromacs/modularsimulator/**'
