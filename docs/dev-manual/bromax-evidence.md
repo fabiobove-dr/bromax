@@ -74,6 +74,8 @@ the current one is faster at all on the test machine.
 | Does an explicit rank/thread layout beat the automatic division on a CPU with performance and efficiency cores? | CPU only: the automatic layout is the fastest tested. GPU-resident: within 1 % of the best | No change; multi-socket and multi-GPU hosts not measured | [#3](https://github.com/fabiobove-dr/bromax/issues/3#issuecomment-8095242579) |
 | Is the fixed 23,000-atom switch between the two PME GPU spread/gather flavours wrong? | The chosen flavour wins by 8 to 9 % at 72,900 and 583,200 atoms; between 5,400 and 21,600 atoms the sign changes from round to round | No tuner | [#1](https://github.com/fabiobove-dr/bromax/issues/1#issuecomment-8095652318) |
 | Is a CPU gather after a GPU PME spread worth implementing? | The CPU gather alone takes 0.35 ms per step against 1.13 ms for the whole all-GPU step | Not planned | [workplan](bromax-workplan.md), PR #71 |
+| Is there time to recover in CUDA Graph handling (`GMX_CUDA_GRAPH`) on one GPU? | Graphs on against off, eight rounds: +2.6 % at 21,600 atoms, +0.6 % at 72,900, -1.4 % at 583,200. All graph handling is at most 1.6 % of the run | No change; several ranks or GPUs not measured | [#2](https://github.com/fabiobove-dr/bromax/issues/2#issuecomment-8104027371), [#4](https://github.com/fabiobove-dr/bromax/issues/4#issuecomment-8104027757) |
+| Does the stream synchronization on pressure-coupling steps cost a GPU-resident run? | All of pressure coupling costs 0.3 % at the default interval of 20 steps and 1.4 % at 10 steps. Only coupling at every step is expensive (30 %), mostly from the per-step virial | No change | [#16](https://github.com/fabiobove-dr/bromax/issues/16#issuecomment-8104028119) |
 
 ## Open, with a measured gain
 
