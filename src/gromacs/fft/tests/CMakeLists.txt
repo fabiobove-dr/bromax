@@ -35,6 +35,8 @@
 # label it as SLOW_TEST always. However when both those cases have
 # gone, it no longer needs this annotation.
 gmx_add_gtest_executable(fft-test HARDWARE_DETECTION
+    CPP_SOURCE_FILES
+        calcgrid.cpp
     GPU_CPP_SOURCE_FILES
         fft.cpp
     )
