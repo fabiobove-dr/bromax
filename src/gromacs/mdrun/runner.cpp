@@ -1962,7 +1962,8 @@ int Mdrunner::mdrunner()
                 (cr->dd && cr->dd->mpiComm().isParallel()) ? &observablesReducerBuilder : nullptr,
                 isSimulationMainRank ? globalState->x : ArrayRef<const RVec>{},
                 box,
-                wcycle.get());
+                wcycle.get(),
+                mdrunOptions.reproducible);
         // TODO: Move the logic below to a GPU bonded builder
         if (runScheduleWork.simulationWork.useGpuBonded)
         {
