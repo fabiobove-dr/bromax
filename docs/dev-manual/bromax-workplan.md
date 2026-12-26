@@ -24,7 +24,7 @@ hosted GitHub runners, small microbenchmarks or builds alone.
 | Priority | Issues / work | Work permitted before benchmarking | Merge gate |
 | --- | --- | --- | --- |
 | 0 | #46, PR #47 | Scalar CPU Verlet-buffer correctness; #47 merged, explicit 1x1 issue remains | Correct numerical tests, physical checks, unaffected backends |
-| 1 | #30, PR #45 | CPU repeat/restart CI; complete missing GPU/DD/precision coverage incrementally | Deterministic outputs for declared fixed paths; CI, no false universal reproducibility |
+| 1 | #30, PR #45 | CPU repeat/restart CI, including thread-MPI domain decomposition with up to four ranks; complete missing GPU/external-MPI/precision coverage incrementally | Deterministic outputs for declared fixed paths; CI, no false universal reproducibility |
 | 1 | #22, PR #52 | Fast canonical NVE integrator checks; longer NVT/NPT ensemble and kinetic distribution **only after statistical calibration** | Scientific tests with original tolerance and raw evidence |
 | 1 | #48 | Triage inherited project-header Clang-Tidy findings; avoid vendored code/style mass changes | Changed-source gate and relevant tests |
 | 1 | #49, PR #50 | Immutable CPU Docker image/toolchain and short MD run proof, no paired timing | Image build, native MD smoke, CI; benchmarks deferred |
