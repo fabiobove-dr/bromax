@@ -45,6 +45,7 @@
 #ifndef GMX_NBNXM_BENCH_SETUP_H
 #define GMX_NBNXM_BENCH_SETUP_H
 
+#include <functional>
 #include <string>
 
 #include "gromacs/utility/real.h"
@@ -129,6 +130,18 @@ struct NbnxmKernelBenchOptions
     //! Also report into a csv file
     std::string outputFile;
 };
+
+/*! \brief Returns a function that runs the CPU nonbonded kernel once on the benchmark water system
+ *
+ * Meant for timing kernel flavours when a simulation starts. The benchmark
+ * system and its pair list are owned by the returned function. The OpenMP
+ * thread counts of the pair-search and nonbonded modules should be set
+ * and \p options.numThreads should match them.
+ *
+ * \param[in] sizeFactor  The benchmark system has 3000 atoms times this factor, which should be a power of 2
+ * \param[in] options     The kernel setup; \p nbnxmSimd should name a kernel that is available
+ */
+std::function<void()> prepareKernelBenchRun(int sizeFactor, const NbnxmKernelBenchOptions& options);
 
 /*! \brief
  * Sets up and runs one or more Nbnxm kernel benchmarks

@@ -504,7 +504,10 @@ private:
     bool useGpuNonbondedFE_;
 };
 
-/*! \brief Creates an Nbnxm object */
+/*! \brief Creates an Nbnxm object
+ *
+ * When \p runIsReproducible is true, no kernel choice is made by timing.
+ */
 std::unique_ptr<nonbonded_verlet_t> init_nb_verlet(const MDLogger&            mdlog,
                                                    const t_inputrec&          inputrec,
                                                    const t_forcerec&          forcerec,
@@ -519,7 +522,8 @@ std::unique_ptr<nonbonded_verlet_t> init_nb_verlet(const MDLogger&            md
                                                    ObservablesReducerBuilder* observablesReducerBuilder,
                                                    ArrayRef<const RVec> coordinates,
                                                    matrix               box,
-                                                   gmx_wallcycle*       wcycle);
+                                                   gmx_wallcycle*       wcycle,
+                                                   bool                 runIsReproducible);
 
 /*! \brief As nbnxm_put_on_grid, but for the non-local atoms
  *

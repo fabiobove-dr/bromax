@@ -50,6 +50,7 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <utility>
@@ -503,6 +504,44 @@ static void setupAndRunInstance(const BenchmarkSystem&         system,
             }
         }
     }
+}
+
+std::function<void()> prepareKernelBenchRun(const int sizeFactor, const NbnxmKernelBenchOptions& options)
+{
+    struct State
+    {
+        State(const int sizeFactor, const NbnxmKernelBenchOptions& options) :
+            system(sizeFactor, ""),
+            nbv(setupNbnxmForBenchInstance(options, system)),
+            ic(setupInteractionConst(options)),
+            enerd(1, nullptr)
+        {
+            stepWork.computeForces = true;
+        }
+
+        BenchmarkSystem                     system;
+        std::unique_ptr<nonbonded_verlet_t> nbv;
+        interaction_const_t                 ic;
+        gmx_enerdata_t                      enerd;
+        t_nrnb                              nrnb = { 0 };
+        StepWorkload                        stepWork;
+    };
+
+    auto state = std::make_shared<State>(sizeFactor, options);
+
+    // As in the benchmark itself, the forces are not cleared between calls
+    return [state]()
+    {
+        state->nbv->dispatchNonbondedKernel(
+                InteractionLocality::Local,
+                state->ic,
+                state->stepWork,
+                enbvClearFNo,
+                state->system.forceRec.shift_vec,
+                state->enerd.grpp.energyGroupPairTerms[NonBondedEnergyTerms::LJSR],
+                state->enerd.grpp.energyGroupPairTerms[NonBondedEnergyTerms::CoulombSR],
+                &state->nrnb);
+    };
 }
 
 void bench(const int sizeFactor, const NbnxmKernelBenchOptions& options)

@@ -46,12 +46,15 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <utility>
+#include <vector>
 
 #include "gromacs/domdec/domdec.h"
 #include "gromacs/domdec/domdec_struct.h"
+#include "gromacs/ewald/ewald_utils.h"
 #include "gromacs/gpu_utils/device_stream_manager.h"
 #include "gromacs/gpu_utils/hostallocator.h"
 #include "gromacs/hardware/architecture.h"
@@ -64,12 +67,14 @@
 #include "gromacs/mdtypes/interaction_const.h"
 #include "gromacs/mdtypes/md_enums.h"
 #include "gromacs/nbnxm/atomdata.h"
+#include "gromacs/nbnxm/benchmark/bench_setup.h"
 #include "gromacs/nbnxm/gpu_data_mgmt.h"
 #include "gromacs/nbnxm/nbnxm.h"
 #include "gromacs/nbnxm/nbnxm_enums.h"
 #include "gromacs/nbnxm/pairlist_tuning.h"
 #include "gromacs/nbnxm/pairlistparams.h"
 #include "gromacs/simd/simd.h"
+#include "gromacs/timing/autotune.h"
 #include "gromacs/topology/mtop_util.h"
 #include "gromacs/utility/arrayref.h"
 #include "gromacs/utility/basedefinitions.h"
@@ -256,6 +261,81 @@ static EwaldExclusionType pickNbnxmKernelCpuSimdExclusion(const gmx_hw_info_t gm
 #endif
 }
 
+/*! \brief Returns the SIMD kernel layout that is fastest on a benchmark system, or that of \p fallback
+ *
+ * Only active when the environment variable GMX_NBNXM_SIMD_AUTOTUNE is set,
+ * both layouts are available and none is forced. Each rank decides for itself
+ * without communication, so ranks can differ. This is correct, as the pair-list
+ * buffer is set for the smallest cluster size and ranks do not share pair lists.
+ */
+static NbnxmKernelType tuneNbnxmKernelCpuSimdType(const NbnxmKernelSetup& fallback,
+                                                  const t_inputrec&       inputrec,
+                                                  const bool              runIsReproducible,
+                                                  const MDLogger&         mdlog)
+{
+    if (std::getenv("GMX_NBNXM_SIMD_AUTOTUNE") == nullptr
+        || !(sc_haveNbnxmSimd4xmKernels && sc_haveNbnxmSimd2xmmKernels)
+        || std::getenv("GMX_NBNXM_SIMD_4XN") != nullptr || std::getenv("GMX_NBNXM_SIMD_2XNN") != nullptr)
+    {
+        return fallback.kernelType;
+    }
+
+    NbnxmKernelBenchOptions options;
+    options.numThreads  = gmx_omp_nthreads_get(ModuleMultiThread::Nonbonded);
+    options.coulombType = usingPmeOrEwald(inputrec.coulombtype) ? NbnxmBenchMarkCoulomb::Pme
+                                                                : NbnxmBenchMarkCoulomb::ReactionField;
+    options.useTabulatedEwaldCorr = (fallback.ewaldExclusionType == EwaldExclusionType::Table);
+    options.ewaldcoeff_q          = calc_ewaldcoeff_q(options.pairlistCutoff, 1e-5);
+
+    // ponytail: water-only benchmark system with default cut-off and LJ settings,
+    // time the user's own system if the two layouts rank differently there.
+    int sizeFactor = 1;
+    while (sizeFactor < options.numThreads)
+    {
+        sizeFactor *= 2;
+    }
+
+    // The benchmark system is built at the first call, which is a warm-up call
+    const auto lazyRun = [&options, sizeFactor](const NbnxmBenchMarkKernels kernel)
+    {
+        return [options, sizeFactor, kernel, run = std::function<void()>()]() mutable
+        {
+            if (!run)
+            {
+                NbnxmKernelBenchOptions kernelOptions = options;
+                kernelOptions.nbnxmSimd               = kernel;
+                run = prepareKernelBenchRun(sizeFactor, kernelOptions);
+            }
+            run();
+        };
+    };
+    const std::vector<AutotuneCandidate> candidates = {
+        { "4xM", lazyRun(NbnxmBenchMarkKernels::Simd4XM) },
+        { "2xMM", lazyRun(NbnxmBenchMarkKernels::Simd2XMM) }
+    };
+    const int fallbackIndex = (fallback.kernelType == NbnxmKernelType::Cpu4xN_Simd_2xNN ? 1 : 0);
+
+    // A kernel call takes milliseconds. The processor needs many of them to
+    // reach a steady clock frequency after the idle time of the setup.
+    AutotuneSettings settings;
+    settings.numWarmupRuns     = 30;
+    settings.numSamples        = 31;
+    settings.timeBudgetSeconds = 2;
+
+    const AutotuneResult result = autotune(candidates, fallbackIndex, runIsReproducible, settings);
+
+    GMX_LOG(mdlog.info)
+            .asParagraph()
+            .appendTextFormatted(
+                    "Timed the SIMD nonbonded kernel layouts on a %d-atom water system with %d "
+                    "thread(s) on this rank (GMX_NBNXM_SIMD_AUTOTUNE): %s",
+                    3000 * sizeFactor,
+                    options.numThreads,
+                    result.report.c_str());
+
+    return result.selected == 1 ? NbnxmKernelType::Cpu4xN_Simd_2xNN : NbnxmKernelType::Cpu4xN_Simd_4xN;
+}
+
 bool nbnxmPlainC1x1KernelIsForced()
 {
     return std::getenv("GMX_NBNXM_PLAINC_1X1") != nullptr;
@@ -265,6 +345,7 @@ bool nbnxmPlainC1x1KernelIsForced()
 static NbnxmKernelSetup pickNbnxmKernelCpu(const t_inputrec&    inputrec,
                                            const gmx_hw_info_t& hardwareInfo,
                                            bool                 useSimd,
+                                           const bool           runIsReproducible,
                                            const MDLogger&      mdlog)
 {
     const bool forcePlainC1x1 = nbnxmPlainC1x1KernelIsForced();
@@ -283,8 +364,11 @@ static NbnxmKernelSetup pickNbnxmKernelCpu(const t_inputrec&    inputrec,
     MSVC_DIAGNOSTIC_IGNORE(6237) // Without SIMD we intend to skip calling nbnxmSimdSupported
     if (GMX_SIMD && useSimd && nbnxmSimdSupported(mdlog, inputrec) && !forcePlainC4x4)
     {
-        return NbnxmKernelSetup{ pickNbnxmKernelCpuSimdType(inputrec, hardwareInfo),
-                                 pickNbnxmKernelCpuSimdExclusion(hardwareInfo) };
+        NbnxmKernelSetup kernelSetup{ pickNbnxmKernelCpuSimdType(inputrec, hardwareInfo),
+                                      pickNbnxmKernelCpuSimdExclusion(hardwareInfo) };
+        kernelSetup.kernelType =
+                tuneNbnxmKernelCpuSimdType(kernelSetup, inputrec, runIsReproducible, mdlog);
+        return kernelSetup;
     }
     MSVC_DIAGNOSTIC_RESET
     // The Verlet buffer estimate assumes clusters of at least 4x4 for scalar CPU kernels.
@@ -313,7 +397,8 @@ static NbnxmKernelSetup pick_nbnxm_kernel(const gmx::MDLogger&     mdlog,
                                           const gmx_hw_info_t&     hardwareInfo,
                                           const PairlistType       gpuPairlistType,
                                           const NonbondedResource& nonbondedResource,
-                                          const t_inputrec&        inputrec)
+                                          const t_inputrec&        inputrec,
+                                          const bool               runIsReproducible)
 {
     NbnxmKernelSetup kernelSetup;
 
@@ -331,7 +416,8 @@ static NbnxmKernelSetup pick_nbnxm_kernel(const gmx::MDLogger&     mdlog,
     }
     else
     {
-        kernelSetup = pickNbnxmKernelCpu(inputrec, hardwareInfo, use_simd_kernels, mdlog);
+        kernelSetup =
+                pickNbnxmKernelCpu(inputrec, hardwareInfo, use_simd_kernels, runIsReproducible, mdlog);
     }
 
     const int iClusterSize = (nonbondedResource == NonbondedResource::Cpu)
@@ -484,7 +570,8 @@ std::unique_ptr<nonbonded_verlet_t> init_nb_verlet(const gmx::MDLogger& mdlog,
                                                    gmx::ObservablesReducerBuilder* observablesReducerBuilder,
                                                    gmx::ArrayRef<const gmx::RVec> coordinates,
                                                    matrix                         box,
-                                                   gmx_wallcycle*                 wcycle)
+                                                   gmx_wallcycle*                 wcycle,
+                                                   const bool                     runIsReproducible)
 {
     const bool emulateGpu = (std::getenv("GMX_EMULATE_GPU") != nullptr);
 
@@ -510,7 +597,7 @@ std::unique_ptr<nonbonded_verlet_t> init_nb_verlet(const gmx::MDLogger& mdlog,
     const auto gpuPairlistLayout = sc_layoutType;
 
     NbnxmKernelSetup kernelSetup = pick_nbnxm_kernel(
-            mdlog, forcerec.use_simd_kernels, hardwareInfo, gpuPairlistLayout, nonbondedResource, inputrec);
+            mdlog, forcerec.use_simd_kernels, hardwareInfo, gpuPairlistLayout, nonbondedResource, inputrec, runIsReproducible);
 
     const bool haveMultipleDomains = havePPDomainDecomposition(dd);
 
