@@ -7,6 +7,26 @@ https://github.com/fabiobove-dr/bromax
 Bromax retains the upstream GROMACS license, attribution and scientific
 citations. It is maintained independently from the upstream distribution.
 
+What Bromax has changed since the GROMACS commit it started from, and every
+performance measurement made so far, is recorded in
+docs/dev-manual/bromax-evidence.md. In short:
+
+* Simulation speed with default settings is that of the baseline. Two
+  narrow changes are faster where they apply: about 4% on GPU for boxes
+  whose PME grid can now be 90, 180 or 360 points, and about 6% for CPU
+  nonbonded kernels on the one CPU tested, when the opt-in start-up timing
+  (GMX_NBNXM_SIMD_AUTOTUNE) is used.
+* Six correctness fixes, among them the Verlet buffer estimate for scalar
+  kernels and a GPU memory leak in PME load balancing.
+* Checks that now run automatically on GitHub: repeat-run and
+  checkpoint-restart identity under -reprod, integrator convergence, and
+  weekly seeded ensemble validation.
+* About 20,000 lines of unreachable or unused source code removed, and
+  about 7,000 lines of GitLab-only infrastructure.
+
+All timings so far come from one laptop. They decide what to work on; they
+are not release benchmarks.
+
 If you are familiar with Unix, it should be fairly trivial to compile and
 install GROMACS. GROMACS uses only the CMake build system, and our
 installation guide can be found at
