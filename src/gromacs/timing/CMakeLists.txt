@@ -34,6 +34,7 @@
 # Set up the module library
 add_library(timing INTERFACE)
 set(TIMING_SOURCES
+    ${CMAKE_CURRENT_SOURCE_DIR}/autotune.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/cyclecounter.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/external_tracing.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/wallcycle.cpp
