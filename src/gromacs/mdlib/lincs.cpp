@@ -2699,9 +2699,12 @@ bool constrain_lincs(bool                            computeRmsd,
         }
         if (econq == ConstraintVariable::Positions)
         {
-            /* dhdlambda contains dH/dlambda*dt^2, correct for this */
-            /* TODO This should probably use invdt, so that sd integrator scaling works properly */
-            dhdlambda /= ir.delta_t * ir.delta_t;
+            /* dhdlambda contains the constraint displacement, so we need to divide by dt^2.
+             * The second constraining of the sd integrator changes the velocities by
+             * the displacement times invdt = 2/dt. The force averaged over the whole step
+             * is that change divided by dt, so the factor is invdt/dt and not invdt^2.
+             */
+            dhdlambda *= invdt / ir.delta_t;
         }
         *dvdlambda += dhdlambda;
     }
