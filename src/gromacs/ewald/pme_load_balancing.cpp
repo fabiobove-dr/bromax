@@ -419,8 +419,12 @@ PmeLoadBalancing::Impl::Impl(gmx_domdec_t*              dd,
 
     setups_[0].spacing = getGridSpacingFromBox(cutoffs_.startBox, setups_[0].grid);
 
-    // Without a requested spacing the user has set the whole grid, which we should not refine
-    if (simulationWork.useGpuPmeFft && ir.fourier_spacing > 0)
+    // We should not refine a grid of which the user has set one or more dimensions
+    if (simulationWork.useGpuPmeFft
+        && fftGridFollowsSpacing(cutoffs_.startBox,
+                                 ir.fourier_spacing,
+                                 minimalPmeGridSize(ir.pme_order),
+                                 IVec(ir.nkx, ir.nky, ir.nkz)))
     {
         addFinerGridSetups();
     }

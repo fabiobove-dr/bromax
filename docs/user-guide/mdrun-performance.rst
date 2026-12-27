@@ -969,7 +969,8 @@ cases.
     scaling both by the same value. This results in an equivalent
     model physics that has shifted computational load between ranks
     and/or GPUs and can be optimized to maximize throughput. When the
-    PME FFT runs on a GPU and :mdp:`fourierspacing` is set, the next finer
+    PME FFT runs on a GPU and all grid dimensions follow from
+    :mdp:`fourierspacing` for the starting box, the next finer
     grid is also tried at the unchanged :mdp:`rcoulomb`, because some
     grid sizes are slow for the FFT library. Some
     :ref:`mdrun <gmx mdrun>` features are not compatible with this,

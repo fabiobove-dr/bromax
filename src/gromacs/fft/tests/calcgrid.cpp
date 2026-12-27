@@ -105,6 +105,64 @@ TEST(CalcFftGridTest, KeepsNeighbouringChoices)
     EXPECT_EQ(chosenGridSize(181), 192);
 }
 
+//! Returns the grid sizes for \p box, keeping the positive sizes in \p grid
+IVec completeGrid(const matrix box, const real spacing, const int minPoints, IVec grid)
+{
+    calcFftGrid(nullptr, box, spacing, minPoints, &grid[XX], &grid[YY], &grid[ZZ]);
+    return grid;
+}
+
+TEST(CalcFftGridTest, ExceedsRequestedSpacingOnlyByRounding)
+{
+    const real spacing = 0.12;
+    for (const int size : { 6, 25, 44, 80, 90, 180, 360 })
+    {
+        for (const real excess : { 0.0, 0.0005 })
+        {
+            const real   length = (size + excess) * spacing;
+            const matrix box    = { { length, 0, 0 }, { 0, length, 0 }, { 0, 0, length } };
+            int          nx = 0, ny = 0, nz = 0;
+            const real   maxSpacing = calcFftGrid(nullptr, box, spacing, 1, &nx, &ny, &nz);
+            EXPECT_EQ(nx, size) << "excess " << excess;
+            EXPECT_LE(maxSpacing, spacing * (1 + 0.001 / size + 4 * GMX_REAL_EPS));
+        }
+        const real   length = (size + 0.002) * spacing;
+        const matrix box    = { { length, 0, 0 }, { 0, length, 0 }, { 0, 0, length } };
+        EXPECT_GT(completeGrid(box, spacing, 1, { 0, 0, 0 })[XX], size);
+    }
+}
+
+TEST(CalcFftGridTest, UsesLengthsOfTriclinicVectors)
+{
+    // The vectors have lengths 5, 5 and 7
+    const matrix box = { { 5, 0, 0 }, { 3, 4, 0 }, { 2, 3, 6 } };
+    EXPECT_EQ(completeGrid(box, 0.1, 1, { 0, 0, 0 }), IVec(52, 52, 72));
+}
+
+TEST(CalcFftGridTest, HonorsMinimumNumberOfPoints)
+{
+    const matrix box = { { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 5 } };
+    EXPECT_EQ(completeGrid(box, 0.5, 6, { 0, 0, 0 }), IVec(6, 6, 10));
+}
+
+TEST(CalcFftGridTest, KeepsSizesSetByTheUser)
+{
+    const matrix box = { { 5, 0, 0 }, { 0, 5, 0 }, { 0, 0, 5 } };
+    EXPECT_EQ(completeGrid(box, 0.1, 6, { 37, 0, 0 }), IVec(37, 52, 52));
+    EXPECT_EQ(completeGrid(box, 0.1, 6, { 37, 0, 90 }), IVec(37, 52, 90));
+    EXPECT_EQ(completeGrid(box, 0, 6, { 37, 41, 90 }), IVec(37, 41, 90));
+}
+
+TEST(FftGridFollowsSpacingTest, RecognizesSizesSetByTheUser)
+{
+    const matrix box = { { 5, 0, 0 }, { 0, 5, 0 }, { 0, 0, 5 } };
+    EXPECT_TRUE(fftGridFollowsSpacing(box, 0.1, 6, { 52, 52, 52 }));
+    EXPECT_FALSE(fftGridFollowsSpacing(box, 0.1, 6, { 37, 52, 52 }));
+    EXPECT_FALSE(fftGridFollowsSpacing(box, 0.1, 6, { 52, 52, 90 }));
+    // A run input file with all sizes set by the user has no spacing
+    EXPECT_FALSE(fftGridFollowsSpacing(box, 0, 6, { 52, 52, 52 }));
+}
+
 TEST(NextFinerFftGridsTest, CubicGridGivesOneCandidate)
 {
     EXPECT_THAT(nextFinerFftGrids({ 52, 52, 52 }), ::testing::ElementsAre(IVec(56, 56, 56)));

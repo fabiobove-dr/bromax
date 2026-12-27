@@ -2763,10 +2763,12 @@ int gmx_grompp(int argc, char* argv[])
             /* Mark fourier_spacing as not used */
             ir->fourier_spacing = 0;
         }
-        else if (ir->nkx != 0 && ir->nky != 0 && ir->nkz != 0)
+        else if (ir->nkx < 0 || ir->nky < 0 || ir->nkz < 0)
         {
             wi.setFileAndLineNumber(mdparin, -1);
-            wi.addError("Some of the Fourier grid sizes are set, but all of them need to be set.");
+            wi.addError(
+                    "The Fourier grid sizes can not be negative. Use 0 for each dimension that "
+                    "should be set using fourierspacing.");
         }
         const int minGridSize = minimalPmeGridSize(ir->pme_order);
         calcFftGrid(stdout, scaledBox, ir->fourier_spacing, minGridSize, &(ir->nkx), &(ir->nky), &(ir->nkz));

@@ -45,7 +45,17 @@ real calcFftGrid(FILE* fp, const matrix box, real gridSpacing, int minGridPoints
 /* Sets the number of grid points for each zero n* to the first reasonable
  * number which gives a spacing equal to or smaller than gridSpacing
  * and is >= minGridPointsPerDim.
+ * To absorb rounding, the spacing may exceed gridSpacing by a relative amount
+ * of 0.001 divided by the number of points.
  * Returns the maximum grid spacing.
+ */
+
+bool fftGridFollowsSpacing(const matrix box, real gridSpacing, int minGridPointsPerDim, const gmx::IVec& grid);
+/* Returns whether grid is what calcFftGrid chooses in all dimensions.
+ *
+ * When false, the user has set the size of at least one dimension, or the grid
+ * was chosen for a different box. A run input file does not record which sizes
+ * the user has set, so a size set to the automatic choice is not recognized.
  */
 
 std::vector<gmx::IVec> nextFinerFftGrids(const gmx::IVec& grid);
