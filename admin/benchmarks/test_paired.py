@@ -34,6 +34,8 @@
 import copy
 import json
 import os
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 import tempfile
@@ -41,7 +43,10 @@ import unittest
 from unittest.mock import patch
 
 from paired import (
+    COMPARABLE,
     build_info,
+    check_comparable,
+    check_environment,
     command,
     main,
     comparison,
@@ -71,6 +76,7 @@ class BenchmarkTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             comparison(noisy[:4])
 
+    @patch.dict(os.environ, {"PATH": os.environ["PATH"]}, clear=True)
     def test_dirty_sources_and_stale_binary_fail(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -81,10 +87,114 @@ class BenchmarkTests(unittest.TestCase):
                     build_info(root, root, root)
             (root / "version.txt").write_text("GIT SHA1 hash: wrong\n")
             with patch(
-                "paired.subprocess.check_output", side_effect=["sha\n", b""]
+                "paired.subprocess.check_output", side_effect=["sha\n", b"", ""]
             ), patch("paired.command"):
                 with self.assertRaisesRegex(ValueError, "Executable commit"):
                     build_info(root, root, root)
+
+    def fake_build(self, root, version_suffix="", drop=None):
+        """Make a clean checkout and a build whose gmx loads a real libgromacs"""
+
+        def run(*args):
+            subprocess.run(args, cwd=root, check=True, capture_output=True)
+
+        source, build = root / "source", root / "build"
+        for folder in (source / "src", build / "bin", build / "lib"):
+            folder.mkdir(parents=True)
+        run("git", "init", "-q", "source")
+        (source / "src/a.cpp").write_text("")
+        run("git", "-C", "source", "add", ".")
+        identity = ["-c", "user.name=T", "-c", "user.email=t@example.invalid"]
+        run("git", "-C", "source", *identity, "commit", "-qm", "base")
+        sha = subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=source, text=True
+        ).strip()
+        fields = {name: "x" for name in COMPARABLE}
+        fields.update({"Precision": "mixed", "GPU support": "disabled"})
+        fields.pop(drop, None)
+        text = f"GIT SHA1 hash: {sha}{version_suffix}\\n" + "".join(
+            f"{name}: {value}\\n" for name, value in fields.items()
+        )
+        (root / "lib.c").write_text("int f(void) { return 0; }\n")
+        (root / "gmx.c").write_text(
+            "#include <stdio.h>\nint f(void);\n"
+            f'int main(void) {{ fputs("{text}", stdout); return f(); }}\n'
+        )
+        library = "build/lib/libgromacs.so"
+        soname = "-Wl,-soname,libgromacs.so"
+        run("gcc", "-shared", "-fPIC", soname, "lib.c", "-o", library)
+        rpath = "-Wl,-rpath,$ORIGIN/../lib"
+        run("gcc", "gmx.c", library, rpath, "-o", "build/bin/gmx")
+        (build / "CMakeCache.txt").write_text("BUILD_SHARED_LIBS:BOOL=ON\n")
+        return source, build
+
+    def check_build(self, message=None, change=None, **options):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source, build = self.fake_build(root, **options)
+            if change:
+                change(source, build)
+            environment = {"PATH": os.environ["PATH"]}
+            with patch.dict(os.environ, environment, clear=True):
+                if message is None:
+                    return build_info(source, build, root)
+                with self.assertRaisesRegex(ValueError, message):
+                    build_info(source, build, root)
+
+    @unittest.skipUnless(shutil.which("gcc"), "requires gcc")
+    def test_build_identity_includes_the_loaded_library(self):
+        info = self.check_build()
+        self.assertTrue(info["libraries"]["libgromacs.so"]["from_build"])
+        self.assertFalse(info["libraries"]["libc.so.6"]["from_build"])
+        self.assertEqual(len(info["libraries"]["libgromacs.so"]["sha256"]), 64)
+
+    @unittest.skipUnless(shutil.which("gcc"), "requires gcc")
+    def test_unverified_builds_fail(self):
+        def foreign_library(source, build):
+            # The same launcher now loads a library from outside the build
+            library = build / "lib/libgromacs.so"
+            library.rename(source.parent / "other.so")
+            library.symlink_to(source.parent / "other.so")
+
+        def untracked_source(source, build):
+            (source / "src/extra.cpp").write_text("")
+
+        def static_library_expected(source, build):
+            subprocess.run(
+                ["gcc", source.parent / "gmx.c", source.parent / "lib.c"]
+                + ["-o", build / "bin/gmx"],
+                check=True,
+            )
+
+        self.check_build("not from the build", foreign_library)
+        self.check_build("Untracked build inputs", untracked_source)
+        self.check_build("has to load libgromacs", static_library_expected)
+        self.check_build("Executable commit", version_suffix=" (dirty)")
+        self.check_build("does not report: SIMD", drop="SIMD instructions")
+
+    def test_environment_overrides_fail(self):
+        check_environment({"PATH": "/bin", "OMP_NUM_THREADS": "2"})
+        for name in ("GMX_NBNXM_SIMD_AUTOTUNE", "GMXLIB", "LD_PRELOAD", "OMP_PLACES"):
+            with self.assertRaisesRegex(ValueError, name):
+                check_environment({name: "x"})
+
+    def test_builds_with_different_flags_or_libraries_do_not_compare(self):
+        def build(**version):
+            return {
+                "version": {**{name: "x" for name in COMPARABLE}, **version},
+                "libraries": {
+                    "libgromacs.so": {"sha256": str(version), "from_build": True},
+                    "libfftw3f.so.3": {"sha256": "a", "from_build": False},
+                },
+            }
+
+        check_comparable(build(), build(Other="y"))
+        with self.assertRaisesRegex(ValueError, "C\\+\\+ compiler flags"):
+            check_comparable(build(), build(**{"C++ compiler flags": "-O0"}))
+        other = build()
+        other["libraries"]["libfftw3f.so.3"]["sha256"] = "b"
+        with self.assertRaisesRegex(ValueError, "external libraries"):
+            check_comparable(build(), other)
 
     def test_wrong_fork_failure_retains_json_and_summary(self):
         with tempfile.TemporaryDirectory() as directory:

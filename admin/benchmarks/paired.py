@@ -48,6 +48,25 @@ import time
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tests/corpus"))
 from check import MANIFEST, check_corpus, select_cases  # noqa: E402
 
+# Environment that can change the libraries, kernels or threading of a run
+OVERRIDES = re.compile(r"(GMX|LD_|OMP_|GOMP_|KMP_)")
+# Directories whose untracked files can end up in a build or its inputs
+BUILD_INPUTS = ["src", "cmake", "api", "share"]
+# Reported by `gmx --version`; both builds of a pair have to agree on these
+COMPARABLE = [
+    "C compiler",
+    "C++ compiler",
+    "C compiler flags",
+    "C++ compiler flags",
+    "SIMD instructions",
+    "CPU FFT library",
+    "MPI library",
+    "Precision",
+    "OpenMP support",
+    "Memory model",
+    "GPU support",
+]
+
 
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -99,7 +118,48 @@ def comparison(pairs):
     }
 
 
+def check_environment(environment):
+    # command() removes OMP_NUM_THREADS, everything else would reach the runs
+    names = sorted(
+        name
+        for name in environment
+        if OVERRIDES.match(name) and name != "OMP_NUM_THREADS"
+    )
+    if names:
+        raise ValueError(f"Unset these environment overrides: {', '.join(names)}")
+
+
+def libraries(executable, build):
+    """Return path and hash of the shared libraries that the loader resolves.
+
+    Libraries opened at run time with dlopen are not listed.
+    """
+    # Only for trusted builds: ldd can execute the file
+    listing = subprocess.run(["ldd", str(executable)], capture_output=True, text=True)
+    if "not a dynamic executable" in listing.stdout + listing.stderr:
+        return {}
+    if listing.returncode != 0:
+        raise ValueError(f"Cannot resolve shared libraries: {listing.stderr.strip()}")
+    result = {}
+    for line in listing.stdout.splitlines():
+        if "not found" in line:
+            raise ValueError(f"Unresolved shared library: {line.strip()}")
+        match = re.match(r"\s*(?:(\S+) => )?(/.*) \(0x[0-9a-f]+\)$", line)
+        if match:
+            path = Path(match[2]).resolve()
+            result[match[1] or path.name] = {
+                "path": str(path),
+                "sha256": digest(path),
+                "from_build": path.is_relative_to(build.resolve()),
+            }
+    for name, library in result.items():
+        if name.startswith("libgromacs") and not library["from_build"]:
+            raise ValueError(f"{name} is not from the build: {library['path']}")
+    return result
+
+
 def build_info(source, build, output):
+    check_environment(os.environ)
     sha = subprocess.check_output(
         ["git", "rev-parse", "HEAD"], cwd=source, text=True
     ).strip()
@@ -110,25 +170,61 @@ def build_info(source, build, output):
     )
     if dirty:
         raise ValueError(f"Tracked source changes in {source}")
+    untracked = subprocess.check_output(
+        ["git", "ls-files", "--others", "--exclude-standard", "--", *BUILD_INPUTS],
+        cwd=source,
+        text=True,
+    ).splitlines()
+    if untracked:
+        raise ValueError(f"Untracked build inputs in {source}: {untracked[0]}")
     executable = build / "bin/gmx"
     command([str(executable), "--version"], source, output / "version.txt")
     version = (output / "version.txt").read_text()
-    if not re.search(r"GIT SHA1 hash:\s+" + re.escape(sha) + r"\b", version):
+    # A build of modified sources reports "<sha> (dirty)"
+    if not re.search(r"^GIT SHA1 hash:\s+" + re.escape(sha) + r"\s*$", version, re.M):
         raise ValueError("Executable commit does not match its clean source checkout")
-    fields = dict(re.findall(r"^([^:\n]+):\s*(.*)$", version, re.M))
-    if fields.get("Precision") != "mixed" or fields.get("GPU support") != "disabled":
+    fields = dict(re.findall(r"^([^:\n]+):[ \t]*(.*)$", version, re.M))
+    for field in COMPARABLE:
+        if not fields.get(field, "").strip():
+            raise ValueError(f"Executable does not report: {field}")
+    if fields["Precision"] != "mixed" or fields["GPU support"] != "disabled":
         raise ValueError(
             "Corpus v1 requires single/mixed precision and CPU-only builds"
         )
     shutil.copy2(build / "CMakeCache.txt", output / "CMakeCache.txt")
+    linked = libraries(executable, build)
+    shared = re.search(
+        r"^BUILD_SHARED_LIBS:\w+=(ON|TRUE|YES|1)$",
+        (build / "CMakeCache.txt").read_text(),
+        re.M | re.I,
+    )
+    if shared and not any(name.startswith("libgromacs") for name in linked):
+        raise ValueError("A shared build has to load libgromacs")
     return {
         "sha": sha,
         "dirty": dirty,
         "executable_sha256": digest(executable),
+        "libraries": linked,
         "version": fields,
         "backend": "cpu",
         "ranks": 1,
     }
+
+
+def check_comparable(baseline, candidate):
+    for field in COMPARABLE:
+        if baseline["version"][field] != candidate["version"][field]:
+            raise ValueError(f"Build configurations differ: {field}")
+
+    def external(build):
+        return {
+            name: library["sha256"]
+            for name, library in build["libraries"].items()
+            if not library["from_build"]
+        }
+
+    if external(baseline) != external(candidate):
+        raise ValueError("Builds load different external libraries")
 
 
 def prepare(case, source, executable, folder, seed):
@@ -298,24 +394,7 @@ def main():
                 folder / "ctest.log",
             )
             result["builds"][label]["builtin_validation"] = "passed"
-        comparable = [
-            "C compiler",
-            "C++ compiler",
-            "C compiler flags",
-            "C++ compiler flags",
-            "SIMD instructions",
-            "CPU FFT library",
-            "MPI library",
-            "Precision",
-            "OpenMP support",
-            "Memory model",
-            "GPU support",
-        ]
-        for field in comparable:
-            if result["builds"]["baseline"]["version"].get(field) != result["builds"][
-                "candidate"
-            ]["version"].get(field):
-                raise ValueError(f"Build configurations differ: {field}")
+        check_comparable(result["builds"]["baseline"], result["builds"]["candidate"])
         for case in selected_cases:
             if case["benchmark"]["paired_samples"] != 5:
                 raise ValueError(
