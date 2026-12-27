@@ -769,8 +769,8 @@ static bool bshakef(FILE*                         log,
         {
             ArrayRef<const t_iparams> iparams = idef.iparams;
 
-            /* TODO This should probably use invdt, so that sd integrator scaling works properly */
-            dt_2 = 1 / gmx::square(ir.delta_t);
+            // See constrain_lincs() for why this is not invdt^2 with the sd integrator
+            dt_2 = invdt / ir.delta_t;
             dvdl = 0;
             for (ll = 0; ll < ncon; ll++)
             {

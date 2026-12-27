@@ -950,6 +950,65 @@ TEST_P(ConstraintsTest, SatisfiesConstraints)
     }
 }
 
+/*! \brief The sd integrator constrains a second time over half a time step
+ *
+ * The same displacement then changes the velocities by twice as much, so it also has to
+ * contribute twice as much to the constraint force averaged over the step and to dH/dlambda.
+ */
+TEST(ConstraintsDhdlTest, HalfStepContributesForceAveragedOverStep)
+{
+    const real timestep = 0.002;
+    const real bondA    = 0.1;
+    const real bondB    = 0.11;
+    t_pbc      pbc;
+    matrix     box = { { 10, 0, 0 }, { 0, 10, 0 }, { 0, 0, 10 } };
+    set_pbc(&pbc, PbcType::Xyz, box);
+
+    // Only the length along x is violated, so the displacements are known
+    ConstraintsTestData testData("one constraint",
+                                 2,
+                                 { 1.0, 1.0 },
+                                 { 0, 0, 1 },
+                                 { bondA },
+                                 false,
+                                 true,
+                                 0.0,
+                                 timestep,
+                                 { { 1.0, 1.0, 1.0 }, { 1.1, 1.0, 1.0 } },
+                                 { { 1.0, 1.0, 1.0 }, { 1.102, 1.0, 1.0 } },
+                                 { { 0.0, 0.0, 0.0 }, { 0.0, 0.0, 0.0 } },
+                                 1e-5,
+                                 false,
+                                 2,
+                                 4,
+                                 30.0);
+    testData.mtop_.ffparams.iparams[0].constr.dB = bondB;
+
+    // Each atom moves by half of the violation of 0.002
+    const real massTimesDisplacement = 0.001;
+    const real fullStepReference = massTimesDisplacement / (timestep * timestep) * (bondB - bondA);
+
+    for (const auto& apply : { applyShakeCpu, applyLincsCpu })
+    {
+        for (const int invStepScaling : { 1, 2 })
+        {
+            SCOPED_TRACE(formatString("%s, constraining over 1/%d step",
+                                      apply == applyShakeCpu ? "SHAKE" : "LINCS",
+                                      invStepScaling));
+            testData.reset();
+            testData.invdt_ = invStepScaling / timestep;
+            apply(&testData, pbc);
+            const real velocityChange = std::abs(testData.v_[0][XX]);
+            EXPECT_REAL_EQ_TOL(massTimesDisplacement * invStepScaling / timestep,
+                               velocityChange,
+                               relativeToleranceAsFloatingPoint(1.0, 1e-3));
+            EXPECT_REAL_EQ_TOL(invStepScaling * fullStepReference,
+                               std::abs(testData.dHdLambda_),
+                               relativeToleranceAsFloatingPoint(fullStepReference, 1e-2));
+        }
+    }
+}
+
 INSTANTIATE_TEST_SUITE_P(AllHardware,
                          ConstraintsTest,
                          ::testing::Combine(::testing::ValuesIn(c_constraintsTestSystemList),
