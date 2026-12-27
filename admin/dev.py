@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 #
 # This file is part of the GROMACS molecular simulation package.
 #
@@ -101,11 +102,12 @@ def registered_tests(build):
 
 
 def select_tests(tests, directories, pattern=None):
-    folders = {f"{directory}/tests" for directory in directories}
+    # Some modules have tests in subdirectories
+    folders = tuple(f"{directory}/" for directory in directories)
     return [
         test
         for test in tests
-        if test[0] in folders or (pattern and re.search(pattern, test[1]))
+        if test[0].startswith(folders) or (pattern and re.search(pattern, test[1]))
     ]
 
 
@@ -149,6 +151,9 @@ def configure(args):
             launcher = [f"-DCMAKE_{x}_COMPILER_LAUNCHER=ccache" for x in ("C", "CXX")]
             extra = launcher + extra
     elif not extra:
+        # Reruns CMake only if one of its inputs changed, such as a list of tests
+        if run(["ninja", "-C", str(build), "build.ninja"]):
+            raise SystemExit("Configuration failed")
         return build
     if run(["cmake", "--preset", args.preset, *extra]):
         raise SystemExit("Configuration failed")

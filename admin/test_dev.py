@@ -35,7 +35,6 @@ import json
 from pathlib import Path
 import re
 import subprocess
-import sys
 import tempfile
 import unittest
 
@@ -113,6 +112,10 @@ class DevTests(unittest.TestCase):
         self.assertEqual(dev.select_tests(tests, {"src/gromacs/ewald"}), [ewald])
         self.assertEqual(dev.select_tests(tests, set(), "Pme"), [pme])
         self.assertEqual(dev.select_tests(tests, {"src/gromacs/math"}), [])
+        nested = ("src/gromacs/applied_forces/colvars/tests", "ColvarsTest", "c-test")
+        self.assertEqual(
+            dev.select_tests([nested, ewald], {"src/gromacs/applied_forces"}), [nested]
+        )
 
     def test_jobs_follow_available_memory(self):
         gib = 1024 * 1024
@@ -123,7 +126,7 @@ class DevTests(unittest.TestCase):
     def test_invalid_selection_is_rejected(self):
         for option in (["--preset", "windows"], ["--module", "no_such_module"]):
             result = subprocess.run(
-                [sys.executable, dev.__file__, "test", *option],
+                [dev.__file__, "test", *option],
                 capture_output=True,
                 text=True,
             )
