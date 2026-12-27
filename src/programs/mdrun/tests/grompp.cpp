@@ -51,7 +51,11 @@
 
 #include <gtest/gtest.h>
 
+#include "gromacs/fileio/tpxio.h"
 #include "gromacs/gmxpreprocess/readir.h"
+#include "gromacs/mdtypes/inputrec.h"
+#include "gromacs/mdtypes/state.h"
+#include "gromacs/topology/topology.h"
 #include "gromacs/utility/exceptions.h"
 #include "gromacs/utility/stringutil.h"
 
@@ -141,6 +145,32 @@ TEST_F(GromppTest, MaxwarnShouldBePositive)
             "ref_t   = 298\n");
     runner_.setMaxWarn(-1);
     EXPECT_THROW_GMX(runTest(), InconsistentInputError);
+}
+
+TEST_F(GromppTest, KeepsPmeGridSizesSetByTheUser)
+{
+    // The box is cubic with vectors of 3.01 nm
+    runner_.useStringAsMdpFile(
+            "coulombtype    = PME\n"
+            "fourierspacing = 0.12\n"
+            "fourier-nx     = 37\n");
+    runTest();
+    t_inputrec ir;
+    t_state    state;
+    gmx_mtop_t mtop;
+    read_tpx_state(runner_.tprFileName_, &ir, &state, &mtop);
+    EXPECT_EQ(ir.nkx, 37);
+    EXPECT_EQ(ir.nky, 28);
+    EXPECT_EQ(ir.nkz, 28);
+    EXPECT_REAL_EQ(ir.fourier_spacing, 0.12);
+}
+
+TEST_F(GromppTest, RejectsNegativePmeGridSize)
+{
+    runner_.useStringAsMdpFile(
+            "coulombtype    = PME\n"
+            "fourier-ny     = -1\n");
+    GMX_EXPECT_DEATH_IF_SUPPORTED(runTest(), "Fourier grid sizes can not be negative");
 }
 
 #if HAVE_MUPARSER

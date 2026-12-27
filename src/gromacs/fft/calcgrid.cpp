@@ -117,6 +117,11 @@ real calcFftGrid(FILE* fp, const matrix box, real gridSpacing, int minGridPoints
     {
         if (n[d] <= 0)
         {
+            /* Round up, but ignore an excess below 0.001 grid point. That is
+             * more than the rounding of a box in a .gro file or of the division
+             * gives, so a box of exactly 80 spacings does not get 84 points.
+             * The spacing exceeds the requested one by at most 0.001/nmin of it.
+             */
             nmin = static_cast<int>(box_size[d] / gridSpacing + 0.999);
             nmin = std::max(nmin, minGridPointsPerDim);
 
@@ -173,6 +178,23 @@ real calcFftGrid(FILE* fp, const matrix box, real gridSpacing, int minGridPoints
     }
 
     return max_spacing;
+}
+
+bool fftGridFollowsSpacing(const matrix box, real gridSpacing, int minGridPointsPerDim, const gmx::IVec& grid)
+{
+    if (gridSpacing <= 0)
+    {
+        return false;
+    }
+    gmx::IVec automaticGrid = { 0, 0, 0 };
+    calcFftGrid(nullptr,
+                box,
+                gridSpacing,
+                minGridPointsPerDim,
+                &automaticGrid[XX],
+                &automaticGrid[YY],
+                &automaticGrid[ZZ]);
+    return automaticGrid == grid;
 }
 
 std::vector<gmx::IVec> nextFinerFftGrids(const gmx::IVec& grid)
