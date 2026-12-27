@@ -18,7 +18,9 @@ docs/dev-manual/bromax-evidence.md. In short:
   of 52 points for a finer one; 4 to 9% for CUDA PME on test systems
   where a quarter to half of the atoms have no charge; and about 6% for
   CPU nonbonded kernels on the one CPU tested, when the opt-in start-up
-  timing (GMX_NBNXM_SIMD_AUTOTUNE) is used.
+  timing (GMX_NBNXM_SIMD_AUTOTUNE) is used. On one published membrane
+  system (benchMEM, 82,000 atoms) the default settings are about 3%
+  faster than the baseline.
 * Six correctness fixes, among them the Verlet buffer estimate for scalar
   kernels and a GPU memory leak in PME load balancing.
 * Checks that now run automatically on GitHub: repeat-run and

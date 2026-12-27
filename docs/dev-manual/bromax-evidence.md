@@ -56,13 +56,44 @@ benchmark of [#51](https://github.com/fabiobove-dr/bromax/issues/51), and it
 uses water only. It compares Bromax with the development commit it started
 from, not with a GROMACS release.
 
+### A published membrane system
+
+`main` at `653227687c`, which includes PR #81 and PR #82, against the baseline
+commit on `benchMEM` from the
+[GROMACS benchmark set](https://www.mpinat.mpg.de/grubmueller/bench) of the Max
+Planck Institute for Multidisciplinary Sciences (CC BY 4.0): a protein in a
+united-atom lipid membrane with water, 81,743 atoms, of which 11,348 (13.9 %)
+have no charge, PME grid 96x96x80. Both builds read the same run input. PME and
+nonbonded work ran on the GPU; the update ran on the CPU, because the input
+constrains all bonds. Eight pairs each on 2026-12-27, counters reset at half of
+the run, all pairs counted.
+
+| PME tuning | Median ns/day, baseline to `main` | Median gain | Middle half of the pairs | Pairs faster |
+| --- | --- | --- | --- | --- |
+| Off (`-notunepme`) | 153.9 to 156.0 | +1.4 % | +1.1 to +1.7 % | 8 of 8 |
+| On (default) | 152.3 to 156.5 | +3.2 % | +2.6 to +7.2 % | 8 of 8 |
+
+- With tuning off the grid is the same, and skipping the neutral atoms (PR #81)
+  is the likely source of the gain; it was not isolated from the other changes
+  since the baseline.
+- With tuning on, `main` chose 100x100x80 or 90x90x80 at the unchanged cut-off
+  in seven of eight runs.
+- The first round was disturbed: other processes, not identified, used one to
+  two cores, and the slowest run reached 42 ns/day. It gives gains of +242 and
+  +24 %, which mean nothing. Without it the ranges are +1.0 to +2.1 % and +1.0
+  to +17.6 %.
+
+This is one real system on one laptop. Two protein-ligand systems of the same
+set (`hif2a_eq`, `cmet_eq`) were tried once and set aside: they are limited by
+the CPU, and single timings of the same settings differed by a factor of two.
+
 ## Changes that affect performance
 
 | Change | Where it applies | Measured | Status |
 | --- | --- | --- | --- |
 | PME grid sizes 90, 180 and 360 are reachable ([PR #77](https://github.com/fabiobove-dr/bromax/pull/77)) | A box dimension that needs 85 to 90, 169 to 180 or 337 to 360 grid points; `gmx grompp` chose 96, 192 and 384 | GPU-resident, 72,900-atom water, 90 against 96 points, four alternating rounds: +4.6 to +5.3 % ns/day. Against the baseline, 16 pairs: median +4.4 % (table above). CPU with FFTW, three rounds: -2.9 to +3.3 %, inside the spread. 180 and 360 not timed | Default since #77 |
 | Start-up choice between the 4xM and 2xMM CPU nonbonded kernels ([PR #78](https://github.com/fabiobove-dr/bromax/pull/78)) | CPU nonbonded kernels on builds that have both layouts (AVX2_256 and wider) | 2xMM against the default 4xM, 72,900-atom water, CPU only: +3.7 to +9.4 % over six rounds on 8 pinned threads (mean +6.3 %); positive in 11 of 12 further pairs over three thread layouts. End to end with the timing switched on, against the baseline, 16 pairs: median +6.3 % (table above) | Opt-in, `GMX_NBNXM_SIMD_AUTOTUNE`; default unchanged |
-| CUDA PME spread and gather skip atoms with zero charge ([PR #81](https://github.com/fabiobove-dr/bromax/pull/81)) | CUDA, a single charge grid (no perturbed charges), systems that contain atoms without charge | GPU-resident water with charges zeroed on part of the molecules, six paired rounds against `a9e10754d9`: +4.0 % with a quarter of the atoms neutral, +8.2 % (72,900 atoms) and +9.3 % (583,200) with half. With no neutral atoms: -0.3 and -0.1 %, half of the rounds faster. The system is artificial; no real system with neutral atoms was measured | Default on CUDA since #81; other backends unchanged |
+| CUDA PME spread and gather skip atoms with zero charge ([PR #81](https://github.com/fabiobove-dr/bromax/pull/81)) | CUDA, a single charge grid (no perturbed charges), systems that contain atoms without charge | GPU-resident water with charges zeroed on part of the molecules, six paired rounds against `a9e10754d9`: +4.0 % with a quarter of the atoms neutral, +8.2 % (72,900 atoms) and +9.3 % (583,200) with half. With no neutral atoms: -0.3 and -0.1 %, half of the rounds faster. The system is artificial; for a real one see `benchMEM` above | Default on CUDA since #81; other backends unchanged |
 | PME tuning also times the next finer grid at the unchanged cut-off ([PR #82](https://github.com/fabiobove-dr/bromax/pull/82)) | `gmx mdrun -tunepme` (the default) with the PME FFT on a GPU and `fourierspacing` set | GPU-resident water with tuning on, against `d4c37be7f8`, all pairs of two batches. 52 points initially (21,600 atoms): median +6.1 %, middle half +4.3 to +9.1 %, 13 of 14 pairs faster; 56 points chosen in every run. 96 points (72,900 atoms): median +1.7 %, 12 of 14; 100 points chosen in 12. Controls that keep 80, 90 and 160 points: medians +0.1 to +0.9 %. The first batch was noisy, with pairs of the same grid up to 27 % apart | Default; off with `-reprod` and `-notunepme` |
 
 ## Measured and not implemented
@@ -78,6 +109,7 @@ the current one is faster at all on the test machine.
 | Is a CPU gather after a GPU PME spread worth implementing? | The CPU gather alone takes 0.35 ms per step against 1.13 ms for the whole all-GPU step | Not planned | [workplan](bromax-workplan.md), PR #71 |
 | Is there time to recover in CUDA Graph handling (`GMX_CUDA_GRAPH`) on one GPU? | Graphs on against off, eight rounds: +2.6 % at 21,600 atoms, +0.6 % at 72,900, -1.4 % at 583,200. All graph handling is at most 1.6 % of the run | No change; several ranks or GPUs not measured | [#2](https://github.com/fabiobove-dr/bromax/issues/2#issuecomment-8104027371), [#4](https://github.com/fabiobove-dr/bromax/issues/4#issuecomment-8104027757) |
 | Does the stream synchronization on pressure-coupling steps cost a GPU-resident run? | All of pressure coupling costs 0.3 % at the default interval of 20 steps and 1.4 % at 10 steps. Only coupling at every step is expensive (30 %), mostly from the per-step virial | No change | [#16](https://github.com/fabiobove-dr/bromax/issues/16#issuecomment-8104028119) |
+| Is another block size faster for the leap-frog, coordinate conversion and force reduction kernels on CUDA? | Best case 20 % of a kernel that takes 0.7 % of the GPU time; no gain from 64 threads and a loss from 32 for the largest of the three. Kernel times only | No selector, constants kept | [#18](https://github.com/fabiobove-dr/bromax/issues/18#issuecomment-8120583702) |
 
 ## Open, with a measured gain
 
@@ -122,3 +154,5 @@ cores, 24 hardware threads), NVIDIA RTX 4070 Laptop GPU, driver 580.196.07,
 CUDA 13.0, GCC 13.3, Release, mixed precision, inside a Docker container.
 The `powersave` governor and laptop cooling make single runs vary by several
 percent, which is why every comparison alternates its variants and is repeated.
+On 2026-12-27 the CPU reached 97 to 100 °C and moved between 1.3 and 4.5 GHz
+during CPU-heavy runs, with the `power-saver` profile active.
