@@ -968,7 +968,10 @@ cases.
     :mdp:`rcoulomb` and :mdp:`fourierspacing` parameters for PME by
     scaling both by the same value. This results in an equivalent
     model physics that has shifted computational load between ranks
-    and/or GPUs and can be optimized to maximize throughput. Some
+    and/or GPUs and can be optimized to maximize throughput. When the
+    PME FFT runs on a GPU and :mdp:`fourierspacing` is set, the next finer
+    grid is also tried at the unchanged :mdp:`rcoulomb`, because some
+    grid sizes are slow for the FFT library. Some
     :ref:`mdrun <gmx mdrun>` features are not compatible with this,
     and these ignore this option. Note that acceptable equivalence can
     depend on the use case; multi-replica simulations such as replica
