@@ -12,8 +12,13 @@ Superseded runs for a PR/ref are cancelled.
 `linux.yml` configures, builds the application and all built-in tests, then runs
 CTest with GCC 13 and Clang 18 in Release and Debug. Additional GCC Release
 configurations exercise thread-MPI disabled, external OpenMPI, and double
-precision. CPU jobs use FFTW and SIMD=None for portable coverage; these are
-correctness checks, not performance benchmarks. OpenMPI permits local
+precision. These CPU jobs use FFTW and SIMD=None for portable coverage. One more
+GCC Release job builds with AVX2_256, the only hosted coverage of the SIMD
+kernels. It fails, as not run, on a processor without AVX2 and FMA. After CTest,
+`check_simd.py` requires that kernel tests of both nonbonded layouts (4xM and
+2xMM) were executed and that `mdrun` selects the expected layout; the simulation
+tests then run again with 2xMM. All of these are correctness checks, not
+performance benchmarks. OpenMPI permits local
 oversubscription for tests on hosted runners, with binding disabled.
 
 `build_cmake.yml` retains Windows x64/ARM64 and macOS Clang/OpenCL coverage.

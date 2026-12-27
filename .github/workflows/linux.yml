@@ -27,7 +27,7 @@ jobs:
         compiler: [gcc, clang]
         build_type: [Release, Debug]
         mode: [thread-mpi]
-        include: ${{ fromJSON((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '[{"compiler":"gcc","build_type":"Release","mode":"serial"},{"compiler":"gcc","build_type":"Release","mode":"mpi"},{"compiler":"gcc","build_type":"Release","mode":"double"},{"compiler":"clang","build_type":"ASAN","mode":"thread-mpi"},{"compiler":"clang","build_type":"UBSAN","mode":"thread-mpi"}]' || '[{"compiler":"gcc","build_type":"Release","mode":"serial"},{"compiler":"gcc","build_type":"Release","mode":"mpi"},{"compiler":"gcc","build_type":"Release","mode":"double"}]') }}
+        include: ${{ fromJSON((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '[{"compiler":"gcc","build_type":"Release","mode":"serial"},{"compiler":"gcc","build_type":"Release","mode":"mpi"},{"compiler":"gcc","build_type":"Release","mode":"double"},{"compiler":"gcc","build_type":"Release","mode":"simd"},{"compiler":"clang","build_type":"ASAN","mode":"thread-mpi"},{"compiler":"clang","build_type":"UBSAN","mode":"thread-mpi"}]' || '[{"compiler":"gcc","build_type":"Release","mode":"serial"},{"compiler":"gcc","build_type":"Release","mode":"mpi"},{"compiler":"gcc","build_type":"Release","mode":"double"},{"compiler":"gcc","build_type":"Release","mode":"simd"}]') }}
     env:
       CC: ${{ matrix.compiler == 'gcc' && 'gcc-13' || 'clang-18' }}
       CXX: ${{ matrix.compiler == 'gcc' && 'g++-13' || 'clang++-18' }}
@@ -43,6 +43,13 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+      - name: Require a processor that can run the AVX2_256 build
+        if: matrix.mode == 'simd'
+        run: |
+          lscpu
+          for flag in avx2 fma; do
+            grep -qw "$flag" /proc/cpuinfo || { echo "::error::Not run: no $flag on this runner"; exit 1; }
+          done
       - name: Install build dependencies
         run: |
           sudo apt-get update
@@ -60,19 +67,28 @@ jobs:
           THREAD_MPI: ${{ (matrix.mode == 'serial' || matrix.mode == 'mpi') && 'OFF' || 'ON' }}
           EXTERNAL_MPI: ${{ matrix.mode == 'mpi' && 'ON' || 'OFF' }}
           DOUBLE_PRECISION: ${{ matrix.mode == 'double' && 'ON' || 'OFF' }}
+          SIMD: ${{ matrix.mode == 'simd' && 'AVX2_256' || 'None' }}
         run: |
           cmake -S . -B build -G Ninja \
             -DCMAKE_BUILD_TYPE="$BUILD_TYPE" \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
-            -DGMX_GPU=OFF -DGMX_SIMD=None -DGMX_COMPILER_WARNINGS=ON \
+            -DGMX_GPU=OFF -DGMX_SIMD="$SIMD" -DGMX_COMPILER_WARNINGS=ON \
             -DGMX_THREAD_MPI="$THREAD_MPI" -DGMX_MPI="$EXTERNAL_MPI" -DGMX_DOUBLE="$DOUBLE_PRECISION" \
             -DGMX_BUILD_UNITTESTS=ON -DREGRESSIONTEST_DOWNLOAD=ON 2>&1 | tee configure.log
       - name: Build
         run: cmake --build build --target all tests --parallel 2 2>&1 | tee build.log
       - name: Test
         run: env -u OMP_NUM_THREADS ctest --test-dir build --output-on-failure --no-tests=error --parallel 2 --output-junit junit.xml 2>&1 | tee test.log
+      - name: Check which SIMD nonbonded kernels ran
+        if: matrix.mode == 'simd'
+        run: python3 .github/scripts/check_simd.py --build build
+      - name: Test simulations with the other SIMD nonbonded layout
+        if: matrix.mode == 'simd'
+        env:
+          GMX_NBNXM_SIMD_2XNN: '1'
+        run: env -u OMP_NUM_THREADS ctest --test-dir build --tests-regex 'Mdrun|Minimize|GmxlibTests' --output-on-failure --no-tests=error --parallel 2 --output-junit junit-2xmm.xml 2>&1 | tee test-2xmm.log
       - name: Check CPU reproducibility and checkpoint restart
-        if: matrix.build_type == 'Release' && matrix.mode == 'thread-mpi'
+        if: matrix.build_type == 'Release' && (matrix.mode == 'thread-mpi' || matrix.mode == 'simd')
         run: |
           python3 admin/reproducibility/cpu.py --build build --output reproducibility
           cat reproducibility/summary.md >> "$GITHUB_STEP_SUMMARY"
@@ -89,7 +105,9 @@ jobs:
             configure.log
             build.log
             test.log
+            test-2xmm.log
             build/junit.xml
+            build/junit-2xmm.xml
             build/CMakeCache.txt
             build/CMakeFiles/CMakeConfigureLog.yaml
             build/Testing/Temporary/

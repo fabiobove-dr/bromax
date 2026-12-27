@@ -55,7 +55,6 @@ class DevTests(unittest.TestCase):
         # Options that every CI test build sets to a literal value
         matrix = workflow.split("\n  documentation:\n")[0]
         fixed = dict(re.findall(r"-D(GMX_\w+)=(\w+)(?=\s)", matrix))
-        self.assertEqual(fixed["GMX_SIMD"], "None")
         self.assertIn("GMX_COMPILER_WARNINGS", fixed)
         modes = {
             "debug": ("Debug", "ON", "OFF", "OFF"),
@@ -68,7 +67,10 @@ class DevTests(unittest.TestCase):
             options = resolved(preset)
             for name, value in {**fixed, **dict(zip(names, values))}.items():
                 self.assertEqual(options[name], value, f"{preset} {name}")
-        self.assertEqual(resolved("simd")["GMX_SIMD"], "AVX2_256")
+        # The only other choice of CI is the instruction set of the simd build
+        simd = re.search(r"mode == 'simd' && '(\w+)' \|\| '(\w+)'", matrix)
+        self.assertEqual(resolved("simd")["GMX_SIMD"], simd[1])
+        self.assertEqual(resolved("release")["GMX_SIMD"], simd[2])
         self.assertEqual(resolved("cuda")["GMX_GPU"], "CUDA")
 
     def test_every_preset_builds_and_tests(self):

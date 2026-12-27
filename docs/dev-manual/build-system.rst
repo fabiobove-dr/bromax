@@ -29,8 +29,8 @@ Presets and the local development loop
 --------------------------------------
 
 :file:`CMakePresets.json` holds the configurations that the Bromax CI tests on
-the CPU (``debug``, ``release``, ``double`` and ``mpi``) and two that hosted CI
-does not test: ``simd`` (AVX2_256) and ``cuda``. Each builds in its own
+the CPU (``debug``, ``release``, ``double``, ``mpi`` and ``simd``, which uses
+AVX2_256) and one that hosted CI does not test, ``cuda``. Each builds in its own
 directory, :file:`build/{preset}`. They need Ninja and can be used directly::
 
     cmake --preset debug
