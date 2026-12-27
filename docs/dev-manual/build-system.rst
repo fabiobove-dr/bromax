@@ -59,7 +59,8 @@ that module are selected. Changes that affect a simulation also need the
 :command:`mdrun` tests, for example with ``--tests Mdrun``. The result is
 exploratory: a pull request needs the complete checks on a clean commit, and
 :file:`admin/dev.py` does not run benchmarks. ``lint`` checks files changed since
-the merge base and needs clang-format 18.1.8.
+the merge base and needs clang-format 18.1.8 and rsync, and Black and flake8 for
+Python files.
 
 Build types
 -----------

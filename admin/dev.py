@@ -128,7 +128,7 @@ def require(*tools):
 
 def lint(base, paths):
     formatter = os.environ.get("CLANG_FORMAT", "clang-format-18")
-    require(formatter)
+    require(formatter, "rsync")
     os.environ["CLANG_FORMAT"] = formatter
     failed = run(["admin/clang-format.sh", f"--rev={base}", "check"])
     failed |= run(["admin/copyright.sh", f"--rev={base}", "check"])
