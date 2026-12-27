@@ -76,6 +76,7 @@ class BenchmarkTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             comparison(noisy[:4])
 
+    @patch.dict(os.environ, {"PATH": os.environ["PATH"]}, clear=True)
     def test_dirty_sources_and_stale_binary_fail(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
