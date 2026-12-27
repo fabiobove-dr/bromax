@@ -1,0 +1,80 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": { "major": 3, "minor": 28, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "GMX_COMPILER_WARNINGS": "ON",
+        "GMX_BUILD_UNITTESTS": "ON",
+        "GMX_GPU": "OFF",
+        "GMX_SIMD": "None",
+        "GMX_THREAD_MPI": "ON",
+        "GMX_MPI": "OFF",
+        "GMX_DOUBLE": "OFF"
+      }
+    },
+    {
+      "name": "debug",
+      "displayName": "CPU, no SIMD, Debug",
+      "inherits": "base",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
+    },
+    {
+      "name": "release",
+      "displayName": "CPU, no SIMD, Release",
+      "inherits": "base"
+    },
+    {
+      "name": "simd",
+      "displayName": "CPU, AVX2_256, Release",
+      "inherits": "base",
+      "cacheVariables": { "GMX_SIMD": "AVX2_256" }
+    },
+    {
+      "name": "double",
+      "displayName": "CPU, no SIMD, double precision, Release",
+      "inherits": "base",
+      "cacheVariables": { "GMX_DOUBLE": "ON" }
+    },
+    {
+      "name": "mpi",
+      "displayName": "CPU, no SIMD, external MPI, Release",
+      "inherits": "base",
+      "cacheVariables": { "GMX_THREAD_MPI": "OFF", "GMX_MPI": "ON" }
+    },
+    {
+      "name": "cuda",
+      "displayName": "CUDA, AVX2_256, Release",
+      "inherits": "simd",
+      "cacheVariables": { "GMX_GPU": "CUDA" }
+    }
+  ],
+  "buildPresets": [
+    { "name": "debug", "configurePreset": "debug", "targets": ["all", "tests"] },
+    { "name": "release", "configurePreset": "release", "targets": ["all", "tests"] },
+    { "name": "simd", "configurePreset": "simd", "targets": ["all", "tests"] },
+    { "name": "double", "configurePreset": "double", "targets": ["all", "tests"] },
+    { "name": "mpi", "configurePreset": "mpi", "targets": ["all", "tests"] },
+    { "name": "cuda", "configurePreset": "cuda", "targets": ["all", "tests"] }
+  ],
+  "testPresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "output": { "outputOnFailure": true },
+      "execution": { "noTestsAction": "error" }
+    },
+    { "name": "debug", "inherits": "base", "configurePreset": "debug" },
+    { "name": "release", "inherits": "base", "configurePreset": "release" },
+    { "name": "simd", "inherits": "base", "configurePreset": "simd" },
+    { "name": "double", "inherits": "base", "configurePreset": "double" },
+    { "name": "mpi", "inherits": "base", "configurePreset": "mpi" },
+    { "name": "cuda", "inherits": "base", "configurePreset": "cuda" }
+  ]
+}

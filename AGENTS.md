@@ -69,6 +69,9 @@ behavior; documentation-only changes do not need simulation tests.
   Use `CLANG_FORMAT=clang-format-18 admin/clang-format.sh --rev=<merge-base> check`.
   `admin/clang-tidy.sh` uses a configured compilation database; see the tool
   commands before selecting its build directory and checker invocation.
+- [Presets and local loop](docs/dev-manual/build-system.rst): `admin/dev.py test`
+  builds and runs the tests of changed modules, `admin/dev.py list` maps modules
+  to test targets. Results are exploratory, never merge evidence.
 - [CMake conventions](docs/dev-manual/build-system.rst): use the surrounding
   targets, options and feature guards; do not add a dependency for a few lines.
 - [Testing conventions](docs/dev-manual/testutils.rst): reuse the existing

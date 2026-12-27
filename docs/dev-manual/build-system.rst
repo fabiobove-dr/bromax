@@ -23,6 +23,44 @@ not), but no particular effort has been put to, e.g., having :file:`.gitignore`
 files that exclude all the build outputs, or to have the ``clean`` target
 remove all possible build outputs.
 
+.. _dev-presets:
+
+Presets and the local development loop
+--------------------------------------
+
+:file:`CMakePresets.json` holds the configurations that the Bromax CI tests on
+the CPU (``debug``, ``release``, ``double`` and ``mpi``) and two that hosted CI
+does not test: ``simd`` (AVX2_256) and ``cuda``. Each builds in its own
+directory, :file:`build/{preset}`. They need Ninja and can be used directly::
+
+    cmake --preset debug
+    cmake --build --preset debug
+    ctest --preset debug
+
+Unlike CI, the presets do not download the regression tests. Choose compilers
+with the ``CC`` and ``CXX`` environment variables, and put settings for one
+machine, such as ``CUDAToolkit_ROOT``, in :file:`CMakeUserPresets.json`, which
+Git ignores. Plain ``cmake -S . -B <build>`` works as before.
+
+:file:`admin/dev.py` wraps the presets for the edit, build and test loop. It uses
+``ccache`` when available and limits parallel jobs to the free memory::
+
+    admin/dev.py test                       # tests of the changed modules
+    admin/dev.py test --preset simd --module nbnxm
+    admin/dev.py test --module ewald --tests 'Mdrun.*Pme'
+    admin/dev.py test --all                 # everything that is built in
+    admin/dev.py list                       # module, test target, CTest name
+    admin/dev.py lint                       # formatting of the changed files
+    admin/dev.py test --preset cuda -- -DCUDAToolkit_ROOT=/usr/local/cuda
+
+A module is changed when a file in it differs from the merge base with
+``origin/main``, uncommitted and untracked files included. Only the unit tests of
+that module are selected. Changes that affect a simulation also need the
+:command:`mdrun` tests, for example with ``--tests Mdrun``. The result is
+exploratory: a pull request needs the complete checks on a clean commit, and
+:file:`admin/dev.py` does not run benchmarks. ``lint`` checks files changed since
+the merge base and needs clang-format 18.1.8.
+
 Build types
 -----------
 
