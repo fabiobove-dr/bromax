@@ -42,6 +42,14 @@ import subprocess
 
 CPP_SUFFIXES = {".c", ".cpp", ".h", ".hpp", ".cu", ".cuh", ".cl", ".clh"}
 DOC_NAMES = {"README", "AUTHORS", "COPYING", "CITATION.cff"}
+# Directories that neither the gmx executable nor the integrator validation use
+NOT_IN_GMX = (
+    "admin/benchmarks/",
+    "admin/containers/",
+    "admin/reproducibility/",
+    "python_packaging/",
+    "skills/",
+)
 # ponytail: evenly spaced sample of the consumers of changed headers, so a widely
 # included header cannot exceed the job timeout. Shard the job to analyse them all.
 MAX_HEADER_CONSUMERS = 100
@@ -58,8 +66,30 @@ def needs_build(paths):
     )
 
 
+def needs_integrator(paths):
+    """Whether the NVE integrator validation has to run.
+
+    Only changes that cannot reach the gmx executable, its force-field files or
+    the validation itself are exempt, so a path nobody thought of runs it.
+    """
+    return any(
+        needs_build([path])
+        and not path.startswith(NOT_IN_GMX)
+        and not (
+            path.startswith("src/")
+            and "/tests/" in path
+            and Path(path).suffix in CPP_SUFFIXES | {".xml"}
+        )
+        for path in paths
+    )
+
+
 def changed_files(base):
-    output = subprocess.check_output(["git", "diff", "--name-only", "-z", base, "HEAD"])
+    # Without rename detection a moved file is listed at its old path as well,
+    # so moving a source file into docs/ does not look like a docs-only change.
+    output = subprocess.check_output(
+        ["git", "diff", "--no-renames", "--name-only", "-z", base, "HEAD"]
+    )
     return [os.fsdecode(path) for path in output.split(b"\0") if path]
 
 
@@ -149,7 +179,11 @@ def main():
         ).strip()
         paths = changed_files(base)
         Path("changed-files.json").write_text(json.dumps(paths))
-        output = f"build={str(needs_build(paths)).lower()}\nbase={base}\n"
+        output = (
+            f"build={str(needs_build(paths)).lower()}\n"
+            f"integrator={str(needs_integrator(paths)).lower()}\n"
+            f"base={base}\n"
+        )
         with open(os.environ["GITHUB_OUTPUT"], "a") as result:
             result.write(output)
         print(json.dumps(paths, indent=2))

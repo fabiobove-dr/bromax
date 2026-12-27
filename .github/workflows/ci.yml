@@ -24,9 +24,13 @@ jobs:
     needs: quality
     if: needs.quality.outputs.build == 'true'
     uses: ./.github/workflows/linux.yml
+  integrator:
+    needs: quality
+    if: needs.quality.outputs.integrator == 'true'
+    uses: ./.github/workflows/integrator-validation.yml
   result:
     name: Bromax CI result
-    needs: [quality, linux]
+    needs: [quality, linux, integrator]
     if: always() && github.repository == 'fabiobove-dr/bromax'
     runs-on: ubuntu-24.04
     steps:
@@ -35,10 +39,17 @@ jobs:
           QUALITY_RESULT: ${{ needs.quality.result }}
           BUILD_REQUIRED: ${{ needs.quality.outputs.build }}
           LINUX_RESULT: ${{ needs.linux.result }}
+          INTEGRATOR_REQUIRED: ${{ needs.quality.outputs.integrator }}
+          INTEGRATOR_RESULT: ${{ needs.integrator.result }}
         run: |
+          require() {
+            echo "$1: required=$2 result=$3"
+            case "$2" in
+              true) test "$3" = success ;;
+              false) test "$3" = skipped ;;
+              *) return 1 ;;
+            esac
+          }
           test "$QUALITY_RESULT" = success
-          if [ "$BUILD_REQUIRED" = true ]; then
-            test "$LINUX_RESULT" = success
-          else
-            test "$LINUX_RESULT" = skipped
-          fi
+          require linux "$BUILD_REQUIRED" "$LINUX_RESULT"
+          require integrator "$INTEGRATOR_REQUIRED" "$INTEGRATOR_RESULT"

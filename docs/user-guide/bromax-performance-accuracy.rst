@@ -304,8 +304,9 @@ coordinates quality/Linux/platform checks. The canonical CPU corpus landed in
 CPU benchmarking landed in `PR #42 <https://github.com/fabiobove-dr/bromax/pull/42>`_.
 The `real paired run <https://github.com/fabiobove-dr/bromax/actions/runs/38234369133>`_
 completed five argon pairs with both correctness gates passed and timing
-indistinguishable from noise. ``physical-validation.yml`` checks the NVE
-integrator convergence on PRs that touch numerical code, and runs the NVT water
+indistinguishable from noise. ``integrator-validation.yml`` checks the NVE
+integrator convergence as part of the merge gate for every change that can
+affect the ``gmx`` executable. ``physical-validation.yml`` runs the NVT water
 and NPT argon ensemble and kinetic-energy checks for the five corpus seeds on a
 weekly schedule and on manual dispatch. The scheduled checks reject a correct
 simulation at a known rate and are not a merge gate;

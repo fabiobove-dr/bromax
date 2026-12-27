@@ -6,6 +6,9 @@ on:
       build:
         description: Whether compiled-code checks are required
         value: ${{ jobs.gate.outputs.build }}
+      integrator:
+        description: Whether the NVE integrator validation is required
+        value: ${{ jobs.gate.outputs.integrator }}
 
 defaults:
   run:
@@ -21,6 +24,7 @@ jobs:
     timeout-minutes: 15
     outputs:
       build: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || steps.changes.outputs.build == 'true' }}
+      integrator: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || steps.changes.outputs.integrator == 'true' }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -165,6 +169,7 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       build: ${{ needs.checks.outputs.build }}
+      integrator: ${{ needs.checks.outputs.integrator }}
     steps:
       - name: Require applicable checks to pass
         env:

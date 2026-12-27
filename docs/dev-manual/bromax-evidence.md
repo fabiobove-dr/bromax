@@ -133,7 +133,7 @@ the current one is faster at all on the test machine.
 | --- | --- |
 | GCC and Clang Linux builds: Release and Debug, thread-MPI, MPI, serial and double precision, with CTest; changed-file clang-format, clang-tidy and Python checks; one aggregate merge gate | Every pull request and push to `main` |
 | CPU repeat-run and checkpoint-restart identity under `-reprod`, on one rank and on domain decomposition with up to four ranks and a separate PME rank | Every pull request (thread-MPI Release jobs) |
-| NVE integrator convergence on the canonical corpus | Pull requests that touch the numerical source modules listed in `physical-validation.yml`, and on dispatch |
+| NVE integrator convergence on the canonical corpus | Every pull request and push to `main` that can affect the `gmx` executable, as part of the merge gate |
 | Five seeded NVT/NPT ensemble and Maxwell-Boltzmann replicates, calibrated locally with 20 seeds | Weekly and on dispatch |
 
 Not covered by automation: GPU runs (no hosted GPU), the ensemble checks in

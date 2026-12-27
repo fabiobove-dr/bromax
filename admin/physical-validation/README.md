@@ -14,9 +14,9 @@ halved timesteps, so results are **not** evidence of long-time ensemble
 accuracy or throughput improvement.
 
 Run it manually with
-[the workflow](../../.github/workflows/physical-validation.yml) or allow
-the workflow to run on PRs affecting MD numeric algorithms, canonical inputs
-or this workflow. Fixed Python 3.11 and NumPy/SciPy/PyMBAR versions support
+[the workflow](../../.github/workflows/integrator-validation.yml). `ci.yml`
+requires it for every PR that can affect the `gmx` executable, the canonical
+inputs or this workflow. Fixed Python 3.11 and NumPy/SciPy/PyMBAR versions support
 the inherited physical-analysis code; the C++ test executable is GCC 13
 Release, CPU-only, single-rank, mixed precision, SSE2. Outputs and full
 build/analysis logs are retained on failures for 14 days.
@@ -34,7 +34,8 @@ information should be inferred from this job.
 
 # Ensemble and kinetic-energy replicates
 
-The `ensemble` job of the same workflow runs every Saturday at 04:41 UTC and on
+The `ensemble` job of
+[a separate workflow](../../.github/workflows/physical-validation.yml) runs every Saturday at 04:41 UTC and on
 manual dispatch. It never runs on pull requests and is not a merge gate. Each of
 its five matrix jobs takes one of the corpus `validation_ld_seeds`, in order,
 and calls `ensemble.sh <seed> <gmx> <output directory>`, which:
