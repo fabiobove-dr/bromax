@@ -24,6 +24,25 @@ main; the runner requires its SHA to be reachable from `origin/main`, clean
 tracked sources and executable SHA matching the source checkout. This also
 prevents stale local binaries from being credited to a newer commit.
 
+`build_info` in `paired.py`, which `admin/reproducibility/cpu.py` also uses,
+refuses a build unless all of the following hold:
+
+- the source has no tracked changes and no untracked, non-ignored files in
+  `src`, `cmake`, `api` or `share`;
+- `gmx --version` reports exactly that commit, without the `(dirty)` mark, and
+  every configuration field that the comparison needs;
+- the loader resolves every shared library, and `libgromacs` comes from the
+  given build directory. A build configured with shared libraries has to load it;
+- the environment has no variable starting with `GMX`, `LD_`, `OMP_`, `GOMP_` or
+  `KMP_`. Unset them first. `OMP_NUM_THREADS` is allowed because child commands
+  do not inherit it.
+
+`results.json` records path and SHA256 of the executable and of each resolved
+library. Both builds of a pair must report the same configuration and load
+identical external libraries. Libraries opened at run time with `dlopen` and
+changes to ignored files are not detected. There is no mode that accepts a
+modified source tree.
+
 ## Execution and scientific guards
 
 The standard-library runner reuses corpus integrity/tag selection, then runs
