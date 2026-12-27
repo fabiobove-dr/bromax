@@ -41,6 +41,9 @@
 
 #include "gromacs/fft/calcgrid.h"
 
+#include <vector>
+
+#include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
 #include "gromacs/utility/real.h"
@@ -100,6 +103,26 @@ TEST(CalcFftGridTest, KeepsNeighbouringChoices)
     EXPECT_EQ(chosenGridSize(91), 96);
     EXPECT_EQ(chosenGridSize(129), 144);
     EXPECT_EQ(chosenGridSize(181), 192);
+}
+
+TEST(NextFinerFftGridsTest, CubicGridGivesOneCandidate)
+{
+    EXPECT_THAT(nextFinerFftGrids({ 52, 52, 52 }), ::testing::ElementsAre(IVec(56, 56, 56)));
+    EXPECT_THAT(nextFinerFftGrids({ 96, 96, 96 }), ::testing::ElementsAre(IVec(100, 100, 100)));
+}
+
+TEST(NextFinerFftGridsTest, RefinesEqualDimensionsTogether)
+{
+    EXPECT_THAT(nextFinerFftGrids({ 52, 96, 52 }),
+                ::testing::ElementsAre(IVec(56, 96, 56), IVec(52, 100, 52)));
+    EXPECT_THAT(nextFinerFftGrids({ 44, 52, 160 }),
+                ::testing::ElementsAre(IVec(48, 52, 160), IVec(44, 56, 160), IVec(44, 52, 168)));
+}
+
+TEST(NextFinerFftGridsTest, AcceptsSizesOutsideTheTable)
+{
+    // Users can set any size with fourier-nx/ny/nz
+    EXPECT_THAT(nextFinerFftGrids({ 53, 53, 53 }), ::testing::ElementsAre(IVec(56, 56, 56)));
 }
 
 } // namespace

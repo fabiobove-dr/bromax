@@ -174,3 +174,30 @@ real calcFftGrid(FILE* fp, const matrix box, real gridSpacing, int minGridPoints
 
     return max_spacing;
 }
+
+std::vector<gmx::IVec> nextFinerFftGrids(const gmx::IVec& grid)
+{
+    std::vector<gmx::IVec> finerGrids;
+    for (int d = 0; d < DIM; d++)
+    {
+        const int size = grid[d];
+        if ((d > XX && grid[XX] == size) || (d > YY && grid[YY] == size))
+        {
+            // This size was handled with an earlier dimension
+            continue;
+        }
+        gmx::IVec finer = grid;
+        for (int e = d; e < DIM; e++)
+        {
+            if (grid[e] == size)
+            {
+                finer[e] = 0;
+            }
+        }
+        // With an empty box only the minimum number of points determines the choice
+        const matrix emptyBox = { { 0 } };
+        calcFftGrid(nullptr, emptyBox, 1, size + 1, &finer[XX], &finer[YY], &finer[ZZ]);
+        finerGrids.push_back(finer);
+    }
+    return finerGrids;
+}

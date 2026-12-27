@@ -36,6 +36,8 @@
 
 #include <cstdio>
 
+#include <vector>
+
 #include "gromacs/utility/real.h"
 #include "gromacs/utility/vectypes.h"
 
@@ -44,6 +46,15 @@ real calcFftGrid(FILE* fp, const matrix box, real gridSpacing, int minGridPoints
  * number which gives a spacing equal to or smaller than gridSpacing
  * and is >= minGridPointsPerDim.
  * Returns the maximum grid spacing.
+ */
+
+std::vector<gmx::IVec> nextFinerFftGrids(const gmx::IVec& grid);
+/* Returns the grids that are one step finer than grid.
+ *
+ * There is one candidate for each distinct number of points in grid. In it, all
+ * dimensions with that number get the next larger size that calcFftGrid can
+ * choose, and the other dimensions stay as they are. A cubic grid thus gives
+ * one candidate. No candidate is coarser than grid in any dimension.
  */
 
 #endif

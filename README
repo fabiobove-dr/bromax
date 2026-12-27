@@ -12,9 +12,10 @@ performance measurement made so far, is recorded in
 docs/dev-manual/bromax-evidence.md. In short:
 
 * Simulation speed with default settings is that of the baseline on
-  ordinary systems. Three narrow changes are faster where they apply:
+  ordinary systems. Four narrow changes are faster where they apply:
   about 4% on GPU for boxes whose PME grid can now be 90, 180 or 360
-  points; 4 to 9% for CUDA PME on test systems where a quarter to half of
+  points; about 6% on GPU where PME tuning can now leave a slow FFT grid
+  of 52 points for a finer one; 4 to 9% for CUDA PME on test systems where a quarter to half of
   the atoms have no charge; and about 6% for CPU nonbonded kernels on the
   one CPU tested, when the opt-in start-up timing
   (GMX_NBNXM_SIMD_AUTOTUNE) is used.

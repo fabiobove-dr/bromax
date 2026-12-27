@@ -229,6 +229,13 @@ public:
     //! Attempts to increase the cutoff, returns true when a setup has been added to the list
     bool increaseCutoff();
 
+    /*! \brief Adds setups with a finer grid at the initial cut-off to the list
+     *
+     * The number of points is a poor measure of the cost of an FFT on a GPU: a
+     * somewhat larger grid can be faster. Such a setup only makes PME more accurate.
+     */
+    void addFinerGridSetups();
+
     /*! \brief Switch load balancing to stage 1
      *
      * In this stage, only sufficiently fast setups are run again.
@@ -304,6 +311,9 @@ private:
     int                      startSetup_; /**< start of setup index range to consider in stage>0 */
     int                      endSetup_;   /**< end   of setup index range to consider in stage>0 */
     PmeLoadBalancingLimit    limited_;    /**< was the balancing limited, uses enum above */
+
+    //! The number of setups, from index 1, with a finer grid than setup 0 at the same cut-off
+    int numFinerGridSetups_ = 0;
 
     int stage_; /**< the current stage */
 
@@ -409,6 +419,12 @@ PmeLoadBalancing::Impl::Impl(gmx_domdec_t*              dd,
 
     setups_[0].spacing = getGridSpacingFromBox(cutoffs_.startBox, setups_[0].grid);
 
+    // Without a requested spacing the user has set the whole grid, which we should not refine
+    if (simulationWork.useGpuPmeFft && ir.fourier_spacing > 0)
+    {
+        addFinerGridSetups();
+    }
+
     stage_ = 0;
 
     fastestSetup_ = 0;
@@ -466,6 +482,31 @@ static int numPmeGridPoints(const pme_setup_t& setup)
     return setup.grid[XX] * setup.grid[YY] * setup.grid[ZZ];
 }
 
+void PmeLoadBalancing::Impl::addFinerGridSetups()
+{
+    const IVec initialGrid(setups_[0].grid[XX], setups_[0].grid[YY], setups_[0].grid[ZZ]);
+    // The grid restrictions only set lower limits, so a finer grid never violates them
+    for (const IVec& grid : nextFinerFftGrids(initialGrid))
+    {
+        pme_setup_t set{};
+
+        set.rcut_coulomb  = setups_[0].rcut_coulomb;
+        set.rlistOuter    = setups_[0].rlistOuter;
+        set.rlistInner    = setups_[0].rlistInner;
+        set.ewaldcoeff_q  = setups_[0].ewaldcoeff_q;
+        set.ewaldcoeff_lj = setups_[0].ewaldcoeff_lj;
+        copy_ivec(grid, set.grid);
+        set.spacing = getGridSpacingFromBox(cutoffs_.startBox, set.grid);
+        /* The scan of coarser grids compares with the efficiency of the setup
+         * before it, so we use the same value as for the initial setup.
+         */
+        set.grid_efficiency = setups_[0].grid_efficiency;
+
+        setups_.push_back(std::move(set));
+        numFinerGridSetups_++;
+    }
+}
+
 bool PmeLoadBalancing::Impl::increaseCutoff()
 {
     /* Try to add a new setup with next larger cut-off to the list */
@@ -475,7 +516,8 @@ bool PmeLoadBalancing::Impl::increaseCutoff()
 
     const NumPmeDomains numPmeDomains = (dd_ ? getNumPmeDomains(dd_) : NumPmeDomains{ 1, 1 });
 
-    const pme_setup_t& currentSetup = setups_[currentSetup_];
+    // The setups with a finer grid come before the first increase of the cut-off
+    const real currentSpacing = std::max(setups_[currentSetup_].spacing, setups_[0].spacing);
 
     real fac = 1;
     real sp;
@@ -496,7 +538,7 @@ bool PmeLoadBalancing::Impl::increaseCutoff()
         clear_ivec(set.grid);
         sp = calcFftGrid(nullptr,
                          cutoffs_.startBox,
-                         fac * currentSetup.spacing,
+                         fac * currentSpacing,
                          minimalPmeGridSize(ir_.pme_order),
                          &set.grid[XX],
                          &set.grid[YY],
@@ -517,7 +559,7 @@ bool PmeLoadBalancing::Impl::increaseCutoff()
                                              false,
                                              true,
                                              false);
-    } while (sp <= 1.001 * currentSetup.spacing || !grid_ok);
+    } while (sp <= 1.001 * currentSpacing || !grid_ok);
 
     set.rcut_coulomb = cutoffs_.cutoffDivSpacing * sp;
     if (set.rcut_coulomb < cutoffs_.rcut_coulomb_start)
@@ -840,8 +882,10 @@ std::unique_ptr<gmx_pme_t> PmeLoadBalancing::Impl::balance(FILE*                
 
     /* Check in stage 0 if we should stop scanning grids.
      * Stop when the time is more than maxRelativeSlowDownAccepted longer than the fastest.
+     * A slow finer grid says nothing about the coarser grids that follow it.
      */
-    if (stage_ == 0 && currentSetup_ > 0 && cycles > setups_[fastestSetup_].cycles * maxRelativeSlowdownAccepted)
+    if (stage_ == 0 && currentSetup_ > numFinerGridSetups_
+        && cycles > setups_[fastestSetup_].cycles * maxRelativeSlowdownAccepted)
     {
         setups_.resize(currentSetup_ + 1);
         /* Done with scanning, go to stage 1 */
@@ -852,7 +896,8 @@ std::unique_ptr<gmx_pme_t> PmeLoadBalancing::Impl::balance(FILE*                
 
     if (stage_ == 0)
     {
-        const int gridsizeStart = numPmeGridPoints(setups_[currentSetup_]);
+        const int gridsizeStart =
+                std::min(numPmeGridPoints(setups_[currentSetup_]), numPmeGridPoints(setups_[0]));
 
         bool continueToNextSetup;
         do
@@ -920,7 +965,8 @@ std::unique_ptr<gmx_pme_t> PmeLoadBalancing::Impl::balance(FILE*                
                 switchToStage1();
             }
 
-            continueToNextSetup = haveNextSetup;
+            // We always time the setups with a finer grid
+            continueToNextSetup = haveNextSetup && currentSetup_ > numFinerGridSetups_;
             if (continueToNextSetup)
             {
                 const auto& cs = setups_[currentSetup_];
