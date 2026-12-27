@@ -58,6 +58,69 @@ class QualityGateTests(unittest.TestCase):
         self.assertTrue(quality.needs_build([".github/workflows/linux.yml"]))
         self.assertFalse(quality.needs_build([]))
 
+    def test_integrator_validation_is_skipped_only_when_not_applicable(self):
+        for path in (
+            "src/gromacs/mdlib/update.cpp",
+            "src/gromacs/mdtypes/inputrec.h",
+            "src/gromacs/topology/idef.h",
+            "src/gromacs/applied_forces/electricfield.cpp",
+            "src/gromacs/taskassignment/decidegpuusage.cpp",
+            "src/gromacs/utility/real.h",
+            "src/gromacs/ewald/tests/CMakeLists.txt",
+            "src/external/thread_mpi/src/barrier.cpp",
+            "share/top/oplsaa.ff/ffnonbonded.itp",
+            "CMakeLists.txt",
+            "cmake/gmxManageSimd.cmake",
+            "tests/corpus/corpus.json",
+            "tests/physicalvalidation/gmx_physicalvalidation.py",
+            ".github/workflows/integrator-validation.yml",
+            "a-new-directory/unknown.bin",
+        ):
+            self.assertTrue(quality.needs_integrator([path]), path)
+            self.assertTrue(quality.needs_integrator(["docs/guide.rst", path]), path)
+        self.assertFalse(
+            quality.needs_integrator(
+                [
+                    "docs/guide.rst",
+                    "README.md",
+                    "skills/ci/SKILL.md",
+                    "admin/benchmarks/paired.py",
+                    "python_packaging/gmxapi/setup.py",
+                    "src/gromacs/ewald/tests/pme.cpp",
+                    "src/programs/mdrun/tests/refdata/PmeTest.xml",
+                ]
+            )
+        )
+        self.assertFalse(quality.needs_integrator([]))
+
+    def test_aggregate_rejects_everything_but_the_expected_results(self):
+        workflow = Path(__file__).parents[1] / "workflows" / "ci.yml"
+        script = workflow.read_text().split("        run: |\n")[-1]
+
+        def passes(build, linux, integrator, validation, checks="success"):
+            environment = {
+                "PATH": os.environ["PATH"],
+                "QUALITY_RESULT": checks,
+                "BUILD_REQUIRED": build,
+                "LINUX_RESULT": linux,
+                "INTEGRATOR_REQUIRED": integrator,
+                "INTEGRATOR_RESULT": validation,
+            }
+            # GitHub runs a step without an explicit shell with these options
+            command = ["bash", "-e", "-c", script]
+            result = subprocess.run(command, env=environment, capture_output=True)
+            return result.returncode == 0
+
+        self.assertTrue(passes("true", "success", "true", "success"))
+        self.assertTrue(passes("true", "success", "false", "skipped"))
+        self.assertTrue(passes("false", "skipped", "false", "skipped"))
+        for bad in ("failure", "cancelled", "skipped", ""):
+            self.assertFalse(passes("true", "success", "true", bad), bad)
+            self.assertFalse(passes("true", bad, "true", "success"), bad)
+            self.assertFalse(passes("true", "success", "true", "success", bad), bad)
+        self.assertFalse(passes("true", "success", "", "skipped"))
+        self.assertFalse(passes("", "skipped", "false", "skipped"))
+
     def test_header_selects_transitive_consumer(self):
         root = Path("/repo")
         build = root / "build"
@@ -185,10 +248,13 @@ class QualityGateTests(unittest.TestCase):
             git("config", "user.name", "Test")
             git("config", "user.email", "test@example.invalid")
             (root / "old.cpp").write_text("old\n")
+            (root / "moved.cpp").write_text("int moved() { return 1; }\n")
             git("add", ".")
             git("commit", "-qm", "base")
             base = git("rev-parse", "HEAD").strip()
             (root / "old.cpp").unlink()
+            (root / "docs").mkdir()
+            (root / "moved.cpp").rename(root / "docs" / "moved.txt")
             (root / "with spaces.py").write_text("pass\n")
             git("add", "-A")
             git("commit", "-qm", "change")
@@ -196,7 +262,8 @@ class QualityGateTests(unittest.TestCase):
             try:
                 os.chdir(root)
                 self.assertEqual(
-                    quality.changed_files(base), ["old.cpp", "with spaces.py"]
+                    quality.changed_files(base),
+                    ["docs/moved.txt", "moved.cpp", "old.cpp", "with spaces.py"],
                 )
             finally:
                 os.chdir(previous)
