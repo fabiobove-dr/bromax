@@ -343,9 +343,20 @@ void pme_gpu_realloc_spline_data(PmeGpu* pmeGpu)
                            &pmeGpu->archSpecific->splineDataSizeAlloc,
                            pmeGpu->archSpecific->deviceContext_);
 
-    // the host side reallocation
     if (shouldRealloc)
     {
+        // Spread writes no splines for atoms without charge, nor for the padding, and gather
+        // loads them before it skips such atoms. They have to be defined, but not up to date.
+        clearDeviceBufferAsync(&pmeGpu->kernelParams->atoms.d_theta,
+                               0,
+                               newSplineDataSize,
+                               pmeGpu->archSpecific->pmeStream_);
+        clearDeviceBufferAsync(&pmeGpu->kernelParams->atoms.d_dtheta,
+                               0,
+                               newSplineDataSize,
+                               pmeGpu->archSpecific->pmeStream_);
+
+        // the host side reallocation
         pmeGpu->staging.h_theta.resize(newSplineDataSize);
         pmeGpu->staging.h_dtheta.resize(newSplineDataSize);
     }
