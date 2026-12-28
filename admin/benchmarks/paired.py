@@ -150,7 +150,7 @@ def environment_record(environment):
 def selections(log):
     """Return the lines of an mdrun log that state what the run used.
 
-    They name the nonbonded kernel, the ranks, the threads and the PME grid.
+    They name the nonbonded kernel, the pair-list setup, the ranks and the threads.
     """
     lines = re.findall(r"^Using .+$", log, re.M)
     if not any("nonbonded short-range kernels" in line for line in lines):

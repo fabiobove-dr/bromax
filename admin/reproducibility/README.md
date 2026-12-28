@@ -48,7 +48,7 @@ runs or performance measurements. No statistical threshold is changed.
 
 Artifacts contain source/executable provenance, the environment record of the
 benchmark helpers, what mdrun reports to have used in each configuration
-(nonbonded kernel, ranks, threads, PME grid), build cache, corpus checksum,
+(nonbonded kernel, pair-list setup, ranks, threads), build cache, corpus checksum,
 resolved MDP, processed topology, TPR/checkpoints, raw TRR/EDR and logs, commands,
 output hashes, and a JSON/Markdown result even after a caught setup/run failure.
 Normal CI retains them for seven days. Missing, empty or unequal files fail;

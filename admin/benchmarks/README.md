@@ -42,7 +42,8 @@ library. For the environment that the runs inherit it records a SHA256 over all
 variables, their names, and the values of `PATH` and of the MPI, CUDA, MKL and
 OpenBLAS variables; other values can hold secrets and are left out. Each timed
 run records its command and the `Using ...` lines of its log, which name the
-nonbonded kernel, the ranks, the threads and the PME grid that mdrun used.
+nonbonded kernel, the pair-list setup, the ranks and the threads that mdrun
+used.
 Both builds of a pair must report the same configuration and load
 identical external libraries. Libraries opened at run time with `dlopen` and
 changes to ignored files are not detected. There is no mode that accepts a
