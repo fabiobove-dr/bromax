@@ -31,9 +31,12 @@
 # To help us fund GROMACS development, we humbly ask that you cite
 # the research papers on the package. Check out https://www.gromacs.org.
 
+import argparse
 import json
+import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -124,6 +127,87 @@ class DevTests(unittest.TestCase):
         self.assertEqual(dev.job_count(24, 13 * gib), 6)
         self.assertEqual(dev.job_count(4, 64 * gib), 4)
         self.assertEqual(dev.job_count(8, gib // 2), 1)
+
+    def test_preset_variables_include_inherited_ones(self):
+        for name in dev.presets():
+            self.assertEqual(dev.preset_variables(name), resolved(name))
+        self.assertEqual(dev.preset_variables("cuda")["GMX_SIMD"], "AVX2_256")
+
+    @unittest.skipUnless(
+        all(map(shutil.which, ("cmake", "ninja", os.environ.get("CC", "cc")))),
+        "requires cmake, ninja and a C compiler",
+    )
+    def test_bisect_finds_the_first_bad_commit_and_admits_what_it_cannot_judge(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+
+            def git(*args):
+                identity = ["-c", "user.name=T", "-c", "user.email=t@example.invalid"]
+                command = ["git", *identity, *args]
+                return subprocess.check_output(command, cwd=root, text=True).strip()
+
+            def commit(code):
+                source = f"#include <stdio.h>\nint main(void) {{ {code} }}\n"
+                (root / "src/x/x.c").write_text(source)
+                git("add", ".")
+                git("commit", "-qm", code)
+                return git("rev-parse", "HEAD")
+
+            def bisect(good, bad, tests="^XTests$", timeout=60):
+                options = {"preset": "release", "jobs": 2, "timeout": timeout}
+                args = argparse.Namespace(good=good, bad=bad, tests=tests, **options)
+                code = dev.bisect(args, root)
+                result = root / "build/bisect-release/result.json"
+                return code, json.loads(result.read_text()) if result.exists() else None
+
+            (root / "src/x").mkdir(parents=True)
+            (root / ".gitignore").write_text("build\n")
+            (root / "CMakeLists.txt").write_text(
+                "cmake_minimum_required(VERSION 3.16)\nproject(x C)\nenable_testing()\n"
+                "set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)\n"
+                "add_subdirectory(src/x)\n"
+            )
+            (root / "src/x/CMakeLists.txt").write_text(
+                "add_executable(x-test x.c)\nadd_test(NAME XTests COMMAND x-test)\n"
+            )
+            git("init", "-q")
+            good = commit("return 0;")
+            commit("return 0; /* unrelated */")
+            first_bad = commit("return 1;")
+            commit("return 1; /* unrelated */")
+            bad = commit("return 2;")
+
+            code, result = bisect(good, bad)
+            self.assertEqual((code, result["first_bad"]), (0, first_bad))
+            self.assertEqual(
+                result["steps"][0], {**result["steps"][0], "result": "bad"}
+            )
+            # The caller's checkout is untouched
+            self.assertEqual(git("rev-parse", "HEAD"), bad)
+            self.assertEqual(git("status", "--porcelain"), "")
+
+            # Ends that do not behave as claimed, and a test that does not exist
+            self.assertEqual(bisect(first_bad, bad), (1, None))
+            self.assertEqual(bisect(good, good), (1, None))
+            self.assertEqual(bisect(good, bad, tests="^NoSuchTests$"), (1, None))
+
+            # A revision that does not compile can be neither blamed nor cleared
+            git("checkout", "-q", "-b", "other", good)
+            commit("return 0 /* no semicolon */")
+            code, result = bisect(good, commit("return 1;"))
+            self.assertEqual((code, result["first_bad"]), (1, None))
+            self.assertIn("unbuildable", [step["result"] for step in result["steps"]])
+
+            # Neither is a test that hangs or that fails only the first time
+            def first_result():
+                steps = root / "build/bisect-release/steps.jsonl"
+                return json.loads(steps.read_text().splitlines()[0])["result"]
+
+            self.assertEqual(bisect(good, commit("for (;;) { }"), timeout=1), (1, None))
+            self.assertEqual(first_result(), "timeout")
+            once = 'if (fopen("seen", "r")) return 0; fopen("seen", "w"); return 1;'
+            self.assertEqual(bisect(good, commit(once)), (1, None))
+            self.assertEqual(first_result(), "not reproducible")
 
     def test_invalid_selection_is_rejected(self):
         for option in (["--preset", "windows"], ["--module", "no_such_module"]):

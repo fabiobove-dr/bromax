@@ -62,6 +62,24 @@ exploratory: a pull request needs the complete checks on a clean commit, and
 the merge base and needs clang-format 18.1.8 and rsync, and Black and flake8 for
 Python files.
 
+To find the commit that made a test fail, give a revision where it passes and
+one where it fails::
+
+    admin/dev.py bisect --good origin/main --bad HEAD --tests '^MathUnitTests$'
+
+``bisect`` builds in :file:`build/bisect-<preset>`, in a Git worktree of its own,
+so the checkout and the other builds stay as they are. It first checks that the
+two revisions behave as stated, then lets :command:`git bisect` choose the
+revisions in between. A revision counts as bad only when its failure repeats.
+A revision that does not build, has no test with that name, times out
+(``--timeout``, in seconds per test) or fails only once is skipped and listed
+with that reason; if such revisions hide the answer, no commit is named.
+:file:`result.json` in that directory holds the outcome of every revision, and
+one log file per revision holds its commands and their output. Only unit and
+:command:`mdrun` test binaries can be selected, with the configuration of the
+preset of the current checkout. Timing and statistical tests are not suited to
+this: one run of them says too little about a revision.
+
 Build types
 -----------
 

@@ -49,13 +49,27 @@ import shlex
 import shutil
 import subprocess
 import sys
+import time
 
 ROOT = Path(__file__).resolve().parents[1]
+# What git bisect expects of a revision that cannot be judged
+SKIP = 125
 
 
 def presets():
     data = json.loads((ROOT / "CMakePresets.json").read_text())
     return [p["name"] for p in data["configurePresets"] if not p.get("hidden")]
+
+
+def preset_variables(name):
+    """Return the cache variables of a configure preset, inherited ones included"""
+    data = json.loads((ROOT / "CMakePresets.json").read_text())
+    every = {preset["name"]: preset for preset in data["configurePresets"]}
+    variables = {}
+    while name:
+        variables = {**every[name].get("cacheVariables", {}), **variables}
+        name = every[name].get("inherits")
+    return variables
 
 
 def run(args, **options):
@@ -187,6 +201,149 @@ def test(args, paths):
     return run(check, env=environment)
 
 
+def judge(source, build, log, args):
+    """Build and run the selected tests of the revision checked out in source.
+
+    Returns good or bad, or why the revision cannot be judged. The presets of
+    this checkout are used, because an older revision can lack them.
+    """
+
+    def call(*command):
+        with log.open("a") as output:
+            output.write("+ " + shlex.join(command) + "\n")
+            output.flush()
+            # Tests choose their own thread counts
+            environment = {
+                k: v for k, v in os.environ.items() if k != "OMP_NUM_THREADS"
+            }
+            return subprocess.run(
+                command,
+                cwd=source,
+                stdout=output,
+                stderr=subprocess.STDOUT,
+                env=environment,
+            ).returncode
+
+    options = [
+        f"-D{name}={value}" for name, value in preset_variables(args.preset).items()
+    ]
+    if shutil.which("ccache"):
+        options += [f"-DCMAKE_{x}_COMPILER_LAUNCHER=ccache" for x in ("C", "CXX")]
+    if call("cmake", "-S", ".", "-B", str(build), "-G", "Ninja", *options):
+        return "unbuildable"
+    selected = select_tests(registered_tests(build), (), args.tests)
+    if not selected:
+        return "no such test"
+    targets = sorted({binary for _, _, binary in selected})
+    if call(
+        "cmake",
+        "--build",
+        str(build),
+        "--parallel",
+        str(args.jobs),
+        "--target",
+        *targets,
+    ):
+        return "unbuildable"
+    names = "|".join(sorted({re.escape(name) for _, name, _ in selected}))
+    check = [
+        "ctest",
+        "--test-dir",
+        str(build),
+        "--output-on-failure",
+        "--no-tests=error",
+    ]
+    check += ["--timeout", str(args.timeout), "--tests-regex", f"^({names})$"]
+    start = log.stat().st_size
+    if call(*check) == 0:
+        return "good"
+    if "***Timeout" in log.read_text()[start:]:
+        return "timeout"
+    # Only a failure that repeats can be bisected
+    return "bad" if call(*check) else "not reproducible"
+
+
+def bisect_step(args, source):
+    """Judge one revision and record the result; the exit code is for git bisect"""
+    folder = source.parent
+    sha = subprocess.check_output(
+        ["git", "rev-parse", "HEAD"], cwd=source, text=True
+    ).strip()
+    start = time.monotonic()
+    result = judge(source, folder / "build", folder / f"{sha[:10]}.log", args)
+    record = {"sha": sha, "result": result, "seconds": round(time.monotonic() - start)}
+    with (folder / "steps.jsonl").open("a") as steps:
+        steps.write(json.dumps(record) + "\n")
+    print(f"{sha[:10]} {result} ({record['seconds']} s)", flush=True)
+    return {"good": 0, "bad": 1}.get(result, SKIP)
+
+
+def bisect(args, root=ROOT):
+    """Find the first revision whose selected tests fail.
+
+    Works in its own worktree and build directory under build/, so the checkout
+    and the builds of the caller stay as they are.
+    """
+    require("cmake", "ctest", "ninja")
+    folder = root / "build" / f"bisect-{args.preset}"
+    source = folder / "src"
+
+    def git_here(*command, **options):
+        return subprocess.run(["git", *command], cwd=source, **options)
+
+    folder.mkdir(parents=True, exist_ok=True)
+    for name in ("steps.jsonl", "result.json"):
+        (folder / name).unlink(missing_ok=True)
+    if not source.exists():
+        subprocess.run(
+            ["git", "worktree", "add", "--quiet", "--detach", str(source), args.bad],
+            cwd=root,
+            check=True,
+        )
+    # A bisection means nothing unless both ends behave as claimed
+    for revision, expected in ((args.bad, 1), (args.good, 0)):
+        git_here("checkout", "--quiet", "--detach", revision, check=True)
+        if bisect_step(args, source) != expected:
+            print(
+                f"{revision} is not {'bad' if expected else 'good'}: nothing to bisect"
+            )
+            return 1
+    step = [sys.executable, str(Path(__file__).resolve()), "bisect-step"]
+    step += ["--preset", args.preset, "--tests", args.tests]
+    step += ["--jobs", str(args.jobs), "--timeout", str(args.timeout)]
+    git_here("bisect", "start", args.bad, args.good, check=True, capture_output=True)
+    try:
+        ran = git_here("bisect", "run", *step, capture_output=True, text=True)
+        # The wording of the outcome differs between Git versions; this does not
+        found = git_here("rev-parse", "refs/bisect/bad", capture_output=True, text=True)
+    finally:
+        git_here("bisect", "reset", capture_output=True)
+    (folder / "git-bisect.log").write_text(ran.stdout + ran.stderr)
+    steps = [
+        json.loads(line) for line in (folder / "steps.jsonl").read_text().splitlines()
+    ]
+    first = found.stdout.strip() if ran.returncode == 0 else None
+    result = {
+        "good": args.good,
+        "bad": args.bad,
+        "preset": args.preset,
+        "tests": args.tests,
+        "first_bad": first,
+        "steps": steps,
+    }
+    (folder / "result.json").write_text(json.dumps(result, indent=2) + "\n")
+    unjudged = sorted({step["result"] for step in steps} - {"good", "bad"})
+    if first:
+        print(f"First bad commit: {first}")
+    else:
+        print(
+            f"No single first bad commit; revisions not judged: {', '.join(unjudged)}"
+        )
+        print((ran.stdout + ran.stderr)[-600:])
+    print(f"Logs of each revision and result.json are in {folder}")
+    return 0 if first else 1
+
+
 def list_tests(args):
     for folder, name, binary in registered_tests(configure(args)):
         print(f"{folder.removesuffix('/tests'):36} {binary:32} {name}")
@@ -198,13 +355,27 @@ def main():
     commands.add_parser("lint", help="check formatting of the changed files")
     tester = commands.add_parser("test", help="build and run tests of changed modules")
     lister = commands.add_parser("list", help="list module, test target and CTest name")
+    finder = commands.add_parser(
+        "bisect", help="find the first commit that fails tests"
+    )
+    finder.add_argument("--good", required=True, help="revision where the tests pass")
+    finder.add_argument("--bad", required=True, help="revision where they fail")
+    # What git bisect run calls for each revision
+    stepper = commands.add_parser("bisect-step")
     for command in (tester, lister):
-        command.add_argument("--preset", choices=presets(), default="debug")
         command.add_argument("cmake", nargs="*", help="after --, extra cmake arguments")
+    for command in (tester, lister, finder, stepper):
+        command.add_argument("--preset", choices=presets(), default="debug")
     tester.add_argument("--module", action="append", default=[], help="e.g. ewald")
     tester.add_argument("--tests", help="also run CTest names matching this regex")
     tester.add_argument("--all", action="store_true", help="build and run everything")
-    tester.add_argument("--jobs", type=int, default=default_jobs())
+    for command in (finder, stepper):
+        command.add_argument("--tests", required=True, help="regex of CTest names")
+        command.add_argument(
+            "--timeout", type=int, default=600, help="seconds per test"
+        )
+    for command in (tester, finder, stepper):
+        command.add_argument("--jobs", type=int, default=default_jobs())
     args = parser.parse_args()
     for name in getattr(args, "module", []):
         if not (ROOT / "src/gromacs" / name).is_dir():
@@ -213,6 +384,14 @@ def main():
     if args.command == "list":
         list_tests(args)
         return 0
+    if args.command == "bisect-step":
+        return bisect_step(args, Path.cwd())
+    if args.command == "bisect":
+        failed = bisect(args)
+        print(
+            f"{'FAILED' if failed else 'done'}: exploratory, not qualification evidence"
+        )
+        return failed
     base, paths = changed_files()
     state = "modified" if git("status", "--porcelain").strip() else "clean"
     print(f"Source {git('rev-parse', 'HEAD').strip()} ({state}), base {base}")
