@@ -38,7 +38,12 @@ trees. It supplements the current source tree's built-in unit/integration tests;
 it is not claimed to cover every new 2027 development feature. If
 ``tests/regressiontests.tgz`` in the build tree already has the expected SHA256, CMake
 uses it without a download; the Linux jobs restore that file from the Actions cache.
-Released source
+Each case is a CTest test of its own that writes to
+``tests/regressiontests-run/<case>`` in the build tree. To repeat one case::
+
+    ctest --test-dir build --output-on-failure -R 'regressiontests/complex/argon$'
+
+If a job fails, it uploads these directories as an artifact. Released source
 packages retain their version-specific fixture selection. The canonical corpus,
 performance policy and physical-validation workflows remain tracked in issues
 #32, #9 and #22 until their actual implementations land.
