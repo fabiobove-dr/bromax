@@ -219,6 +219,11 @@ for LINCS, SHAKE and SETTLE, and checks that the fluctuations of the total energ
 proportional to the square of the time step. The simulations are short, so they do not
 measure long-term energy drift, and the constraint virial is not checked.
 
+``src/programs/mdrun/tests/exactcontinuation.cpp`` checks that a run restarted from a
+checkpoint gives the same energies as a run without interruption. Its slow-growth cases
+combine changing :math:`\lambda`, soft-core interactions, LINCS and SETTLE, and
+require identical results with ``-reprod``.
+
 MPI tests
 ---------
 
