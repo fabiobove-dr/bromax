@@ -313,13 +313,16 @@ def bisect(args, root=ROOT):
     step += ["--jobs", str(args.jobs), "--timeout", str(args.timeout)]
     git_here("bisect", "start", args.bad, args.good, check=True, capture_output=True)
     try:
-        output = git_here("bisect", "run", *step, capture_output=True, text=True).stdout
+        ran = git_here("bisect", "run", *step, capture_output=True, text=True)
+        # The log states the outcome in the same words in every Git version
+        history = git_here("bisect", "log", capture_output=True, text=True).stdout
     finally:
         git_here("bisect", "reset", capture_output=True)
+    (folder / "git-bisect.log").write_text(ran.stdout + ran.stderr + history)
     steps = [
         json.loads(line) for line in (folder / "steps.jsonl").read_text().splitlines()
     ]
-    first = re.search(r"^([0-9a-f]{40}) is the first bad commit$", output, re.M)
+    first = re.search(r"^# first bad commit: \[([0-9a-f]{40})\]", history, re.M)
     result = {
         "good": args.good,
         "bad": args.bad,
@@ -336,6 +339,7 @@ def bisect(args, root=ROOT):
         print(
             f"No single first bad commit; revisions not judged: {', '.join(unjudged)}"
         )
+        print((ran.stdout + ran.stderr)[-600:])
     print(f"Logs of each revision and result.json are in {folder}")
     return 0 if first else 1
 
