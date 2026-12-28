@@ -56,7 +56,7 @@ and inconclusive ones.
 | #85 trusted CUDA correctness and sanitizers | Earlier fixes on hardware: #72 (GPU timing), #74 (Ewald table leak). #135: undefined spline values, found by `initcheck`. #136: `admin/gpu/qualify.py` runs the GPU tests, the comparison with the CPU and four sanitizer tools on the local GPU. Repeated GPU runs are not bitwise identical, and `mdrun` refuses `-reprod` with them | Closed. A second architecture, several GPUs, HIP and SYCL need other hardware |
 | #51 stable-release comparator and published workloads | #83: first comparison on a published membrane system; numerical equivalence with the baseline on three published inputs | A/A characterization of the host, then the timing against the stable release |
 | #25 GPU timing | #72: no abort, no stale regions | Stream-aware timing; do it before #17 and #29 |
-| #88 autotuning order bias and uncertainty | Selection routine `gmx::autotune` (#76) | All of it |
+| #88 autotuning order bias and uncertainty | Selection routine `gmx::autotune` (#76). #137: candidates run in both orders, and the gain needs a confidence limit from paired samples; the clock and the settings are checked | A/A and A/B trials on a second CPU architecture, together with #5 |
 | #5 CPU kernel layout at start-up | #78: opt-in with `GMX_NBNXM_SIMD_AUTOTUNE`, off under `-reprod` | Default stays until measured on more than one CPU model, after #88 |
 | #15 PME grid choice | #77: 90, 180 and 360 points reachable. #82: PME tuning with a GPU FFT also tries the next finer grid. #109 | Runs without PME tuning, FFTW, other GPU backends |
 | #26 zero-charge atoms in PME | #81: CUDA spread and gather skip them with one charge grid | Other backends, perturbed charges |

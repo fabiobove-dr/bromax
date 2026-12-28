@@ -73,9 +73,9 @@ struct AutotuneSettings
 {
     //! Untimed executions of each candidate before sampling
     int numWarmupRuns = 1;
-    //! Timed executions of each candidate
-    int numSamples = 5;
-    //! Fraction of the fallback's median time a candidate has to save to replace it
+    //! Samples of each candidate; each takes two executions. Fewer than 5 can not give a selection
+    int numSamples = 8;
+    //! Fraction of the fallback's time a candidate has to save to replace it
     double minRelativeGain = 0.05;
     //! Calibration stops and the fallback is kept when it has taken longer than this
     double timeBudgetSeconds = 1.0;
@@ -90,14 +90,20 @@ enum class AutotuneOutcome
     ReproducibleRun,
     //! There was nothing to choose between; nothing was timed
     SingleCandidate,
-    //! The fallback had the lowest median time
+    //! No candidate had a median gain over the fallback
     FallbackFastest,
-    //! The fastest candidate did not beat the fallback by the required margin
+    //! The median gain of the best candidate was below the required margin
     GainBelowMargin,
+    //! The median gain reached the margin, but the samples vary too much to rely on it
+    GainUncertain,
     //! The time budget ran out before sampling completed
     BudgetExceeded,
     //! A candidate threw an exception
-    CandidateFailed
+    CandidateFailed,
+    //! The clock gave a duration that is negative, not finite or zero for a whole sample
+    InvalidTiming,
+    //! The settings can not be used; nothing was timed
+    InvalidSettings
 };
 
 //! Result of one calibration
@@ -107,25 +113,39 @@ struct AutotuneResult
     int selected;
     //! Reason for the selection
     AutotuneOutcome outcome;
-    //! Median time per candidate, empty when sampling did not complete
+    //! Median time of one execution per candidate, empty when sampling did not complete
     std::vector<double> medianSeconds;
+    //! Median over the samples of the fraction of time that the best other candidate saves
+    double medianGain;
+    //! Lower limit of that median with 95% confidence, minus infinity with too few samples
+    double gainLowerLimit;
     //! Time spent in the calibration, by the clock passed to autotune()
     double elapsedSeconds;
-    //! One line for the log: candidates, medians, selection and reason
+    //! One line for the log: candidates, medians, gain with its limit, selection and reason
     std::string report;
 };
 
 /*! \brief Selects among equivalent candidates by timing them
  *
- * Returns \p fallback unless a candidate's median time is lower than the
- * fallback's by at least AutotuneSettings::minRelativeGain. The fallback is
- * also returned, without or with partial timing, when \p runIsReproducible
- * is set, when there is one candidate, when the time budget runs out and
- * when a candidate throws. The selection therefore never makes a run fail.
+ * Each sample executes all candidates once in one order and once in the reverse
+ * order, and compares the summed times of a candidate and the fallback. A linear
+ * drift of the machine speed then has no effect, and neither has an effect
+ * that alternates between executions. The first candidate changes with each sample.
  *
- * Candidates are sampled in turn, so that drift during the calibration
- * affects all of them. The budget is checked after every execution, so
- * the calibration overruns it by at most one execution.
+ * Returns \p fallback unless the candidate with the largest median gain saves at
+ * least AutotuneSettings::minRelativeGain with 95% confidence. The limit is that
+ * of the sign test, which assumes independent samples but no distribution. With
+ * several candidates it is stricter, for the number of comparisons. A disturbance that
+ * lasts for most of the samples and hits one candidate only can not be detected.
+ *
+ * The fallback is also returned, without or with partial timing, when
+ * \p runIsReproducible is set, when there is one candidate, when the time budget
+ * runs out, when a candidate throws, and when the settings or the clock are not
+ * usable. The selection therefore never makes a run fail.
+ *
+ * The budget is checked after every execution, so the calibration overruns it
+ * by at most one execution. Work that a candidate does in its first execution
+ * counts for the budget and for AutotuneResult::elapsedSeconds.
  *
  * \param[in] candidates         The variants; all must be legal for the run
  * \param[in] fallback           Index of the choice of the existing heuristic

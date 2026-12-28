@@ -39,10 +39,12 @@
 
 #include "gromacs/timing/autotune.h"
 
+#include <cmath>
+
 #include <algorithm>
 #include <chrono>
 #include <exception>
-#include <iterator>
+#include <limits>
 
 #include "gromacs/utility/gmxassert.h"
 #include "gromacs/utility/stringutil.h"
@@ -69,6 +71,39 @@ double median(std::vector<double> values)
     return 0.5 * (*middle + *std::max_element(values.begin(), middle));
 }
 
+/*! \brief Returns a lower limit for the median of the distribution of \p values
+ *
+ * The probability that the limit is above the median is at most \p errorProbability.
+ * Fewer than k of n values are below the median with the probability that
+ * fewer than k of n coin tosses are heads, so the k-th smallest value is a limit.
+ */
+double medianLowerLimit(std::vector<double> values, const double errorProbability)
+{
+    const int n           = gmx::ssize(values);
+    double    probability = std::pow(0.5, n); // of exactly k heads
+    double    cumulative  = probability;
+    int       k           = 0;
+    while (k < n && cumulative <= errorProbability)
+    {
+        probability *= static_cast<double>(n - k) / (k + 1);
+        cumulative += probability;
+        k++;
+    }
+    if (k == 0)
+    {
+        return -std::numeric_limits<double>::infinity();
+    }
+    std::nth_element(values.begin(), values.begin() + k - 1, values.end());
+    return values[k - 1];
+}
+
+bool settingsAreValid(const AutotuneSettings& settings)
+{
+    return settings.numSamples > 0 && settings.numWarmupRuns >= 0
+           && std::isfinite(settings.minRelativeGain) && settings.minRelativeGain >= 0
+           && std::isfinite(settings.timeBudgetSeconds) && settings.timeBudgetSeconds > 0;
+}
+
 const char* reason(const AutotuneOutcome outcome)
 {
     switch (outcome)
@@ -80,9 +115,15 @@ const char* reason(const AutotuneOutcome outcome)
         case AutotuneOutcome::FallbackFastest: return "kept the default, which was fastest";
         case AutotuneOutcome::GainBelowMargin:
             return "kept the default, the gain was below the required margin";
+        case AutotuneOutcome::GainUncertain:
+            return "kept the default, the gain was not certain enough";
         case AutotuneOutcome::BudgetExceeded:
             return "kept the default, the calibration time budget ran out";
         case AutotuneOutcome::CandidateFailed: return "kept the default, a candidate failed";
+        case AutotuneOutcome::InvalidTiming:
+            return "kept the default, the clock gave invalid times";
+        case AutotuneOutcome::InvalidSettings:
+            return "kept the default, the calibration settings are invalid";
     }
     return "";
 }
@@ -98,13 +139,13 @@ AutotuneResult autotune(ArrayRef<const AutotuneCandidate> candidates,
     const int numCandidates = gmx::ssize(candidates);
     GMX_RELEASE_ASSERT(fallback >= 0 && fallback < numCandidates,
                        "The fallback must be one of the candidates");
-    GMX_RELEASE_ASSERT(settings.numSamples > 0 && settings.numWarmupRuns >= 0,
-                       "Need at least one sample and no negative warm-up count");
 
     const std::function<double()> now   = secondsNow ? secondsNow : monotonicSeconds;
     const double                  start = now();
 
-    AutotuneResult result = { fallback, AutotuneOutcome::SelectedByTiming, {}, 0.0, "" };
+    AutotuneResult result = { fallback, AutotuneOutcome::SelectedByTiming, {}, 0.0, 0.0, 0.0, "" };
+
+    std::string gain;
 
     if (runIsReproducible)
     {
@@ -114,23 +155,44 @@ AutotuneResult autotune(ArrayRef<const AutotuneCandidate> candidates,
     {
         result.outcome = AutotuneOutcome::SingleCandidate;
     }
+    else if (!settingsAreValid(settings))
+    {
+        result.outcome = AutotuneOutcome::InvalidSettings;
+    }
     else
     {
-        std::vector<std::vector<double>> samples(numCandidates);
+        // Time of the two executions in each sample of each candidate
+        std::vector<std::vector<double>> samples(numCandidates,
+                                                 std::vector<double>(settings.numSamples, 0.0));
+        // One warm-up run or half a sample of every candidate is a round
+        const int numRounds          = settings.numWarmupRuns + 2 * settings.numSamples;
+        int       numCompletedRounds = 0;
         try
         {
-            const int numRounds = settings.numWarmupRuns + settings.numSamples;
-            for (int round = 0; round < numRounds && result.outcome == AutotuneOutcome::SelectedByTiming;
-                 round++)
+            while (numCompletedRounds < numRounds && result.outcome == AutotuneOutcome::SelectedByTiming)
             {
-                for (int c = 0; c < numCandidates; c++)
+                const int  timedRound = numCompletedRounds - settings.numWarmupRuns;
+                const int  sample     = std::max(timedRound, 0) / 2;
+                const bool reverse    = timedRound > 0 && timedRound % 2 == 1;
+                for (int i = 0; i < numCandidates; i++)
                 {
+                    const int c = (sample + (reverse ? numCandidates - 1 - i : i)) % numCandidates;
                     const double before = now();
                     candidates[c].run();
                     const double after = now();
-                    if (round >= settings.numWarmupRuns)
+                    if (!std::isfinite(after - before) || after < before)
                     {
-                        samples[c].push_back(after - before);
+                        result.outcome = AutotuneOutcome::InvalidTiming;
+                        break;
+                    }
+                    if (timedRound >= 0)
+                    {
+                        samples[c][sample] += after - before;
+                    }
+                    // The budget can run out after the last execution; the timings are complete then
+                    if (i == numCandidates - 1)
+                    {
+                        numCompletedRounds++;
                     }
                     if (after - start > settings.timeBudgetSeconds)
                     {
@@ -145,33 +207,65 @@ AutotuneResult autotune(ArrayRef<const AutotuneCandidate> candidates,
             result.outcome = AutotuneOutcome::CandidateFailed;
         }
 
-        // The budget can run out after the last sample; the timings are complete then
-        if (std::all_of(samples.begin(),
-                        samples.end(),
-                        [&](const auto& s) { return gmx::ssize(s) == settings.numSamples; }))
+        if (numCompletedRounds == numRounds)
         {
             for (const auto& s : samples)
             {
-                result.medianSeconds.push_back(median(s));
+                result.medianSeconds.push_back(0.5 * median(s));
+            }
+            if (std::any_of(samples.begin(),
+                            samples.end(),
+                            [](const auto& s) { return *std::min_element(s.begin(), s.end()) <= 0; }))
+            {
+                result.outcome = AutotuneOutcome::InvalidTiming;
             }
         }
         if (result.outcome == AutotuneOutcome::SelectedByTiming)
         {
-            const auto& medians = result.medianSeconds;
-            const int   fastest = static_cast<int>(std::distance(
-                    medians.begin(), std::min_element(medians.begin(), medians.end())));
-            if (medians[fastest] >= medians[fallback])
+            int                 best = -1;
+            std::vector<double> bestGains;
+            for (int c = 0; c < numCandidates; c++)
+            {
+                if (c == fallback)
+                {
+                    continue;
+                }
+                std::vector<double> gains;
+                gains.reserve(settings.numSamples);
+                for (int sample = 0; sample < settings.numSamples; sample++)
+                {
+                    gains.push_back(1.0 - samples[c][sample] / samples[fallback][sample]);
+                }
+                const double medianGain = median(gains);
+                if (best < 0 || medianGain > result.medianGain)
+                {
+                    best              = c;
+                    result.medianGain = medianGain;
+                    bestGains         = gains;
+                }
+            }
+            result.gainLowerLimit = medianLowerLimit(bestGains, 0.05 / (numCandidates - 1));
+
+            if (result.medianGain <= 0)
             {
                 result.outcome = AutotuneOutcome::FallbackFastest;
             }
-            else if (medians[fallback] - medians[fastest] < settings.minRelativeGain * medians[fallback])
+            else if (result.medianGain < settings.minRelativeGain)
             {
                 result.outcome = AutotuneOutcome::GainBelowMargin;
             }
+            else if (result.gainLowerLimit < settings.minRelativeGain)
+            {
+                result.outcome = AutotuneOutcome::GainUncertain;
+            }
             else
             {
-                result.selected = fastest;
+                result.selected = best;
             }
+            gain = formatString("; %s saves %.1f%% (at least %.1f%% with 95%% confidence)",
+                                candidates[best].name.c_str(),
+                                100 * result.medianGain,
+                                100 * result.gainLowerLimit);
         }
     }
 
@@ -187,8 +281,9 @@ AutotuneResult autotune(ArrayRef<const AutotuneCandidate> candidates,
         }
         timings += c + 1 < numCandidates ? ", " : "";
     }
-    result.report = formatString("candidates: %s; using %s (%s); calibration took %.3g s",
+    result.report = formatString("candidates: %s%s; using %s (%s); calibration took %.3g s",
                                  timings.c_str(),
+                                 gain.c_str(),
                                  candidates[result.selected].name.c_str(),
                                  reason(result.outcome),
                                  result.elapsedSeconds);
