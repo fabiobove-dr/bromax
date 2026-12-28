@@ -8,6 +8,16 @@ python3 -m unittest discover -s admin/reproducibility
 python3 admin/reproducibility/cpu.py --build build --output reproducibility
 ```
 
+To repeat one failing configuration, select it by the name of its output folder:
+
+```sh
+python3 admin/reproducibility/cpu.py --build build --output again \
+    --only '^ens_argon_md_pme_vr_cr-2ranks-0pme-1threads$'
+```
+
+`--only` takes a regular expression. A run with a selection reports the status
+`partial` and says in its summary that it is not a pass of the check.
+
 The runner reuses the canonical, checksummed corpus and benchmark helpers for
 build provenance and subprocess handling. It rejects dirty tracked sources,
 stale executables, GPU builds, builds without MPI, and existing output directories.
@@ -60,8 +70,12 @@ benchmark helpers, what mdrun reports to have used in each configuration
 (nonbonded kernel, pair-list setup, ranks, threads), build cache, corpus checksum,
 resolved MDP, processed topology, TPR/checkpoints, raw TRR/EDR and logs, commands,
 output hashes, and a JSON/Markdown result even after a caught setup/run failure.
-Normal CI retains them for seven days. Missing, empty or unequal files fail;
-outputs are never silently overwritten. A restart appends only after mdrun
+Normal CI retains them for seven days. Missing, empty or unequal files fail.
+For unequal files the error and `divergence-<run>.txt` in the folder of the
+configuration name the first frame, and the first value in it, where the text
+dumps of the two files differ. `gmx dump` prints six digits, so a smaller
+difference is reported as not visible. Existing outputs are never silently
+overwritten. A restart appends only after mdrun
 validates the checkpoint and existing output files.
 
 GPU, external MPI, double precision, more than four ranks, more than one

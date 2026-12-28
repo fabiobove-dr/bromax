@@ -32,9 +32,12 @@
 # the research papers on the package. Check out https://www.gromacs.org.
 
 import argparse
+from itertools import zip_longest
 import json
 from pathlib import Path
+import re
 import shutil
+import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -43,7 +46,47 @@ from paired import build_info, command, digest, selections  # noqa: E402
 from check import MANIFEST, check_corpus, select_cases  # noqa: E402
 
 
-def compare_outputs(folder):
+def first_difference(executable, first, second, option):
+    """Return where the text dumps of two output files first differ.
+
+    gmx dump prints six digits, so a smaller difference is not found.
+    """
+
+    def dump(path):
+        command = [str(executable), "-quiet", "dump", option, str(path)]
+        text = subprocess.run(command, capture_output=True, text=True).stdout
+        # The header of each frame names the file
+        return text.replace(str(path), "").splitlines()
+
+    lines = dump(first), dump(second)
+    if not all(lines):
+        return "gmx dump could not read one of the files"
+    frame = ""
+    for one, other in zip_longest(*lines, fillvalue="(end of file)"):
+        if re.search(r"\bstep[=:]", one):
+            frame = " ".join(one.split())
+        if one != other:
+            return f"{frame}: {one.strip()} against {other.strip()}"
+    return "no difference in the six digits that gmx dump prints"
+
+
+def divergence(folder, name, executable):
+    """Describe where the outputs of a run first differ from the first run"""
+    lines = [
+        f"{extension}: "
+        + first_difference(
+            executable,
+            folder / "first" / f"run.{extension}",
+            folder / name / f"run.{extension}",
+            option,
+        )
+        for extension, option in (("trr", "-f"), ("edr", "-e"))
+    ]
+    (folder / f"divergence-{name}.txt").write_text("\n".join(lines) + "\n")
+    return "\n" + "\n".join(lines)
+
+
+def compare_outputs(folder, executable=None):
     hashes = {}
     for name in ("first", "second", "restart"):
         hashes[name] = {}
@@ -52,10 +95,13 @@ def compare_outputs(folder):
             if path.stat().st_size == 0:
                 raise ValueError(f"Empty scientific output: {path}")
             hashes[name][extension] = digest(path)
-    if hashes["first"] != hashes["second"]:
-        raise ValueError(f"Repeated -reprod outputs differ: {folder}")
-    if hashes["first"] != hashes["restart"]:
-        raise ValueError(f"Checkpoint/restart outputs differ: {folder}")
+    for name, message in (
+        ("second", "Repeated -reprod outputs differ"),
+        ("restart", "Checkpoint/restart outputs differ"),
+    ):
+        if hashes["first"] != hashes[name]:
+            where = divergence(folder, name, executable) if executable else ""
+            raise ValueError(f"{message}: {folder}{where}")
     return hashes
 
 
@@ -104,6 +150,12 @@ def mdrun_command(executable, tpr, ranks, pme_ranks, threads, launcher):
         "-pin",
         "off",
     ]
+
+
+def configuration(case, layout):
+    """Return the name of a case in a layout, which is also its output folder"""
+    ranks, pme_ranks, threads = layout
+    return f"{case['name']}-{ranks}ranks-{pme_ranks}pme-{threads}threads"
 
 
 def run_case(
@@ -182,7 +234,7 @@ def run_case(
         "checkpoint_step": 100,
         "tpr_sha256": digest(folder / "system.tpr"),
         "selected": selections((folder / "first/run.log").read_text()),
-        "output_sha256": compare_outputs(folder),
+        "output_sha256": compare_outputs(folder, executable),
     }
 
 
@@ -193,12 +245,15 @@ def main():
     parser.add_argument("--source", type=Path, default=ROOT)
     parser.add_argument("--build", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument(
+        "--only", help="regex: run the configurations with a matching name"
+    )
     args = parser.parse_args()
     source, build, output = (
         path.resolve() for path in (args.source, args.build, args.output)
     )
     output.mkdir(parents=True, exist_ok=False)
-    report = {"status": "failed", "cases": []}
+    report = {"status": "failed", "selection": args.only, "cases": []}
     expected = 0
     try:
         report["build"] = build_info(
@@ -213,16 +268,18 @@ def main():
             (case, layout)
             for case in select_cases(manifest, ["cpu"])
             for layout in layouts(case)
+            if re.search(args.only or "", configuration(case, layout))
         ]
         expected = len(runs)
+        if not runs:
+            raise ValueError(f"No configuration matches: {args.only}")
         for case, (ranks, pme_ranks, threads) in runs:
-            layout = f"{ranks}ranks-{pme_ranks}pme-{threads}threads"
             report["cases"].append(
                 run_case(
                     case,
                     source,
                     report["build"]["executable"],
-                    output / f"{case['name']}-{layout}",
+                    output / configuration(case, (ranks, pme_ranks, threads)),
                     seed,
                     ranks,
                     pme_ranks,
@@ -230,7 +287,8 @@ def main():
                     report["build"]["launcher"].get("command", ()),
                 )
             )
-        report["status"] = "passed"
+        # A selection is for finding a failure; it is never a pass of the check
+        report["status"] = "partial" if args.only else "passed"
     except Exception as error:
         report["error"] = str(error)
         raise
@@ -241,6 +299,11 @@ def main():
             f"Completed configurations: {len(report['cases'])}/{expected}. "
             "Each compares repeated and appended-restart TRR/EDR bytes.\n"
         )
+        if args.only:
+            summary += (
+                f"\nOnly the configurations matching `{args.only}` were selected. "
+                "This is not a pass of the check.\n"
+            )
         if "error" in report:
             summary += f"\nError: {report['error']}\n"
         (output / "summary.md").write_text(summary)
