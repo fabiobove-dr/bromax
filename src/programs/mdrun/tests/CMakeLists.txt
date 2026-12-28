@@ -127,6 +127,7 @@ set(exename "mdrun-single-rank-algorithms-test")
 
 gmx_add_gtest_executable(${exename}
     CPP_SOURCE_FILES
+        constraintresiduals.cpp
         dispersion_correction.cpp
         ewaldsurfaceterm.cpp
         forceconsistency.cpp
