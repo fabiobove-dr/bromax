@@ -104,6 +104,7 @@ class EvidenceTests(unittest.TestCase):
                 "good": timing("complete"),
                 "bad": timing("failed"),
                 "cut": timing("incomplete"),
+                "empty": {"status": "complete", "cases": []},
             },
         }
         arguments = ["--ctest", f"gone={self.root}/no-such-file.xml"]
@@ -147,11 +148,12 @@ class EvidenceTests(unittest.TestCase):
             "physical/cut": "inconclusive",
             "paired/bad": "fail",
             "paired/cut": "inconclusive",
+            "paired/empty": "inconclusive",
             "cuda/qualification": "not-run",
             "docs/build": "skip",
         }.items():
             self.assertEqual(statuses[name], status, name)
-        self.assertEqual(len(checks), len(expected) + 15)
+        self.assertEqual(len(checks), len(expected) + 16)
         self.assertIn("complex/argon", checks["ctest/bad"]["reason"])
         self.assertFalse(checks["paired/good"]["required"])
         self.assertEqual(
@@ -169,7 +171,7 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(len(rows), len(checks))
         self.assertEqual(sum("| pass |" in row for row in rows), 5)
         self.assertIn("| `ctest/good` | yes | pass | ran 2 tests; time 41 s |", rows)
-        self.assertIn("Reports read: 16,", text)
+        self.assertIn("Reports read: 17,", text)
 
     def test_validation_names_what_is_wrong(self):
         report = self.write("junit.xml", JUNIT.format(RAN.format("a")))

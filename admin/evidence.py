@@ -169,6 +169,8 @@ def paired(path):
         for case in report["cases"]
         if "comparison" in case
     ]
+    if status == "pass" and not metrics:
+        status = "inconclusive"
     return [
         {
             "kind": "measurement",
