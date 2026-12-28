@@ -206,6 +206,22 @@ class EvidenceTests(unittest.TestCase):
         Path(report).write_text(JUNIT.format(RAN.format("b")))
         self.assertIn("changed after it was collected", wrong(lambda e: None))
 
+        other = self.write("other.xml", JUNIT.format(RAN.format("a")))
+        usable = self.write(
+            "usable.json", evidence.collect(SHA, [("ctest", "b", other)])
+        )
+        stale = self.write("stale.json", evidence.collect("b" * 40, []))
+        merged = evidence.collect(SHA, [], parts=[usable, stale, "gone.json"])
+        self.assertEqual(
+            [(check["id"], check["status"]) for check in merged["checks"]],
+            [
+                ("ctest/b", "pass"),
+                ("evidence/stale.json", "inconclusive"),
+                ("evidence/gone.json", "inconclusive"),
+            ],
+        )
+        self.assertEqual(evidence.validate(merged), [])
+
         broken = self.write("broken.json", "{")
         code, text, errors = self.run_tool("summary", broken)
         self.assertEqual((code, text), (1, ""))

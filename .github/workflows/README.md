@@ -30,6 +30,11 @@ and `Bromax CI result` checks. Select the full displayed check names in branch
 protection after the first run; never require an intentionally skipped matrix
 job for documentation-only changes.
 
+The `Evidence summary` job joins what the Linux and integrator jobs recorded
+with `admin/evidence.py` into one table on the page of the run and into the
+`evidence` artifact; see `docs/dev-manual/bromax-evidence.md`. It is not a
+required check and `Bromax CI result` does not depend on it.
+
 Changed C/C++ formatting uses the inherited `.gitattributes` selection and
 clang-format 18.1.8. Copyright checks use `admin/copyright.sh`. Changed Python
 uses the repository Black/flake8 configurations. Workflows are checked with

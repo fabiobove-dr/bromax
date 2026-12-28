@@ -191,11 +191,12 @@ READERS = {
 }
 
 
-def collect(source, reports, declared=()):
+def collect(source, reports, declared=(), parts=()):
     """Return the evidence for a commit.
 
     reports are (reader, label, path). declared are (id, status, reason) of
-    checks without a report: those that could not run or do not apply.
+    checks without a report: those that could not run or do not apply. parts
+    are evidence files of the same commit, for example one of each CI job.
     """
     base = {
         "kind": "deterministic",
@@ -228,6 +229,16 @@ def collect(source, reports, declared=()):
     for name, status, reason in declared:
         stated = {"id": name, "kind": "unknown", "status": status, "reason": reason}
         checks.append({**base, **stated})
+    for path in parts:
+        try:
+            part = json.loads(Path(path).read_text())
+            if errors := validate(part, source):
+                raise ValueError("; ".join(errors))
+            checks += part["checks"]
+        except Exception as error:  # an evidence file that cannot be used is no pass
+            name, reason = f"evidence/{Path(path).name}", f"unusable evidence: {error}"
+            stated = {"id": name, "kind": "unknown", "status": "inconclusive"}
+            checks.append({**base, **stated, "reason": reason})
     created = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     return {"schema": SCHEMA, "source": source, "created": created, "checks": checks}
 
@@ -334,6 +345,9 @@ def main(argv=None):
         collecting.add_argument(
             f"--{status}", action="append", default=[], metavar="ID=REASON"
         )
+    collecting.add_argument(
+        "--evidence", action="append", default=[], help="include its checks"
+    )
     for name in ("summary", "validate"):
         reading = commands.add_parser(name)
         reading.add_argument("evidence", type=Path)
@@ -355,7 +369,7 @@ def main(argv=None):
             for status, values in states.items()
             for name, reason in (value.split("=", 1) for value in values)
         ]
-        evidence = collect(args.source, reports, declared)
+        evidence = collect(args.source, reports, declared, args.evidence)
         args.output.write_text(json.dumps(evidence, indent=1) + "\n")
     else:
         try:
