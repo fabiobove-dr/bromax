@@ -37,8 +37,8 @@
 
 #include "config.h"
 
-#include <algorithm>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "gromacs/gmxpreprocess/grompp.h"
@@ -128,53 +128,21 @@ public:
     {
         std::vector<std::string> mdArgs;
 
-        if (!runner_.fullPrecisionTrajectoryFileName_.empty())
+        const std::vector<std::pair<std::string, std::string>> outputFiles = {
+            { "-o", runner_.fullPrecisionTrajectoryFileName_ },
+            { "-x", runner_.reducedPrecisionTrajectoryFileName_ },
+            { "-c", runner_.groOutputFileName_ },
+            { "-g", runner_.logFileName_ },
+            { "-e", runner_.edrFileName_ },
+            { "-cpo", runner_.cptOutputFileName_ },
+        };
+        for (const auto& [option, fileName] : outputFiles)
         {
-            EXPECT_TRUE(std::none_of(mdArgs.cbegin(),
-                                     mdArgs.cend(),
-                                     [](const std::string& arg) { return arg == "-o"; }));
-            mdArgs.emplace_back("-o");
-            mdArgs.emplace_back(runner_.fullPrecisionTrajectoryFileName_);
-        }
-        if (!runner_.reducedPrecisionTrajectoryFileName_.empty())
-        {
-            EXPECT_TRUE(std::none_of(mdArgs.cbegin(),
-                                     mdArgs.cend(),
-                                     [](const std::string& arg) { return arg == "-x"; }));
-            mdArgs.emplace_back("-x");
-            mdArgs.emplace_back(runner_.reducedPrecisionTrajectoryFileName_);
-        }
-        if (!runner_.groOutputFileName_.empty())
-        {
-            EXPECT_TRUE(std::none_of(mdArgs.cbegin(),
-                                     mdArgs.cend(),
-                                     [](const std::string& arg) { return arg == "-c"; }));
-            mdArgs.emplace_back("-c");
-            mdArgs.emplace_back(runner_.groOutputFileName_);
-        }
-        if (!runner_.logFileName_.empty())
-        {
-            EXPECT_TRUE(std::none_of(mdArgs.cbegin(),
-                                     mdArgs.cend(),
-                                     [](const std::string& arg) { return arg == "-g"; }));
-            mdArgs.emplace_back("-g");
-            mdArgs.emplace_back(runner_.logFileName_);
-        }
-        if (!runner_.edrFileName_.empty())
-        {
-            EXPECT_TRUE(std::none_of(mdArgs.cbegin(),
-                                     mdArgs.cend(),
-                                     [](const std::string& arg) { return arg == "-e"; }));
-            mdArgs.emplace_back("-e");
-            mdArgs.emplace_back(runner_.edrFileName_);
-        }
-        if (!runner_.cptOutputFileName_.empty())
-        {
-            EXPECT_TRUE(std::none_of(mdArgs.cbegin(),
-                                     mdArgs.cend(),
-                                     [](const std::string& arg) { return arg == "-cpo"; }));
-            mdArgs.emplace_back("-cpo");
-            mdArgs.emplace_back(runner_.cptOutputFileName_);
+            if (!fileName.empty())
+            {
+                mdArgs.emplace_back(option);
+                mdArgs.emplace_back(fileName);
+            }
         }
 #if GMX_THREAD_MPI
         mdArgs.emplace_back("-ntmpi");
