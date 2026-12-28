@@ -37,7 +37,7 @@
  * Checks forces, energies and virials of mdrun against results that do not
  * come from GROMACS itself.
  *
- * Two kinds of checks are made:
+ * Three kinds of checks are made:
  *
  * - DirectSumTest compares mdrun with a plain double-precision sum over all
  *   pairs that is implemented in this file. It covers Lennard-Jones,
@@ -47,6 +47,10 @@
  *   central differences of the energies of mdrun. It covers force fields and
  *   settings for which no reference implementation is available, but it can
  *   not detect an interaction that is missing in both the energy and the force.
+ *
+ * - LambdaDerivativeTest compares dH/dlambda and the forces of mdrun with
+ *   differences of its energies for perturbed systems. The energies and forces of the
+ *   end states of one of the systems are also compared with the direct sum.
  *
  * Units are the GROMACS units: nm, kJ/mol, kJ/mol/nm and e. The virial follows
  * the GROMACS convention, W = -1/2 sum_i x_i (x) F_i, so that a homogeneous strain
@@ -111,6 +115,8 @@ struct Configuration
 {
     std::vector<RVec> x;
     Box               box;
+    //! The coupling parameter, which is only used for perturbed systems
+    real lambda = 0;
 };
 
 //! Energy, forces and virial of one configuration
@@ -119,6 +125,8 @@ struct Evaluation
     double                                   energy = 0;
     std::vector<DVec>                        forces;
     std::array<std::array<double, DIM>, DIM> virial = {};
+    //! The derivative of the energy with respect to lambda, when requested
+    double dhdl = 0;
 };
 
 //! The virial components to check; the virial is symmetric
@@ -197,16 +205,26 @@ protected:
         return { configuration, evaluation };
     }
 
-    //! Returns the energies and forces of \p configurations, which are computed by one rerun
-    std::vector<Evaluation> rerun(ArrayRef<const Configuration> configurations)
+    /*! \brief Returns the energies and forces of \p configurations, which are computed by one rerun
+     *
+     * Also returns the energy term \p derivativeTerm as dH/dlambda when it is not empty. */
+    std::vector<Evaluation> rerun(ArrayRef<const Configuration> configurations,
+                                  const std::string&            derivativeTerm = "")
     {
         const std::string fileName = fileManager_.getTemporaryFilePath("configurations.trr").string();
         t_fileio* file = gmx_trr_open(fileName, "w");
         for (Index i = 0; i < configurations.ssize(); i++)
         {
             const Configuration& c = configurations[i];
-            gmx_trr_write_frame(
-                    file, i, i, 0, as_rvec_array(c.box.data()), gmx::ssize(c.x), as_rvec_array(c.x.data()), nullptr, nullptr);
+            gmx_trr_write_frame(file,
+                                i,
+                                i,
+                                c.lambda,
+                                as_rvec_array(c.box.data()),
+                                gmx::ssize(c.x),
+                                as_rvec_array(c.x.data()),
+                                nullptr,
+                                nullptr);
         }
         gmx_trr_close(file);
 
@@ -214,18 +232,72 @@ protected:
         caller.addOption("-rerun", fileName);
         EXPECT_EQ(0, runner_.callMdrun(caller));
 
-        std::vector<Evaluation> evaluations;
-        const auto energyReader = openEnergyFileToReadTerms(runner_.edrFileName_, { "Potential" });
+        std::vector<Evaluation>  evaluations;
+        std::vector<std::string> terms = { "Potential" };
+        if (!derivativeTerm.empty())
+        {
+            terms.push_back(derivativeTerm);
+        }
+        const auto            energyReader = openEnergyFileToReadTerms(runner_.edrFileName_, terms);
         TrajectoryFrameReader forceReader(runner_.fullPrecisionTrajectoryFileName_);
         while (energyReader->readNextFrame() && forceReader.readNextFrame())
         {
-            Evaluation evaluation;
-            evaluation.energy = energyReader->frame().at("Potential");
-            const auto frame  = forceReader.frame();
+            Evaluation        evaluation;
+            const EnergyFrame energies = energyReader->frame();
+            evaluation.energy          = energies.at("Potential");
+            if (!derivativeTerm.empty())
+            {
+                evaluation.dhdl = energies.at(derivativeTerm);
+            }
+            const auto frame = forceReader.frame();
             evaluation.forces.assign(frame.f().begin(), frame.f().end());
             evaluations.push_back(evaluation);
         }
         return evaluations;
+    }
+
+    //! Adds pairs of configurations with opposite random displacements up to \p step to \p configurations
+    void addDisplaced(const Configuration& configuration, double step, std::vector<Configuration>* configurations)
+    {
+        for (int direction = 0; direction < sc_numDirections; direction++)
+        {
+            Configuration forward  = configuration;
+            Configuration backward = configuration;
+            for (size_t i = 0; i < configuration.x.size(); i++)
+            {
+                const DVec displacement(random(), random(), random());
+                forward.x[i] += (displacement * step).toRVec();
+                backward.x[i] -= (displacement * step).toRVec();
+            }
+            configurations->push_back(forward);
+            configurations->push_back(backward);
+        }
+    }
+
+    /*! \brief Returns the largest difference of \p forces and the energies of displaced configurations
+     *
+     * The configurations are those of addDisplaced(). The result is relative to the RMS force. */
+    static double maxForceError(ArrayRef<const DVec>          forces,
+                                ArrayRef<const Configuration> configurations,
+                                ArrayRef<const Evaluation>    evaluations)
+    {
+        double maxError = 0;
+        for (int pair = 0; pair < 2 * sc_numDirections; pair += 2)
+        {
+            // Use the displacement after rounding to the precision of the coordinates
+            double work     = 0;
+            double distance = 0;
+            for (Index i = 0; i < forces.ssize(); i++)
+            {
+                const DVec displacement =
+                        configurations[pair].x[i].toDVec() - configurations[pair + 1].x[i].toDVec();
+                work += forces[i].dot(displacement);
+                distance += displacement.norm2();
+            }
+            const double decrease = evaluations[pair + 1].energy - evaluations[pair].energy;
+            maxError = std::max(maxError, std::fabs(decrease - work) / std::sqrt(distance));
+        }
+        return maxError / rmsForce(forces);
     }
 
     //! Records \p value in the test report and expects that it is at most \p tolerance
@@ -238,6 +310,9 @@ protected:
     //! Random numbers in [-1, 1) that are the same on all platforms
     double random() { return uniform_(rng_); }
 
+    //! The number of random displacements to test forces with
+    static constexpr int sc_numDirections = 8;
+
     //! The mdp options for a single evaluation that all tests use
     static constexpr const char* sc_commonMdp =
             "integrator              = md\n"
@@ -249,6 +324,8 @@ protected:
             "nstfout                 = 1\n"
             "verlet-buffer-tolerance = -1\n";
 
+    void prepareChains(bool isTriclinic, bool isPerturbed, const std::string& mdp);
+
 private:
     ThreeFry2x64<>                  rng_{ 86, RandomDomain::Other };
     UniformRealDistribution<double> uniform_{ -1, 1 };
@@ -256,23 +333,40 @@ private:
 
 /*! \name The system for the direct sum
  *
- * Chains of five atoms without bonded potentials. Atoms that are up to three
+ * Chains of five atoms, by default without bonded potentials. Atoms that are up to three
  * bonds apart are excluded, and atoms 1-4 and 2-5 have a 1-4 interaction with its
  * own Lennard-Jones parameters. The parameters differ between the atoms, so that
  * exchanging or omitting an interaction changes the result.
  * \{
  */
-constexpr int                                 c_atomsPerChain = 5;
-constexpr int                                 c_chainsPerAxis = 3;
-constexpr int                                 c_numExclusions = 3;
-constexpr double                              c_boxLength     = 1.95;
-constexpr double                              c_cutoff        = 0.8;
-constexpr double                              c_fudgeQQ       = 0.5;
-constexpr std::array<double, c_atomsPerChain> c_charge        = { 0.4, -0.3, 0.2, -0.5, 0.2 };
-constexpr std::array<double, c_atomsPerChain> c_c6            = { 1e-3, 2e-3, 1e-3, 2e-3, 1e-3 };
-constexpr std::array<double, c_atomsPerChain> c_c12           = { 4e-7, 9e-7, 4e-7, 9e-7, 4e-7 };
-constexpr double                              c_pairC6        = 5e-4;
-constexpr double                              c_pairC12       = 3e-7;
+constexpr int    c_atomsPerChain = 5;
+constexpr int    c_chainsPerAxis = 3;
+constexpr int    c_numExclusions = 3;
+constexpr double c_boxLength     = 1.95;
+constexpr double c_cutoff        = 0.8;
+constexpr double c_fudgeQQ       = 0.5;
+
+//! The parameters of the atoms of a chain and of its 1-4 interactions
+struct ChainParameters
+{
+    std::array<double, c_atomsPerChain> charge;
+    std::array<double, c_atomsPerChain> c6;
+    std::array<double, c_atomsPerChain> c12;
+    double                              pairC6;
+    double                              pairC12;
+};
+
+constexpr ChainParameters c_stateA = { { 0.4, -0.3, 0.2, -0.5, 0.2 },
+                                       { 1e-3, 2e-3, 1e-3, 2e-3, 1e-3 },
+                                       { 4e-7, 9e-7, 4e-7, 9e-7, 4e-7 },
+                                       5e-4,
+                                       3e-7 };
+//! The end state of the perturbed system, in which one of the atoms does not interact
+constexpr ChainParameters c_stateB = { { 0.1, -0.4, 0, 0.5, -0.2 },
+                                       { 2e-3, 1e-3, 0, 1e-3, 2e-3 },
+                                       { 8e-7, 4e-7, 0, 5e-7, 9e-7 },
+                                       1e-3,
+                                       4e-7 };
 //! \}
 
 //! The electrostatics models of the direct sum
@@ -327,7 +421,10 @@ const std::array<DirectSumSettings, 3> c_directSumSettings = { {
  *   f q_i q_j / r for excluded pairs. The splitting parameter and cutoffs are
  *   unrelated to those of mdrun and leave a relative error of about 1e-8.
  */
-Evaluation directSum(const std::vector<DVec>& x, const std::array<DVec, DIM>& box, Electrostatics electrostatics)
+Evaluation directSum(const std::vector<DVec>&     x,
+                     const std::array<DVec, DIM>& box,
+                     Electrostatics               electrostatics,
+                     const ChainParameters&       parameters)
 {
     const int  numAtoms = gmx::ssize(x);
     const bool isEwald  = electrostatics == Electrostatics::Ewald;
@@ -363,14 +460,14 @@ Evaluation directSum(const std::vector<DVec>& x, const std::array<DVec, DIM>& bo
     for (int i = 0; i < numAtoms; i++)
     {
         const int typeI = i % c_atomsPerChain;
-        result.energy -= c_one4PiEps0 * c_charge[typeI] * c_charge[typeI]
+        result.energy -= c_one4PiEps0 * parameters.charge[typeI] * parameters.charge[typeI]
                          * (isEwald ? beta / std::sqrt(M_PI) : 0.5 * c);
         for (int j = i + 1; j < numAtoms; j++)
         {
             const int    typeJ      = j % c_atomsPerChain;
             const int    separation = i / c_atomsPerChain == j / c_atomsPerChain ? j - i : numAtoms;
             const bool   isExcluded = separation <= c_numExclusions;
-            const double qq         = c_one4PiEps0 * c_charge[typeI] * c_charge[typeJ];
+            const double qq = c_one4PiEps0 * parameters.charge[typeI] * parameters.charge[typeJ];
 
             DVec dx0 = x[i] - x[j];
             for (int d = DIM - 1; d >= 0; d--)
@@ -394,8 +491,8 @@ Evaluation directSum(const std::vector<DVec>& x, const std::array<DVec, DIM>& bo
                 }
                 if (r < c_cutoff && !isExcluded)
                 {
-                    const double c6     = std::sqrt(c_c6[typeI] * c_c6[typeJ]);
-                    const double c12    = std::sqrt(c_c12[typeI] * c_c12[typeJ]);
+                    const double c6     = std::sqrt(parameters.c6[typeI] * parameters.c6[typeJ]);
+                    const double c12    = std::sqrt(parameters.c12[typeI] * parameters.c12[typeJ]);
                     const double rinv6  = 1 / (r2 * r2 * r2);
                     const double shift6 = std::pow(c_cutoff, -6);
                     addPair(i,
@@ -429,8 +526,10 @@ Evaluation directSum(const std::vector<DVec>& x, const std::array<DVec, DIM>& bo
                 addPair(i,
                         j,
                         nearest,
-                        c_pairC12 * rinv6 * rinv6 - c_pairC6 * rinv6 + c_fudgeQQ * qq / r,
-                        (12 * c_pairC12 * rinv6 * rinv6 - 6 * c_pairC6 * rinv6 + c_fudgeQQ * qq / r) / r2);
+                        parameters.pairC12 * rinv6 * rinv6 - parameters.pairC6 * rinv6 + c_fudgeQQ * qq / r,
+                        (12 * parameters.pairC12 * rinv6 * rinv6 - 6 * parameters.pairC6 * rinv6
+                         + c_fudgeQQ * qq / r)
+                                / r2);
             }
         }
     }
@@ -471,8 +570,8 @@ Evaluation directSum(const std::vector<DVec>& x, const std::array<DVec, DIM>& bo
                         const double phase = 2 * M_PI * wave.dot(x[i]);
                         cosine[i]          = std::cos(phase);
                         sine[i]            = std::sin(phase);
-                        sumCosine += c_charge[i % c_atomsPerChain] * cosine[i];
-                        sumSine += c_charge[i % c_atomsPerChain] * sine[i];
+                        sumCosine += parameters.charge[i % c_atomsPerChain] * cosine[i];
+                        sumSine += parameters.charge[i % c_atomsPerChain] * sine[i];
                     }
                     const double factor = c_one4PiEps0 / (M_PI * volume)
                                           * std::exp(-M_PI * M_PI * wave2 / (beta * beta)) / wave2;
@@ -487,7 +586,7 @@ Evaluation directSum(const std::vector<DVec>& x, const std::array<DVec, DIM>& bo
                     for (int i = 0; i < numAtoms; i++)
                     {
                         result.forces[i] += wave
-                                            * (4 * M_PI * factor * c_charge[i % c_atomsPerChain]
+                                            * (4 * M_PI * factor * parameters.charge[i % c_atomsPerChain]
                                                * (sine[i] * sumCosine - cosine[i] * sumSine));
                     }
                 }
@@ -497,37 +596,59 @@ Evaluation directSum(const std::vector<DVec>& x, const std::array<DVec, DIM>& bo
     return result;
 }
 
-//! Returns the topology of the system for the direct sum
-std::string directSumTopology(int numChains)
+//! Evaluates \p configuration with the direct sum
+Evaluation directSum(const Configuration&   configuration,
+                     Electrostatics         electrostatics,
+                     const ChainParameters& parameters)
+{
+    return directSum({ configuration.x.begin(), configuration.x.end() },
+                     { configuration.box[XX].toDVec(),
+                       configuration.box[YY].toDVec(),
+                       configuration.box[ZZ].toDVec() },
+                     electrostatics,
+                     parameters);
+}
+
+//! Returns the topology of the chains, with c_stateB as end state when \p isPerturbed
+std::string chainTopology(int numChains, bool isPerturbed)
 {
     std::string topology = formatString("[ defaults ]\n1 1 no 1.0 %g\n[ atomtypes ]\n", c_fudgeQQ);
     for (int i = 0; i < c_atomsPerChain; i++)
     {
-        topology += formatString("T%d 12.0 0.0 A %g %g\n", i, c_c6[i], c_c12[i]);
+        topology += formatString("A%d 12.0 0.0 A %g %g\n", i, c_stateA.c6[i], c_stateA.c12[i]);
+        topology += formatString("B%d 12.0 0.0 A %g %g\n", i, c_stateB.c6[i], c_stateB.c12[i]);
     }
     topology += formatString("[ moleculetype ]\nchain %d\n[ atoms ]\n", c_numExclusions);
     for (int i = 0; i < c_atomsPerChain; i++)
     {
-        topology += formatString("%d T%d 1 CHN C%d %d %g 12.0\n", i + 1, i, i + 1, i + 1, c_charge[i]);
+        topology += formatString(
+                "%d A%d 1 CHN C%d %d %g 12.0", i + 1, i, i + 1, i + 1, c_stateA.charge[i]);
+        topology += isPerturbed ? formatString(" B%d %g 12.0\n", i, c_stateB.charge[i]) : "\n";
     }
     // Bonds of type 5 only generate exclusions
     topology += "[ bonds ]\n1 2 5\n2 3 5\n3 4 5\n4 5 5\n[ pairs ]\n";
-    topology += formatString("1 4 1 %g %g\n2 5 1 %g %g\n", c_pairC6, c_pairC12, c_pairC6, c_pairC12);
+    for (int i = 1; i <= c_atomsPerChain - c_numExclusions; i++)
+    {
+        topology += formatString("%d %d 1 %g %g", i, i + c_numExclusions, c_stateA.pairC6, c_stateA.pairC12);
+        topology += isPerturbed ? formatString(" %g %g\n", c_stateB.pairC6, c_stateB.pairC12) : "\n";
+    }
+    if (isPerturbed)
+    {
+        // Bonded potentials with different equilibrium values and force constants in both states
+        topology +=
+                "#ifdef BONDED\n"
+                "[ bonds ]\n1 2 6 0.12 10000 0.13 20000\n3 4 6 0.13 20000 0.12 15000\n"
+                "[ angles ]\n1 2 3 1 100 300 110 400\n2 3 4 1 110 400 105 300\n"
+                "[ dihedrals ]\n1 2 3 4 1 30 5 2 60 8 2\n2 3 4 5 2 170 100 160 200\n"
+                "#endif\n";
+    }
     topology += formatString("[ system ]\nchains\n[ molecules ]\nchain %d\n", numChains);
     return topology;
 }
 
-//! Parameters: the settings and whether the box is triclinic
-class DirectSumTest :
-    public ForceConsistencyTest,
-    public ::testing::WithParamInterface<std::tuple<DirectSumSettings, bool>>
+//! Prepares the runner for the system of chains, with additional mdp options
+void ForceConsistencyTest::prepareChains(bool isTriclinic, bool isPerturbed, const std::string& mdp)
 {
-};
-
-TEST_P(DirectSumTest, Matches)
-{
-    const auto& [settings, isTriclinic] = GetParam();
-
     Box box = { { { c_boxLength, 0, 0 }, { 0, c_boxLength, 0 }, { 0, 0, c_boxLength } } };
     if (isTriclinic)
     {
@@ -573,13 +694,26 @@ TEST_P(DirectSumTest, Matches)
 
     runner_.topFileName_ = fileManager_.getTemporaryFilePath("chains.top").string();
     runner_.groFileName_ = fileManager_.getTemporaryFilePath("chains.gro").string();
-    TextWriter::writeFileFromString(runner_.topFileName_, directSumTopology(numChains));
+    TextWriter::writeFileFromString(runner_.topFileName_, chainTopology(numChains, isPerturbed));
     TextWriter::writeFileFromString(runner_.groFileName_, gro);
     runner_.useStringAsMdpFile(
             std::string(sc_commonMdp)
             + formatString("rlist = %g\nrcoulomb = %g\nrvdw = %g\n", c_cutoff + 0.02, c_cutoff, c_cutoff)
-            + settings.mdp);
+            + mdp);
+}
 
+//! Parameters: the settings and whether the box is triclinic
+class DirectSumTest :
+    public ForceConsistencyTest,
+    public ::testing::WithParamInterface<std::tuple<DirectSumSettings, bool>>
+{
+};
+
+TEST_P(DirectSumTest, Matches)
+{
+    const auto& [settings, isTriclinic] = GetParam();
+
+    prepareChains(isTriclinic, false, settings.mdp);
     const auto [configuration, evaluation] = evaluateInput();
     const int numAtoms                     = gmx::ssize(configuration.x);
 
@@ -592,7 +726,7 @@ TEST_P(DirectSumTest, Matches)
         variants[1].x[i] += translation;
         for (int d = 0; d < DIM; d++)
         {
-            variants[2].x[i] += box[d] * static_cast<real>(std::round(1.4 * random()));
+            variants[2].x[i] += configuration.box[d] * static_cast<real>(std::round(1.4 * random()));
         }
         variants[3].x[i] = configuration.x[(i + 7 * c_atomsPerChain) % numAtoms];
     }
@@ -607,11 +741,8 @@ TEST_P(DirectSumTest, Matches)
     ASSERT_EQ(evaluations.size(), variants.size());
     for (size_t v = 0; v < variants.size(); v++)
     {
-        const Evaluation reference = directSum(
-                { variants[v].x.begin(), variants[v].x.end() },
-                { variants[v].box[XX].toDVec(), variants[v].box[YY].toDVec(), variants[v].box[ZZ].toDVec() },
-                settings.electrostatics);
-        const double      rms = rmsForce(reference.forces);
+        const Evaluation  reference = directSum(variants[v], settings.electrostatics, c_stateA);
+        const double      rms       = rmsForce(reference.forces);
         std::vector<DVec> difference(numAtoms);
         double            maxDifference = 0;
         for (int i = 0; i < numAtoms; i++)
@@ -723,26 +854,13 @@ TEST_P(FiniteDifferenceTest, Matches)
     const double rms                       = rmsForce(evaluation.forces);
 
     // Displacements in nm, and strains
-    const std::vector<double> steps         = GMX_DOUBLE ? std::vector<double>{ 1e-3, 1e-4, 1e-5 }
-                                                         : std::vector<double>{ 1e-3, 2e-4 };
-    constexpr int             numDirections = 8;
+    const std::vector<double> steps = GMX_DOUBLE ? std::vector<double>{ 1e-3, 1e-4, 1e-5 }
+                                                 : std::vector<double>{ 1e-3, 2e-4 };
 
     std::vector<Configuration> configurations;
     for (const double step : steps)
     {
-        for (int direction = 0; direction < numDirections; direction++)
-        {
-            Configuration forward  = configuration;
-            Configuration backward = configuration;
-            for (int i = 0; i < numAtoms; i++)
-            {
-                const DVec displacement(random(), random(), random());
-                forward.x[i] += (displacement * step).toRVec();
-                backward.x[i] -= (displacement * step).toRVec();
-            }
-            configurations.push_back(forward);
-            configurations.push_back(backward);
-        }
+        addDisplaced(configuration, step, &configurations);
         for (const auto& component : c_virialComponents)
         {
             for (const double strain : { step, -step })
@@ -760,26 +878,14 @@ TEST_P(FiniteDifferenceTest, Matches)
     size_t next = 0;
     for (const double step : steps)
     {
-        const std::string suffix        = formatString("Step%g", step);
-        double            maxForceError = 0;
-        for (int direction = 0; direction < numDirections; direction++, next += 2)
-        {
-            // Use the displacement after rounding to the precision of the coordinates
-            double work     = 0;
-            double distance = 0;
-            for (int i = 0; i < numAtoms; i++)
-            {
-                const DVec displacement =
-                        configurations[next].x[i].toDVec() - configurations[next + 1].x[i].toDVec();
-                work += evaluation.forces[i].dot(displacement);
-                distance += displacement.norm2();
-            }
-            distance              = std::sqrt(distance);
-            const double decrease = evaluations[next + 1].energy - evaluations[next].energy;
-            maxForceError = std::max(maxForceError, std::fabs(decrease - work) / (distance * rms));
-        }
+        const std::string suffix   = formatString("Step%g", step);
+        const double      maxError = maxForceError(
+                evaluation.forces,
+                arrayRefFromArray(configurations.data() + next, configurations.size() - next),
+                arrayRefFromArray(evaluations.data() + next, evaluations.size() - next));
+        next += 2 * sc_numDirections;
         check("Force" + suffix,
-              maxForceError,
+              maxError,
               system.forceTruncation * step * step
                       + c_epsilon * system.energyScale / (step * std::sqrt(DIM * numAtoms) * rms));
 
@@ -802,6 +908,192 @@ TEST_P(FiniteDifferenceTest, Matches)
 INSTANTIATE_TEST_SUITE_P(Systems,
                          FiniteDifferenceTest,
                          ::testing::ValuesIn(c_finiteDifferenceSystems),
+                         [](const auto& testInfo) { return std::string(testInfo.param.name); });
+
+/*! \brief A perturbed system, with the coefficients of the expected errors
+ *
+ * The error of the difference has a truncation part that grows as the square of the
+ * step and a rounding part that grows as the inverse of the step.
+ */
+struct LambdaSettings
+{
+    //! Name for the test
+    const char* name;
+    //! Directory in the simulation database, or empty for the system of chains
+    const char* system;
+    //! The settings for mdrun, where only the part that belongs to \p derivativeTerm changes with lambda
+    const char* mdp;
+    //! The energy term with the derivative
+    const char* derivativeTerm;
+    //! Whether all parameters change with lambda, so that the direct sum can evaluate both end states
+    bool hasDirectSum;
+    //! Index in c_directSumSettings of the settings for the electrostatics
+    int electrostatics;
+    //! Truncation error of dH/dlambda, in kJ/mol
+    double truncation;
+    //! Magnitude of the energy contributions that cause the rounding error, in kJ/mol
+    double energyScale;
+};
+
+const std::array<LambdaSettings, 8> c_lambdaSettings = { {
+        { "ChainsReactionField", "", "fep-lambdas = 0 1\n", "dVremain/dl", true, 0, 1, 6e4 },
+        { "ChainsPme", "", "fep-lambdas = 0 1\n", "dVremain/dl", true, 2, 1, 6e4 },
+        { "ChainsCoulomb", "", "coul-lambdas = 0 1\nvdw-lambdas = 0 0\n", "dVcoul/dl", false, 2, 0, 6e4 },
+        { "DecouplingVdw",
+          "freeenergy/coulandvdwtogether",
+          "couple-moltype = ASN\ncouple-lambda0 = vdw\ncouple-lambda1 = none\n"
+          "vdw-lambdas = 0 1\ncoul-lambdas = 0 0\n",
+          "dVvdw/dl",
+          false,
+          2,
+          500,
+          1e4 },
+        { "DecouplingVdwGapsys",
+          "freeenergy/coulandvdwtogether",
+          "couple-moltype = ASN\ncouple-lambda0 = vdw\ncouple-lambda1 = none\n"
+          "vdw-lambdas = 0 1\ncoul-lambdas = 0 0\nsc-function = gapsys\n",
+          "dVvdw/dl",
+          false,
+          2,
+          300,
+          1e4 },
+        { "DecouplingCoulomb",
+          "freeenergy/coulandvdwtogether",
+          "couple-moltype = ASN\ncouple-lambda0 = vdw-q\ncouple-lambda1 = vdw\n"
+          "vdw-lambdas = 0 0\ncoul-lambdas = 0 1\n",
+          "dVcoul/dl",
+          false,
+          2,
+          0,
+          1e4 },
+        { "ChainsBonded", "", "define = -DBONDED\nbonded-lambdas = 0 1\n", "dVbonded/dl", false, 2, 350, 6e4 },
+        { "Restraint", "freeenergy/restraints", "restraint-lambdas = 0 1\n", "dVrestraint/dl", false, 2, 0, 1e4 },
+} };
+
+class LambdaDerivativeTest : public ForceConsistencyTest, public ::testing::WithParamInterface<LambdaSettings>
+{
+};
+
+TEST_P(LambdaDerivativeTest, Matches)
+{
+    const LambdaSettings&    settings       = GetParam();
+    const DirectSumSettings& electrostatics = c_directSumSettings[settings.electrostatics];
+    // A rerun takes lambda from the trajectory. It only uses the separate lambda arrays when
+    // delta-lambda is set, so set it to a value that does not change lambda.
+    const std::string mdp = std::string(electrostatics.mdp)
+                            + "free-energy = yes\ninit-lambda = 0\ndelta-lambda = 1e-20\n"
+                              "sc-alpha = 0.5\nsc-power = 1\nsc-sigma = 0.3\nnstdhdl = 1\n"
+                            + settings.mdp;
+    const std::string system = settings.system;
+    if (system.empty())
+    {
+        prepareChains(true, true, mdp);
+    }
+    else
+    {
+        runner_.topFileName_ = TestFileManager::getInputFilePath(system + "/topol.top").string();
+        runner_.groFileName_ = TestFileManager::getInputFilePath(system + "/conf.gro").string();
+        runner_.useStringAsMdpFile(
+                std::string(sc_commonMdp)
+                + "define = -DFLEXIBLE\nrlist = 0.92\nrcoulomb = 0.9\nrvdw = 0.9\n" + mdp);
+    }
+    // Unusual lambda settings and small charges give warnings
+    runner_.setMaxWarn(5);
+    const Configuration configuration = std::get<0>(evaluateInput());
+
+    // Powers of two avoid rounding of lambda
+    const std::vector<double> steps = GMX_DOUBLE ? std::vector<double>{ 0x1p-5, 0x1p-8, 0x1p-11 }
+                                                 : std::vector<double>{ 0x1p-5, 0x1p-7 };
+    // The energy is not defined outside the end states, so use one-sided differences there
+    const std::vector<double>  lambdas = { 0, 0.375, 1 };
+    std::vector<Configuration> configurations;
+    const auto                 addLambda = [&](double lambda)
+    {
+        configurations.push_back(configuration);
+        configurations.back().lambda = lambda;
+    };
+    for (const double lambda : lambdas)
+    {
+        addLambda(lambda);
+        for (const double step : steps)
+        {
+            addLambda(lambda == 0 ? step : lambda - step);
+            addLambda(lambda == 0 ? 2 * step : (lambda == 1 ? lambda - 2 * step : lambda + step));
+        }
+    }
+    const size_t  firstDisplaced = configurations.size();
+    const double  displacement   = GMX_DOUBLE ? 1e-5 : 2e-4;
+    Configuration intermediate   = configuration;
+    intermediate.lambda          = lambdas[1];
+    addDisplaced(intermediate, displacement, &configurations);
+
+    const std::vector<Evaluation> evaluations = rerun(configurations, settings.derivativeTerm);
+    ASSERT_EQ(evaluations.size(), configurations.size());
+
+    size_t next          = 0;
+    double maxDerivative = 0;
+    for (const double lambda : lambdas)
+    {
+        const Evaluation& center = evaluations[next++];
+        if (settings.hasDirectSum && (lambda == 0 || lambda == 1))
+        {
+            const Evaluation reference = directSum(
+                    configuration, electrostatics.electrostatics, lambda == 0 ? c_stateA : c_stateB);
+            std::vector<DVec> difference(reference.forces);
+            for (size_t i = 0; i < difference.size(); i++)
+            {
+                difference[i] -= center.forces[i];
+            }
+            const double tolerance = electrostatics.approximationError + 100 * c_epsilon;
+            check(formatString("EndState%gEnergy", lambda),
+                  std::fabs(center.energy - reference.energy) / std::fabs(reference.energy),
+                  tolerance);
+            check(formatString("EndState%gForceRms", lambda),
+                  rmsForce(difference) / rmsForce(reference.forces),
+                  tolerance);
+        }
+        maxDerivative = std::max(maxDerivative, std::fabs(center.dhdl));
+        RecordProperty(formatString("DerivativeLambda%g", lambda), formatString("%g", center.dhdl));
+        for (const double step : steps)
+        {
+            const double first  = evaluations[next++].energy;
+            const double second = evaluations[next++].energy;
+            double       derivative;
+            if (lambda == 0 || lambda == 1)
+            {
+                derivative =
+                        (4 * first - second - 3 * center.energy) / (2 * step) * (lambda == 0 ? 1 : -1);
+            }
+            else
+            {
+                derivative = (second - first) / (2 * step);
+            }
+            check(formatString("Lambda%gStep%.3g", lambda, step),
+                  std::fabs(derivative - center.dhdl),
+                  settings.truncation * step * step + c_epsilon * settings.energyScale / step);
+        }
+        // With Ewald electrostatics, soft-core and changing charges, the energy of a pair is not
+        // continuous at the cutoff, because the kernel uses the distance for the cutoff check
+        // and the longer soft-core distance for the energy. The jump is of order 1e-3 kJ/mol here.
+        const bool isContinuous =
+                !(settings.hasDirectSum && electrostatics.electrostatics == Electrostatics::Ewald);
+        if (lambda == lambdas[1] && isContinuous)
+        {
+            check("Force",
+                  maxForceError(
+                          center.forces,
+                          arrayRefFromArray(configurations.data() + firstDisplaced, 2 * sc_numDirections),
+                          arrayRefFromArray(evaluations.data() + firstDisplaced, 2 * sc_numDirections)),
+                  GMX_DOUBLE ? 2e-4 : 2e-2);
+        }
+    }
+    // Derivatives of zero would mean that the system does not test anything
+    EXPECT_GT(maxDerivative, 1);
+}
+
+INSTANTIATE_TEST_SUITE_P(Systems,
+                         LambdaDerivativeTest,
+                         ::testing::ValuesIn(c_lambdaSettings),
                          [](const auto& testInfo) { return std::string(testInfo.param.name); });
 
 } // namespace

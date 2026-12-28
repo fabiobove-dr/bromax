@@ -201,6 +201,12 @@ virial with results that do not depend on earlier output:
 * ``FiniteDifferenceTest`` compares the forces and the virial with differences of the
   energy for displaced coordinates and strained boxes. A new interaction
   function can be tested by adding a system to its list.
+* ``LambdaDerivativeTest`` compares :math:`\partial H/\partial\lambda` with differences of
+  the energy between values of :math:`\lambda`, and the forces at an intermediate
+  :math:`\lambda` with differences for displaced coordinates. It covers perturbed Coulomb and
+  Lennard-Jones interactions with both soft-core functions, bonded interactions and
+  restraints. For one system both end states are also compared with the direct sum.
+  Perturbed masses and constraints are not covered, because reruns do not support them.
 
 Finite differences only show that the force belongs to the energy. They do not detect
 an interaction that is missing in both, and in mixed precision they do not
