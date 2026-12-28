@@ -1,7 +1,7 @@
 # Bromax scientific development and benchmarking handoff
 
-*Operational plan, recorded 2026-11-12. Issue/PR statuses below are a snapshot;
-consult GitHub for current checks and reviews.*
+*Operational plan. The queue below is a snapshot of 2026-12-28 at `2c4c5a4e74`;
+GitHub holds the current state of issues, checks and reviews.*
 
 ## Objective and success definition
 
@@ -19,28 +19,74 @@ optimization acceptance decisions are deferred to a declared fixed host with
 an immutable Docker image ID/digest.** Do not make numerical speedup claims from
 hosted GitHub runners, small microbenchmarks or builds alone.
 
-## Dependency and execution queue
+## Execution queue
 
-| Priority | Issues / work | Work permitted before benchmarking | Merge gate |
-| --- | --- | --- | --- |
-| 0 | #46, PR #47 | Scalar CPU Verlet-buffer correctness; #47 merged, explicit 1x1 issue remains | Correct numerical tests, physical checks, unaffected backends |
-| 1 | #30, PR #45 | CPU repeat/restart CI, including thread-MPI domain decomposition with up to four ranks; complete missing GPU/external-MPI/precision coverage incrementally | Deterministic outputs for declared fixed paths; CI, no false universal reproducibility |
-| 1 | #22, PR #52 | Fast canonical NVE integrator checks on PRs; NVT/NPT ensemble and kinetic distribution as weekly five-seed scheduled replicates, calibrated locally with 20 seeds and not a PR gate. Double precision, DD and GPU remain | Scientific tests with original tolerance and raw evidence |
-| 1 | #48 | Triage inherited project-header Clang-Tidy findings; avoid vendored code/style mass changes | Changed-source gate and relevant tests |
-| 1 | #49, PR #50 | Immutable CPU Docker image/toolchain and short MD run proof, no paired timing | Image build, native MD smoke, CI; benchmarks deferred |
-| 1 | #13 | Source/backend reachability and build-matrix inventory; proven dead code only. [Inventory](bromax-reachability.md) done; removals in #62, #63, #64 | Backend-aware build and unit coverage; any build-time claims deferred |
-| 2 | #28 | Core selection routine `gmx::autotune` (`timing/autotune.h`) with fallback, time budget, margin and reproducible-mode gate, unit-tested with synthetic candidates. First consumer: #5, opt-in through `GMX_NBNXM_SIMD_AUTOTUNE`: 4xM against 2xMM timed at start-up on the benchmark water system, default kept unless the other is 5 % faster, off under `-reprod`. Making it the default waits for controlled measurements on more than one CPU | No model changes, bounded calibration, reproducibility tests |
-| 2 | #29 and #27 | Document readiness/ownership; behavior-neutral API refactor behind existing paths | CPU/GPU-specific CTests; GPU scheduling remains gated |
-| 2 | #20 and #21 | ED shift fixed in PR #61. Mixed PME (#21) diagnosed and **not planned**: a CPU gather after a GPU spread was never implemented, no invalid path is reachable, and one local measurement (71 715-atom water box, one laptop GPU, 8 threads) puts the CPU gather alone at 0.35 ms per step against 1.13 ms for the whole all-GPU step. Reopen only with a workload or machine that shows a need | PBC/DD/GPU-specific force/energy references as applicable |
-| 3 | #15 | Grid table fix: 90, 180 and 360 points are reachable again (the selection loop skipped its first entry). PME tuning with a GPU FFT also times the next finer grid at the unchanged cut-off, which avoids sizes that are slow for the FFT library, such as 52 points with cuFFT. Runs without PME tuning, FFTW and the other GPU backends remain open | Unit test of the choice; never coarser than `fourierspacing`; paired local timing |
-| 3 | #26 | CUDA PME spread and gather skip atoms with zero charge when there is a single charge grid. With perturbed charges (two grids) and on HIP, SYCL and OpenCL nothing changes. Measured on one CUDA laptop GPU, GPU-resident water with charges zeroed on part of the molecules, six paired rounds: +4.0 % with a quarter of the atoms neutral, +8.2 to +9.3 % with half, -0.3 to -0.1 % (inside the spread) with none. Open: other backends, and a real system with neutral atoms | CUDA PME unit and mdrun tests on hardware; hosted CI does not compile CUDA |
-| 3 | #1-5, #14-19, #23, #25-26 | Isolate hypotheses, add logging/coverage while preserving defaults | **Do not merge speedup/default selection until controlled local paired measurements** |
-| 3 | #44 | Independent cuFFT reset reproducer across supported toolkits | CUDA hardware/sanitizer; attribution evidence, no suppression |
-| Local | #51 | Published biomolecular workload provenance and GROMACS stable comparator protocol | Physically equivalent systems, published inputs, fixed-host repeats |
+[Roadmap #107](https://github.com/fabiobove-dr/bromax/issues/107) is the live
+queue and succeeds the closed #33. The acceptance criteria of each issue stay
+authoritative; this page records what has landed and what is left. Measured
+results are summarized in the [evidence ledger](bromax-evidence.md).
 
-Use [roadmap #33](https://github.com/fabiobove-dr/bromax/issues/33)
-for the full dependency graph. Independent correctness/documentation fixes can
-proceed in parallel; do not bypass #28/#29 with ad-hoc tuners or synchronization.
+Work a small number of independent issues at a time (two or three). Before
+editing, state the hypothesis, the equivalence tier, the test command, the
+metric and the threshold that would count. Record every result, also negative
+and inconclusive ones.
+
+### Lane A: fast, trustworthy daily development
+
+| Issue | Landed | Left |
+| --- | --- | --- |
+| #97 presets and local loop | #111: CMake presets, `admin/dev.py` | Closed |
+| #99 SIMD coverage | #112: AVX2_256 job in the merge gate | Closed |
+| #84 scientific merge check | #108: NVE integrator validation is required | Closed |
+| #98 CI critical path | #114, #117, #120, #127. Start of a run to the end of its last job, median of push runs on `main`: 1040 s (nine runs) to 612 s (five runs), with two more required jobs and the same runner time | Closed. The `Test` step of the gcc Debug job is now the longest part and was not examined |
+| #100 regression fixtures | #118: archive from the Actions cache, partial extraction fails. #119: one CTest test per regression case. Running cases at the same time was faster only with more threads than cores and was not adopted | Closed |
+| #101 provenance of builds and runs | #110: resolved libraries, required fields, refused overrides. #128: environment record and the kernel that each run selected | External-MPI profile, with the reproducibility check of #30. GPU profile, with #85. No mode for modified trees is planned |
+| #102 failure reproduction and bisection | Nothing yet | All of it; reuse the presets and the provenance checks |
+| #103 evidence envelope and PR summary | Nothing yet | All of it; adapters for the existing result files, no new service |
+
+### Lane B: scientific and performance qualification
+
+| Issue | Landed | Left |
+| --- | --- | --- |
+| #86 independent oracles | #121: forces, energies and virials against independent results | Closed |
+| #87 PME grid legality | #109: grid dimensions set by the user are not refined | Closed |
+| #104 LINCS dH/dlambda with sd | #113: step-averaged force | Closed |
+| #89 free-energy and constraint cases | #122, #124, #125 (SHAKE on one rank), #126 (lambda at an md-vv restart) | Closed |
+| #30 reproducibility semantics | Tiers documented in the user guide. CPU repeat and restart check in CI with thread-MPI and up to four ranks (#45, #73); timing-based tuners are off under `-reprod` and tested | Double precision and external MPI in the CPU check. GPU identity on a fixed layout, with #85 |
+| #85 trusted CUDA correctness and sanitizers | Earlier fixes on hardware: #72 (GPU timing), #74 (Ewald table leak) | All of the qualification; needs the local GPU, hosted CI does not compile CUDA |
+| #51 stable-release comparator and published workloads | #83: first comparison on a published membrane system; numerical equivalence with the baseline on three published inputs | A/A characterization of the host, then the timing against the stable release |
+| #25 GPU timing | #72: no abort, no stale regions | Stream-aware timing; do it before #17 and #29 |
+| #88 autotuning order bias and uncertainty | Selection routine `gmx::autotune` (#76) | All of it |
+| #5 CPU kernel layout at start-up | #78: opt-in with `GMX_NBNXM_SIMD_AUTOTUNE`, off under `-reprod` | Default stays until measured on more than one CPU model, after #88 |
+| #15 PME grid choice | #77: 90, 180 and 360 points reachable. #82: PME tuning with a GPU FFT also tries the next finer grid. #109 | Runs without PME tuning, FFTW, other GPU backends |
+| #26 zero-charge atoms in PME | #81: CUDA spread and gather skip them with one charge grid | Other backends, perturbed charges |
+
+### Lane C: candidates that need a profile first
+
+| Issue | State |
+| --- | --- |
+| #105 listed forces and constraints on CPU | Not started: profile realistic biomolecular inputs first |
+| #90 trajectory and checkpoint I/O, many replicas | Not started: profile first |
+| #29 GPU task readiness, then #27 output reduction, then #17 transfer scheduling | After #85 and #25, and only with evidence of a bottleneck |
+| #19 displacement-based DD limits, #23 GPU virtual sites | After a representative workload is qualified (#51) |
+| #91 reachability and duplication audits | [Inventory](bromax-reachability.md) and `admin/reachability.py` exist from #13; making them configuration-aware is open |
+| #106 fuzzing of file readers | Not started; keep it bounded |
+
+Held as hypotheses until a qualified workload or other hardware shows a
+bottleneck: #1, #2, #3, #4, #14, #16. Each has a local screen in its issue that
+found nothing worth implementing on the laptop; do not repeat the same screen.
+#18 and #21 are closed as not planned. For #21, a CPU gather after a GPU PME
+spread was never implemented and no invalid path is reachable; one local
+measurement (71 715-atom water box, one laptop GPU, 8 threads) puts the CPU
+gather alone at 0.35 ms per step against 1.13 ms for the whole all-GPU step.
+Reopen it only with a workload or machine that shows a need.
+
+### Lane D: community and distribution
+
+#93 (attribution, citation, license) comes first, then #92 (README), #94
+(version identity and preview releases), #95 (documentation site) and #96
+(contribution guidance). None is started. Do not distribute a stable release
+that is not qualified, and do not invent a DOI, a version or a release claim.
 
 ## Change and merge discipline
 
