@@ -230,3 +230,16 @@ and refuses a file with a higher version number.
 The file is an index of the reports and does not replace them: commands,
 logs and inputs stay in the reports, which the file names by hash. It does
 not decide a merge.
+
+In `Bromax CI` each Linux job and the integrator job records its own checks.
+The job `Evidence summary` joins these records with `collect --evidence`,
+prints the table on the page of the run and keeps the joined file as the
+artifact `evidence` for 30 days. A job that did not write its reports
+appears with `inconclusive` checks. The job is not part of
+`Bromax CI result`: a fault in the summary does not block a merge, and a
+green summary does not replace the result. For the table of a run:
+
+```sh
+gh run download <run id> --repo fabiobove-dr/bromax --name evidence --dir evidence
+python3 admin/evidence.py summary evidence/evidence.json
+```

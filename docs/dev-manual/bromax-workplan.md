@@ -42,7 +42,7 @@ and inconclusive ones.
 | #100 regression fixtures | #118: archive from the Actions cache, partial extraction fails. #119: one CTest test per regression case. Running cases at the same time was faster only with more threads than cores and was not adopted | Closed |
 | #101 provenance of builds and runs | #110: resolved libraries, required fields, refused overrides. #128: environment record and the kernel that each run selected. #130: external MPI library with its launcher | GPU profile, with #85. No mode for modified trees is planned |
 | #102 failure reproduction and bisection | #131: `admin/dev.py bisect` finds the first commit that fails a unit or mdrun test, in its own worktree and build. The CPU reproducibility check runs one named configuration with `--only` and names where two outputs first differ | Closed |
-| #103 evidence envelope and PR summary | Nothing yet | All of it; adapters for the existing result files, no new service |
+| #103 evidence envelope and PR summary | #133: `admin/evidence.py` joins the CTest, reproducibility, physical validation and timing reports of a commit and prints the table. #134: each CI run publishes it | Archive of release results, with #94 |
 
 ### Lane B: scientific and performance qualification
 

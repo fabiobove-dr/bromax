@@ -76,6 +76,19 @@ jobs:
           if [ -f physical-validation.log ]; then
             tail -n 40 physical-validation.log >> "$GITHUB_STEP_SUMMARY"
           fi
+      # Read by the summary of the run; a fault here must not fail the job
+      - name: Record what this job checked
+        if: always()
+        continue-on-error: true
+        run: python3 admin/evidence.py collect --source "$GITHUB_SHA" --output evidence-integrator.json --physical integrator=physical-validation.log
+      - name: Upload the record of this job
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evidence-integrator
+          retention-days: 7
+          if-no-files-found: ignore
+          path: evidence-integrator.json
       - name: Retain scientific inputs, outputs and errors
         if: always()
         uses: actions/upload-artifact@v4

@@ -109,6 +109,28 @@ jobs:
       - name: Compiler cache statistics
         if: always()
         run: ccache --show-stats
+      # The summary of the run reads these files. A fault here must not fail the job:
+      # a report that is missing is listed there as inconclusive.
+      - name: Record what this job checked
+        if: always()
+        continue-on-error: true
+        env:
+          JOB: ${{ matrix.compiler }}-${{ matrix.build_type }}-${{ matrix.mode }}
+          OTHER_LAYOUT: ${{ matrix.mode == 'simd' }}
+          REPRODUCIBILITY: ${{ matrix.build_type == 'Release' && matrix.mode != 'serial' }}
+        run: |
+          reports=(--ctest "$JOB=build/junit.xml")
+          if [ "$OTHER_LAYOUT" = true ]; then reports+=(--ctest "$JOB-2xmm=build/junit-2xmm.xml"); fi
+          if [ "$REPRODUCIBILITY" = true ]; then reports+=(--reproducibility "$JOB=reproducibility/result.json"); fi
+          python3 admin/evidence.py collect --source "$GITHUB_SHA" --output "evidence-linux-$JOB.json" "${reports[@]}"
+      - name: Upload the record of this job
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evidence-linux-${{ matrix.compiler }}-${{ matrix.build_type }}-${{ matrix.mode }}
+          retention-days: 7
+          if-no-files-found: ignore
+          path: evidence-linux-*.json
       - name: Upload test results and diagnostic logs
         if: always()
         uses: actions/upload-artifact@v4

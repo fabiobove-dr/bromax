@@ -10,6 +10,8 @@ Root `AGENTS.md` defines the destination and branch/merge policy.
 - Summarize the final behavior and evidence using
   `.github/pull_request_template.md`; close only criteria actually fulfilled.
   Write multiline bodies to a temporary file and pass `--body-file`.
+  Take the table of the hosted checks from the `evidence` artifact of the run
+  as `docs/dev-manual/bromax-evidence.md` describes, not by hand.
 - Create with `gh pr create --repo fabiobove-dr/bromax --base main --head <branch>`.
   Inspect `gh pr checks <number> --repo fabiobove-dr/bromax` and review the final
   diff, including changes from conflict resolution. Diagnose failing or absent
