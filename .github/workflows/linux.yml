@@ -120,6 +120,14 @@ jobs:
             build/CMakeFiles/CMakeConfigureLog.yaml
             build/Testing/Temporary/
             reproducibility/
+      - name: Upload the files of the regression tests
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: regressiontests-${{ matrix.compiler }}-${{ matrix.build_type }}-${{ matrix.mode }}
+          retention-days: 7
+          if-no-files-found: ignore
+          path: build/tests/regressiontests-run/
 
   documentation:
     if: github.repository == 'fabiobove-dr/bromax' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')

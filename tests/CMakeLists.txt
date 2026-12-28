@@ -190,15 +190,36 @@ if(REGRESSIONTEST_PATH)
 
     #currently not testing tools because they don't contain any useful tests
     foreach(subtest complex)
-        add_test(NAME regressiontests/${subtest}
-            #windows requires the command to be perl and not the script
-            COMMAND perl "${REGRESSIONTEST_PATH}/gmxtest.pl" ${subtest} ${ARGS})
-        set_tests_properties(regressiontests/${subtest} PROPERTIES
-            # Sanitizer builds suppress the known leaks of complete mdrun runs here,
-            # as the inherited regression-test CI did. Unit tests stay unsuppressed.
-            ENVIRONMENT "PATH=${PATH};LSAN_OPTIONS=suppressions=${PROJECT_SOURCE_DIR}/admin/lsan-suppressions.txt:print_suppressions=0"
-            LABELS "SlowGpuTest"
-            RUN_SERIAL TRUE)
+        # Each case is a test of its own, so that CTest reports its time and its
+        # failure, and can run it alone.
+        file(GLOB _cases RELATIVE "${REGRESSIONTEST_PATH}/${subtest}" "${REGRESSIONTEST_PATH}/${subtest}/*")
+        set(_number_of_cases 0)
+        foreach(_case ${_cases})
+            if(NOT IS_DIRECTORY "${REGRESSIONTEST_PATH}/${subtest}/${_case}")
+                continue()
+            endif()
+            math(EXPR _number_of_cases "${_number_of_cases} + 1")
+            set(_name "regressiontests/${subtest}/${_case}")
+            # gmxtest.pl writes to the current directory
+            set(_run_dir "${CMAKE_CURRENT_BINARY_DIR}/regressiontests-run/${_case}")
+            file(MAKE_DIRECTORY "${_run_dir}")
+            string(REGEX REPLACE "([][+.*()^$?|\\])" "\\\\\\1" _case_regex "${_case}")
+            add_test(NAME ${_name}
+                #windows requires the command to be perl and not the script
+                COMMAND perl "${REGRESSIONTEST_PATH}/gmxtest.pl" ${subtest} ${ARGS} -only "^${_case_regex}$"
+                WORKING_DIRECTORY "${_run_dir}")
+            set_tests_properties(${_name} PROPERTIES
+                # Sanitizer builds suppress the known leaks of complete mdrun runs here,
+                # as the inherited regression-test CI did. Unit tests stay unsuppressed.
+                ENVIRONMENT "PATH=${PATH};LSAN_OPTIONS=suppressions=${PROJECT_SOURCE_DIR}/admin/lsan-suppressions.txt:print_suppressions=0"
+                # gmxtest.pl returns 0 when no case matches
+                FAIL_REGULAR_EXPRESSION "All 0 ${subtest} tests PASSED"
+                LABELS "SlowGpuTest"
+                RUN_SERIAL TRUE)
+        endforeach()
+        if(_number_of_cases EQUAL 0)
+            message(FATAL_ERROR "No regression tests found in ${REGRESSIONTEST_PATH}/${subtest}")
+        endif()
     endforeach()
 else()
     gmx_add_missing_tests_notice("Regression tests have not been run. If you want to run them from the build system, get the correct version of the regression tests package and set REGRESSIONTEST_PATH in CMake to point to it, or set REGRESSIONTEST_DOWNLOAD=ON.")
