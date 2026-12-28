@@ -40,8 +40,8 @@ and inconclusive ones.
 | #84 scientific merge check | #108: NVE integrator validation is required | Closed |
 | #98 CI critical path | #114, #117, #120, #127. Start of a run to the end of its last job, median of push runs on `main`: 1040 s (nine runs) to 612 s (five runs), with two more required jobs and the same runner time | Closed. The `Test` step of the gcc Debug job is now the longest part and was not examined |
 | #100 regression fixtures | #118: archive from the Actions cache, partial extraction fails. #119: one CTest test per regression case. Running cases at the same time was faster only with more threads than cores and was not adopted | Closed |
-| #101 provenance of builds and runs | #110: resolved libraries, required fields, refused overrides. #128: environment record and the kernel that each run selected | GPU profile, with #85. The reproducibility check covers an external MPI library and records its launcher. No mode for modified trees is planned |
-| #102 failure reproduction and bisection | Nothing yet | All of it; reuse the presets and the provenance checks |
+| #101 provenance of builds and runs | #110: resolved libraries, required fields, refused overrides. #128: environment record and the kernel that each run selected. #130: external MPI library with its launcher | GPU profile, with #85. No mode for modified trees is planned |
+| #102 failure reproduction and bisection | #131: `admin/dev.py bisect` finds the first commit that fails a unit or mdrun test, in its own worktree and build. The CPU reproducibility check runs one named configuration with `--only` and names where two outputs first differ | Closed |
 | #103 evidence envelope and PR summary | Nothing yet | All of it; adapters for the existing result files, no new service |
 
 ### Lane B: scientific and performance qualification
@@ -52,8 +52,8 @@ and inconclusive ones.
 | #87 PME grid legality | #109: grid dimensions set by the user are not refined | Closed |
 | #104 LINCS dH/dlambda with sd | #113: step-averaged force | Closed |
 | #89 free-energy and constraint cases | #122, #124, #125 (SHAKE on one rank), #126 (lambda at an md-vv restart) | Closed |
-| #30 reproducibility semantics | Tiers documented in the user guide. CPU repeat and restart check in CI with up to four ranks (#45, #73), in mixed and double precision, with thread-MPI and with Open MPI; timing-based tuners are off under `-reprod` and tested | GPU identity on a fixed layout, with #85 |
-| #85 trusted CUDA correctness and sanitizers | Earlier fixes on hardware: #72 (GPU timing), #74 (Ewald table leak) | All of the qualification; needs the local GPU, hosted CI does not compile CUDA |
+| #30 reproducibility semantics | Tiers documented in the user guide. CPU repeat and restart check in CI with up to four ranks (#45, #73), in mixed and double precision, with thread-MPI and with Open MPI (#130); timing-based tuners are off under `-reprod` and tested | Closed. GPU identity on a fixed layout moved to #85 |
+| #85 trusted CUDA correctness and sanitizers | Earlier fixes on hardware: #72 (GPU timing), #74 (Ewald table leak) | All of the qualification, with the GPU repeat and restart identity from #30 and the GPU provenance profile from #101; needs the local GPU, hosted CI does not compile CUDA |
 | #51 stable-release comparator and published workloads | #83: first comparison on a published membrane system; numerical equivalence with the baseline on three published inputs | A/A characterization of the host, then the timing against the stable release |
 | #25 GPU timing | #72: no abort, no stale regions | Stream-aware timing; do it before #17 and #29 |
 | #88 autotuning order bias and uncertainty | Selection routine `gmx::autotune` (#76) | All of it |

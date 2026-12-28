@@ -33,12 +33,13 @@
 
 import json
 from pathlib import Path
+import stat
 import sys
 import tempfile
 import unittest
 from unittest.mock import patch
 
-from cpu import compare_outputs, layouts, main, mdrun_command
+from cpu import compare_outputs, first_difference, layouts, main, mdrun_command
 
 
 class ReproducibilityTests(unittest.TestCase):
@@ -80,6 +81,56 @@ class ReproducibilityTests(unittest.TestCase):
             path.unlink()
             with self.assertRaises(FileNotFoundError):
                 compare_outputs(root)
+
+    def test_first_difference_names_the_frame_and_the_values(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            # Stands in for gmx dump: prints the file under a header with its path
+            dump = root / "gmx"
+            dump.write_text(
+                f"#!{sys.executable}\nimport sys\n"
+                "print(sys.argv[-1], 'frame 0:')\nprint(open(sys.argv[-1]).read())\n"
+            )
+            dump.chmod(dump.stat().st_mode | stat.S_IXUSR)
+            frames = "natoms=2 step=0\nx[0]={1.0}\nnatoms=2 step=10\nx[0]={%s}\n"
+            for name, value in (
+                ("first", "2.0"),
+                ("second", "2.0"),
+                ("restart", "2.5"),
+            ):
+                (root / name).mkdir()
+                for extension in ("trr", "edr"):
+                    (root / name / f"run.{extension}").write_text(frames % value)
+            same = first_difference(
+                dump, root / "first/run.trr", root / "second/run.trr", "-f"
+            )
+            self.assertIn("no difference", same)
+            with self.assertRaisesRegex(ValueError, "restart outputs differ") as caught:
+                compare_outputs(root, dump)
+            where = "trr: natoms=2 step=10: x[0]={2.0} against x[0]={2.5}"
+            self.assertIn(where, str(caught.exception))
+            self.assertIn(where, (root / "divergence-restart.txt").read_text())
+
+    def test_selection_is_never_a_pass(self):
+        with tempfile.TemporaryDirectory() as directory:
+            build = {"executable": "gmx", "launcher": {}}
+
+            def run(only, name):
+                output = Path(directory) / name
+                argv = ["cpu.py", "--build", directory, "--output", str(output)]
+                with patch.object(sys, "argv", argv + ["--only", only]), patch(
+                    "cpu.build_info", return_value=build
+                ), patch("cpu.run_case", return_value={}) as run_case:
+                    main()
+                return output, [call.args[3].name for call in run_case.call_args_list]
+
+            output, folders = run("^ens_argon.*-2ranks", "selected")
+            self.assertEqual(folders, ["ens_argon_md_pme_vr_cr-2ranks-0pme-1threads"])
+            report = json.loads((output / "result.json").read_text())
+            self.assertEqual((report["status"], len(report["cases"])), ("partial", 1))
+            self.assertIn("not a pass", (output / "summary.md").read_text())
+            with self.assertRaisesRegex(ValueError, "No configuration matches"):
+                run("no-such-case", "nothing")
 
     def test_failed_build_guard_retains_report_and_refuses_overwrite(self):
         with tempfile.TemporaryDirectory() as directory:
