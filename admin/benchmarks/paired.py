@@ -71,6 +71,17 @@ COMPARABLE = [
 ]
 
 
+def cache(build, name):
+    """Return the value of an entry of the CMake cache of a build, or nothing"""
+    text = (build / "CMakeCache.txt").read_text()
+    match = re.search(rf"^{name}:\w+=(.*)$", text, re.M)
+    return match[1] if match else ""
+
+
+def enabled(build, name):
+    return cache(build, name).upper() in ("ON", "TRUE", "YES", "1")
+
+
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -187,7 +198,12 @@ def libraries(executable, build):
     return result
 
 
-def build_info(source, build, output):
+def build_info(source, build, output, precisions=("mixed",), external_mpi=False):
+    """Check that a build is what it claims to be and return its identity.
+
+    A build with an external MPI library is accepted on request; its launcher is
+    then part of the identity.
+    """
     check_environment(os.environ)
     sha = subprocess.check_output(
         ["git", "rev-parse", "HEAD"], cwd=source, text=True
@@ -206,7 +222,12 @@ def build_info(source, build, output):
     ).splitlines()
     if untracked:
         raise ValueError(f"Untracked build inputs in {source}: {untracked[0]}")
-    executable = build / "bin/gmx"
+    mpi = enabled(build, "GMX_MPI")
+    if mpi and not external_mpi:
+        raise ValueError("A build with an external MPI library is not supported")
+    # Only the default suffixes of the binary are known here
+    suffix = ("_mpi" if mpi else "") + ("_d" if enabled(build, "GMX_DOUBLE") else "")
+    executable = build / f"bin/gmx{suffix}"
     command([str(executable), "--version"], source, output / "version.txt")
     version = (output / "version.txt").read_text()
     # A build of modified sources reports "<sha> (dirty)"
@@ -216,28 +237,33 @@ def build_info(source, build, output):
     for field in COMPARABLE:
         if not fields.get(field, "").strip():
             raise ValueError(f"Executable does not report: {field}")
-    if fields["Precision"] != "mixed" or fields["GPU support"] != "disabled":
-        raise ValueError(
-            "Corpus v1 requires single/mixed precision and CPU-only builds"
-        )
+    if fields["GPU support"] != "disabled":
+        raise ValueError("A GPU build is not supported")
+    if fields["Precision"] not in precisions:
+        raise ValueError(f"Precision has to be one of: {', '.join(precisions)}")
     shutil.copy2(build / "CMakeCache.txt", output / "CMakeCache.txt")
     linked = libraries(executable, build)
-    shared = re.search(
-        r"^BUILD_SHARED_LIBS:\w+=(ON|TRUE|YES|1)$",
-        (build / "CMakeCache.txt").read_text(),
-        re.M | re.I,
-    )
-    if shared and not any(name.startswith("libgromacs") for name in linked):
+    if enabled(build, "BUILD_SHARED_LIBS") and not any(
+        name.startswith("libgromacs") for name in linked
+    ):
         raise ValueError("A shared build has to load libgromacs")
+    launcher = {}
+    if mpi:
+        program = Path(cache(build, "MPIEXEC_EXECUTABLE"))
+        launcher = {
+            "command": [str(program), cache(build, "MPIEXEC_NUMPROC_FLAG")],
+            "sha256": digest(program.resolve()),
+        }
     return {
         "sha": sha,
         "dirty": dirty,
+        "executable": str(executable),
         "executable_sha256": digest(executable),
+        "launcher": launcher,
         "libraries": linked,
         "version": fields,
         "environment": environment_record(os.environ),
         "backend": "cpu",
-        "ranks": 1,
     }
 
 
@@ -376,6 +402,7 @@ def main():
         "platform": platform.platform(),
         "runner_class": os.environ.get("RUNNER_LABEL", "local"),
         "affinity": sorted(os.sched_getaffinity(0)),
+        "ranks": 1,
         "threads": 2,
         "gpu_driver_runtime": "unavailable: CPU-only corpus v1",
         "thermal_power_clocks": "Readable sysfs snapshots per sample; not controlled",

@@ -71,7 +71,44 @@ def layouts(case):
     return result
 
 
-def run_case(case, source, executable, folder, seed, ranks, pme_ranks, threads):
+def mdrun_command(executable, tpr, ranks, pme_ranks, threads, launcher):
+    """Return the mdrun command of a layout.
+
+    With thread-MPI the launcher is empty and mdrun starts the ranks. An external
+    MPI library gets them from its launcher, given as program and rank-count flag.
+    """
+    start = [*launcher, str(ranks)] if launcher else []
+    own_ranks = [] if launcher else ["-ntmpi", str(ranks)]
+    return [
+        *start,
+        str(executable),
+        "mdrun",
+        "-s",
+        str(tpr),
+        "-deffnm",
+        "run",
+        "-reprod",
+        *own_ranks,
+        "-npme",
+        str(pme_ranks),
+        "-ntomp",
+        str(threads),
+        "-nb",
+        "cpu",
+        "-pme",
+        "cpu",
+        "-bonded",
+        "cpu",
+        "-update",
+        "cpu",
+        "-pin",
+        "off",
+    ]
+
+
+def run_case(
+    case, source, executable, folder, seed, ranks, pme_ranks, threads, launcher=()
+):
     folder.mkdir()
     for filename in case["inputs"]:
         shutil.copy2(source / filename, folder / Path(filename).name)
@@ -122,31 +159,9 @@ def run_case(case, source, executable, folder, seed, ranks, pme_ranks, threads):
         folder,
         folder / "grompp.log",
     )
-    args = [
-        str(executable),
-        "mdrun",
-        "-s",
-        str(folder / "system.tpr"),
-        "-deffnm",
-        "run",
-        "-reprod",
-        "-ntmpi",
-        str(ranks),
-        "-npme",
-        str(pme_ranks),
-        "-ntomp",
-        str(threads),
-        "-nb",
-        "cpu",
-        "-pme",
-        "cpu",
-        "-bonded",
-        "cpu",
-        "-update",
-        "cpu",
-        "-pin",
-        "off",
-    ]
+    args = mdrun_command(
+        executable, folder / "system.tpr", ranks, pme_ranks, threads, launcher
+    )
     for name in ("first", "second", "restart"):
         run = folder / name
         run.mkdir()
@@ -186,7 +201,9 @@ def main():
     report = {"status": "failed", "cases": []}
     expected = 0
     try:
-        report["build"] = build_info(source, build, output)
+        report["build"] = build_info(
+            source, build, output, precisions=("mixed", "double"), external_mpi=True
+        )
         manifest = json.loads((source / MANIFEST.relative_to(ROOT)).read_text())
         check_corpus(manifest, source)
         shutil.copy2(source / MANIFEST.relative_to(ROOT), output / "corpus.json")
@@ -204,12 +221,13 @@ def main():
                 run_case(
                     case,
                     source,
-                    build / "bin/gmx",
+                    report["build"]["executable"],
                     output / f"{case['name']}-{layout}",
                     seed,
                     ranks,
                     pme_ranks,
                     threads,
+                    report["build"]["launcher"].get("command", ()),
                 )
             )
         report["status"] = "passed"

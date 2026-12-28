@@ -38,7 +38,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from cpu import compare_outputs, layouts, main
+from cpu import compare_outputs, layouts, main, mdrun_command
 
 
 class ReproducibilityTests(unittest.TestCase):
@@ -47,6 +47,17 @@ class ReproducibilityTests(unittest.TestCase):
         argon = layouts({"tags": ["cpu", "lj"]})
         self.assertIn((2, 0, 1), argon)
         self.assertTrue(all(pme_ranks == 0 for _, pme_ranks, _ in argon))
+
+    def test_ranks_come_from_mdrun_or_from_the_launcher(self):
+        own = mdrun_command("gmx", "run.tpr", 4, 1, 1, ())
+        self.assertEqual(own[:2], ["gmx", "mdrun"])
+        self.assertEqual(own[own.index("-ntmpi") + 1], "4")
+        launched = mdrun_command("gmx_mpi", "run.tpr", 4, 1, 1, ["mpiexec", "-n"])
+        self.assertEqual(launched[:5], ["mpiexec", "-n", "4", "gmx_mpi", "mdrun"])
+        self.assertNotIn("-ntmpi", launched)
+        for command in (own, launched):
+            self.assertIn("-reprod", command)
+            self.assertEqual(command[command.index("-npme") + 1], "1")
 
     def test_identity_corruption_missing_and_empty_outputs(self):
         with tempfile.TemporaryDirectory() as directory:

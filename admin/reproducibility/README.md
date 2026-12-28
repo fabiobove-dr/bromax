@@ -1,6 +1,7 @@
 # CPU repeat and checkpoint checks
 
-Run from a clean fork checkout with its matching CPU, mixed-precision executable:
+Run from a clean fork checkout with its matching CPU executable, in mixed or
+double precision, with thread-MPI or an external MPI library:
 
 ```sh
 python3 -m unittest discover -s admin/reproducibility
@@ -9,15 +10,17 @@ python3 admin/reproducibility/cpu.py --build build --output reproducibility
 
 The runner reuses the canonical, checksummed corpus and benchmark helpers for
 build provenance and subprocess handling. It rejects dirty tracked sources,
-stale executables, GPU builds, double precision, and existing output directories.
-The CI calls it in GCC and Clang Release/thread-MPI jobs after ordinary CTest.
+stale executables, GPU builds, builds without MPI, and existing output directories.
+The CI calls it after ordinary CTest in the Release jobs with thread-MPI (GCC
+and Clang, mixed precision; GCC, double precision; GCC, AVX2_256) and in the GCC
+job with an external MPI library.
 Linux and quality workflow steps explicitly use Bash with pipeline failure
 propagation, so a failing compiler/test cannot be hidden by `tee` logs. Clang
 OpenMP development headers are explicitly installed.
 CTest also removes the ambient `OMP_NUM_THREADS` so tests that explicitly
 request one thread do not conflict with the job environment.
 
-Each of the three corpus cases runs in these thread-MPI layouts:
+Each of the three corpus cases runs in these layouts:
 
 | Ranks | Separate PME ranks | OpenMP threads | Cases |
 | --- | --- | --- | --- |
@@ -26,7 +29,13 @@ Each of the three corpus cases runs in these thread-MPI layouts:
 | 2 | 0 | 1 | all; domain decomposition 2 x 1 x 1 |
 | 4 | 1 | 1 | the two PME water cases; domain decomposition 3 x 1 x 1 |
 
-That is 11 configurations. Rank counts and `-npme` are explicit, so mdrun fails
+That is 11 configurations. With thread-MPI, mdrun starts the ranks (`-ntmpi`).
+With an external MPI library the launcher that CMake found for the build
+(`MPIEXEC_EXECUTABLE`, `MPIEXEC_NUMPROC_FLAG`) starts them, and its path and
+SHA256 are part of the build provenance; a rank count above the number of
+cores needs the oversubscription setting of that MPI library. Only the default
+binary names (`gmx`, `gmx_d`, `gmx_mpi`, `gmx_mpi_d`) are found.
+Rank counts and `-npme` are explicit, so mdrun fails
 rather than choosing another layout. Under `-reprod` dynamic load balancing
 stays off, which the log of each multi-rank run records.
 Within each configuration, two independent 200-step `-reprod` runs and a

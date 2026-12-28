@@ -88,6 +88,7 @@ class BenchmarkTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "Tracked source changes"):
                     build_info(root, root, root)
             (root / "version.txt").write_text("GIT SHA1 hash: wrong\n")
+            (root / "CMakeCache.txt").write_text("")
             with patch(
                 "paired.subprocess.check_output", side_effect=["sha\n", b"", ""]
             ), patch("paired.command"):
@@ -130,7 +131,7 @@ class BenchmarkTests(unittest.TestCase):
         (build / "CMakeCache.txt").write_text("BUILD_SHARED_LIBS:BOOL=ON\n")
         return source, build
 
-    def check_build(self, message=None, change=None, **options):
+    def check_build(self, message=None, change=None, accept={}, **options):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             source, build = self.fake_build(root, **options)
@@ -139,9 +140,9 @@ class BenchmarkTests(unittest.TestCase):
             environment = {"PATH": os.environ["PATH"]}
             with patch.dict(os.environ, environment, clear=True):
                 if message is None:
-                    return build_info(source, build, root)
+                    return build_info(source, build, root, **accept)
                 with self.assertRaisesRegex(ValueError, message):
-                    build_info(source, build, root)
+                    build_info(source, build, root, **accept)
 
     @unittest.skipUnless(shutil.which("gcc"), "requires gcc")
     def test_build_identity_includes_the_loaded_library(self):
@@ -174,6 +175,22 @@ class BenchmarkTests(unittest.TestCase):
         self.check_build("has to load libgromacs", static_library_expected)
         self.check_build("Executable commit", version_suffix=" (dirty)")
         self.check_build("does not report: SIMD", drop="SIMD instructions")
+
+    @unittest.skipUnless(shutil.which("gcc"), "requires gcc")
+    def test_other_precision_and_external_mpi_only_on_request(self):
+        def external_mpi(source, build):
+            (build / "bin/gmx").rename(build / "bin/gmx_mpi")
+            with (build / "CMakeCache.txt").open("a") as cache:
+                cache.write("GMX_MPI:BOOL=ON\nMPIEXEC_NUMPROC_FLAG:STRING=-n\n")
+                cache.write(f"MPIEXEC_EXECUTABLE:FILEPATH={shutil.which('true')}\n")
+
+        self.assertEqual(self.check_build()["launcher"], {})
+        self.check_build("external MPI library is not supported", external_mpi)
+        info = self.check_build(None, external_mpi, {"external_mpi": True})
+        self.assertTrue(info["executable"].endswith("bin/gmx_mpi"))
+        self.assertEqual(info["launcher"]["command"], [shutil.which("true"), "-n"])
+        self.assertEqual(len(info["launcher"]["sha256"]), 64)
+        self.check_build("one of: double", accept={"precisions": ("double",)})
 
     def test_environment_overrides_fail(self):
         check_environment({"PATH": "/bin", "OMP_NUM_THREADS": "2"})
