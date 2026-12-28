@@ -231,6 +231,7 @@ AutotuneResult autotune(ArrayRef<const AutotuneCandidate> candidates,
                     continue;
                 }
                 std::vector<double> gains;
+                gains.reserve(settings.numSamples);
                 for (int sample = 0; sample < settings.numSamples; sample++)
                 {
                     gains.push_back(1.0 - samples[c][sample] / samples[fallback][sample]);
