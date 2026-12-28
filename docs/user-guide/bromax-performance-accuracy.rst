@@ -129,9 +129,11 @@ algorithm selection or ownership. Consult :doc:`mdrun-features` and
 :doc:`managing-simulations` for inherited execution/restart behavior. Issue
 `#30 <https://github.com/fabiobove-dr/bromax/issues/30>`_ tracks remaining coverage.
 
-CPU repeat/restart checks now run in the GCC and Clang Release/thread-MPI GitHub
-jobs. Each canonical NVE water, NVT water and NPT argon case runs on one rank
-with one or two OpenMP threads and on two ranks with domain decomposition; the
+CPU repeat/restart checks run in the Release GitHub jobs with thread-MPI (GCC
+and Clang in mixed precision, GCC in double precision, GCC with AVX2_256) and in
+the GCC job with an external MPI library. Each canonical NVE water, NVT water
+and NPT argon case runs on one rank with one or two OpenMP threads and on two
+ranks with domain decomposition; the
 two PME water cases also run on three particle-particle ranks with one separate
 PME rank. Every layout performs two 200-step ``-reprod`` runs and a run stopped
 at step 100 and resumed from its checkpoint with ``-append``. Nonempty TRR
@@ -177,9 +179,10 @@ GPU kernels that accumulate with unordered floating-point atomics, such as PME
 charge spreading, can produce different rounding across launches. ``-reprod``
 does not make these paths bitwise deterministic. CUDA Graph capture preserves
 dependencies but does not establish deterministic reduction order. The CPU
-check supplies no GPU, multi-GPU, external-MPI or double-precision guarantee,
-and its domain-decomposition evidence is limited to thread-MPI with at most four
-ranks; other paths require their own supported-tier validation.
+check supplies no GPU or multi-GPU guarantee, and its domain-decomposition
+evidence is limited to at most four ranks on one node, with thread-MPI or one
+external MPI library (Open MPI in CI); other paths require their own
+supported-tier validation.
 
 Reproducible performance measurements
 -------------------------------------

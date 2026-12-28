@@ -48,9 +48,9 @@ Both builds of a pair must report the same configuration and load
 identical external libraries. Libraries opened at run time with `dlopen` and
 changes to ignored files are not detected. There is no mode that accepts a
 modified source tree: commit the change on a branch and build that commit.
-The checks cover CPU builds with thread-MPI. A GPU build is refused, and the
-mdrun commands of these tools do not run in a build without MPI or with an
-external MPI library.
+A GPU build is always refused. The paired benchmark needs mixed precision and
+thread-MPI; the reproducibility check also accepts double precision and an
+external MPI library, whose launcher is then recorded with its SHA256.
 
 ## Execution and scientific guards
 

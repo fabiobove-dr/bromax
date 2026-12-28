@@ -101,7 +101,8 @@ jobs:
           GMX_NBNXM_SIMD_2XNN: '1'
         run: env -u OMP_NUM_THREADS OMP_WAIT_POLICY=passive ctest --test-dir build --tests-regex 'Mdrun|Minimize|GmxlibTests' --output-on-failure --no-tests=error --parallel 2 --output-junit junit-2xmm.xml 2>&1 | tee test-2xmm.log
       - name: Check CPU reproducibility and checkpoint restart
-        if: matrix.build_type == 'Release' && (matrix.mode == 'thread-mpi' || matrix.mode == 'simd')
+        # A build without MPI cannot start the multi-rank layouts
+        if: matrix.build_type == 'Release' && matrix.mode != 'serial'
         run: |
           python3 admin/reproducibility/cpu.py --build build --output reproducibility
           cat reproducibility/summary.md >> "$GITHUB_STEP_SUMMARY"
