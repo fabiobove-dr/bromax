@@ -131,10 +131,6 @@ struct NbnxmGpu
      * will be true. */
     EnumerationArray<InteractionLocality, bool> haveWork = { { false } };
 
-    /* NOTE: With current CUDA versions (<=5.0) timing doesn't work with multiple
-     * concurrent streams, so we won't time if both l/nl work is done on GPUs.
-     * Timer init/uninit is still done even with timing off so only the condition
-     * setting bDoTime needs to be change if this CUDA "feature" gets fixed. */
     /*! \brief True if event-based timing is enabled. */
     bool bDoTime = false;
     /*! \brief CUDA event-based timers. */

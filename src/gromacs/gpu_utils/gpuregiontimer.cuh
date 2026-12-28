@@ -43,6 +43,9 @@
 #ifndef GMX_GPU_UTILS_GPUREGIONTIMER_CUH
 #define GMX_GPU_UTILS_GPUREGIONTIMER_CUH
 
+#include <deque>
+#include <vector>
+
 #include "gromacs/gpu_utils/cudautils.cuh"
 #include "gromacs/gpu_utils/gputraits.cuh"
 
@@ -50,25 +53,62 @@
 
 /*! \libinternal \brief
  * This is a GPU region timing implementation for CUDA.
- * It provides methods for measuring the last timespan.
+ *
+ * Each region has its own pair of events. Collected regions wait in a queue until the
+ * oldest sc_batchSize of them are complete. The host therefore never waits for the device
+ * before finish(). The regions of one timer have to be in one stream, so that they
+ * complete in order.
+ *
  * Copying/assignment is disabled since the underlying timing events are owned by this.
  */
 class GpuRegionTimerImpl
 {
-    //! The underlying timing event pair - the beginning and the end of the timespan
-    cudaEvent_t eventStart_, eventStop_;
+    //! A region with the events at its beginning and its end
+    struct Region
+    {
+        cudaEvent_t start = nullptr;
+        cudaEvent_t stop  = nullptr;
+        //! Where the time has to be added
+        double* total = nullptr;
+    };
+    //! Number of regions that are read together, as each query takes time on the host
+    static constexpr int sc_batchSize = 32;
+    //! The region that is open or was closed last
+    Region current_;
+    //! Collected regions, oldest first
+    std::deque<Region> pending_;
+    //! Regions whose events can be used again
+    std::vector<Region> unused_;
+
+    static void destroy(const Region& region)
+    {
+        if (region.start != nullptr)
+        {
+            CU_RET_ERR(cudaEventDestroy(region.start), "GPU timing destruction failure");
+            CU_RET_ERR(cudaEventDestroy(region.stop), "GPU timing destruction failure");
+        }
+    }
+    //! Adds the time of the oldest collected region, which has to be complete
+    void addOldest()
+    {
+        float milliseconds = 0.0;
+        CU_RET_ERR(cudaEventElapsedTime(&milliseconds, pending_.front().start, pending_.front().stop),
+                   "GPU timing update failure");
+        *pending_.front().total += milliseconds;
+        unused_.push_back(pending_.front());
+        pending_.pop_front();
+    }
 
 public:
-    GpuRegionTimerImpl()
-    {
-        const int eventFlags = cudaEventDefault;
-        CU_RET_ERR(cudaEventCreate(&eventStart_, eventFlags), "GPU timing creation failure");
-        CU_RET_ERR(cudaEventCreate(&eventStop_, eventFlags), "GPU timing creation failure");
-    }
+    GpuRegionTimerImpl() = default;
     ~GpuRegionTimerImpl()
     {
-        CU_RET_ERR(cudaEventDestroy(eventStart_), "GPU timing destruction failure");
-        CU_RET_ERR(cudaEventDestroy(eventStop_), "GPU timing destruction failure");
+        reset();
+        destroy(current_);
+        for (const Region& region : unused_)
+        {
+            destroy(region);
+        }
     }
     //! No copying
     GpuRegionTimerImpl(const GpuRegionTimerImpl&) = delete;
@@ -80,29 +120,66 @@ public:
     /*! \brief Will be called before the region start. */
     inline void openTimingRegion(const DeviceStream& deviceStream)
     {
-        CU_RET_ERR(cudaEventRecord(eventStart_, deviceStream.stream()),
+        if (current_.start == nullptr)
+        {
+            if (unused_.empty())
+            {
+                CU_RET_ERR(cudaEventCreate(&current_.start), "GPU timing creation failure");
+                CU_RET_ERR(cudaEventCreate(&current_.stop), "GPU timing creation failure");
+            }
+            else
+            {
+                current_ = unused_.back();
+                unused_.pop_back();
+            }
+        }
+        CU_RET_ERR(cudaEventRecord(current_.start, deviceStream.stream()),
                    "GPU timing recording failure");
     }
 
     /*! \brief Will be called after the region end. */
     inline void closeTimingRegion(const DeviceStream& deviceStream)
     {
-        CU_RET_ERR(cudaEventRecord(eventStop_, deviceStream.stream()),
+        CU_RET_ERR(cudaEventRecord(current_.stop, deviceStream.stream()),
                    "GPU timing recording failure");
     }
 
-    /*! \brief Returns the last measured region timespan (in milliseconds) and calls reset() */
-    inline double getLastRangeTime()
+    /*! \brief Queues the last region and adds the times of the oldest ones when they are complete */
+    inline void collectLastRange(double* total)
     {
-        float milliseconds = 0.0;
-        CU_RET_ERR(cudaEventElapsedTime(&milliseconds, eventStart_, eventStop_),
-                   "GPU timing update failure");
-        reset();
-        return milliseconds;
+        current_.total = total;
+        pending_.push_back(current_);
+        current_ = Region();
+        if (pending_.size() >= sc_batchSize)
+        {
+            const cudaError_t state = cudaEventQuery(pending_[sc_batchSize - 1].stop);
+            if (state != cudaErrorNotReady)
+            {
+                CU_RET_ERR(state, "GPU timing query failure");
+                for (int i = 0; i < sc_batchSize; i++)
+                {
+                    addOldest();
+                }
+            }
+        }
     }
 
-    /*! \brief Resets internal state */
-    inline void reset() {}
+    /*! \brief Waits for all queued regions and adds their times */
+    inline void finish()
+    {
+        while (!pending_.empty())
+        {
+            CU_RET_ERR(cudaEventSynchronize(pending_.front().stop), "GPU timing wait failure");
+            addOldest();
+        }
+    }
+
+    /*! \brief Drops the queued regions */
+    inline void reset()
+    {
+        unused_.insert(unused_.end(), pending_.begin(), pending_.end());
+        pending_.clear();
+    }
 
     /*! \brief Returns a new raw timing event
      * for passing into individual GPU API calls.
@@ -112,6 +189,6 @@ public:
 };
 
 //! Short-hand for external use
-using GpuRegionTimer = GpuRegionTimerWrapper<GpuRegionTimerImpl>;
+using GpuRegionTimer = GpuRegionTimerWrapper<GpuRegionTimerImpl, true>;
 
 #endif

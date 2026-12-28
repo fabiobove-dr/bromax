@@ -137,9 +137,9 @@ struct PmeGpuSpecific
     /*! \brief A boolean which tells whether the complex and real grids for cu/clFFT are different or same. Currently false. */
     bool performOutOfPlaceFFT = false;
     /*! \brief A boolean which tells if the GPU timing events are enabled.
-     *  False by default, can be enabled by setting the environment variable GMX_ENABLE_GPU_TIMING.
-     *  Note: will not be reliable when multiple GPU tasks are running concurrently on the same
-     * device context, as CUDA events on multiple streams are untrustworthy.
+     *  False by default, can be enabled with CUDA by setting the environment variable
+     *  GMX_ENABLE_GPU_TIMING. When other GPU tasks run concurrently on the device, the time of
+     *  a stage includes waiting for them.
      */
     bool useTiming = false;
 

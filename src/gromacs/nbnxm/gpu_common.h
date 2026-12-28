@@ -109,13 +109,13 @@ static void countPruneKernelTime(GpuTimers*                 timers,
     if (iTimers.didPrune)
     {
         timings->pruneTime.c++;
-        timings->pruneTime.t += iTimers.prune_k.getLastRangeTime();
+        iTimers.prune_k.collectLastRange(&timings->pruneTime.t);
     }
 
     if (iTimers.didRollingPrune)
     {
         timings->dynamicPruneTime.c++;
-        timings->dynamicPruneTime.t += iTimers.rollingPrune_k.getLastRangeTime();
+        iTimers.rollingPrune_k.collectLastRange(&timings->dynamicPruneTime.t);
     }
 }
 
@@ -245,19 +245,18 @@ static inline void gpu_accumulate_timings(gmx_wallclock_gpu_nbnxm_t* timings,
     }
 
     /* kernel timings */
-    timings->ktime[plist->haveFreshList ? 1 : 0][didEnergyKernels ? 1 : 0].t +=
-            timers->interaction[iLocality].nb_k.getLastRangeTime();
+    timers->interaction[iLocality].nb_k.collectLastRange(
+            &timings->ktime[plist->haveFreshList ? 1 : 0][didEnergyKernels ? 1 : 0].t);
 
     /* X/q H2D and F D2H timings */
-    timings->nb_h2d_t += timers->xf[atomLocality].nb_h2d.getLastRangeTime();
-    timings->nb_d2h_t += timers->xf[atomLocality].nb_d2h.getLastRangeTime();
+    timers->xf[atomLocality].nb_h2d.collectLastRange(&timings->nb_h2d_t);
+    timers->xf[atomLocality].nb_d2h.collectLastRange(&timings->nb_d2h_t);
 
     /* Count the pruning kernel times for both cases:1st pass (at search step)
        and rolling pruning (if called at the previous step).
-       We do the accounting here as this is the only sync point where we
-       know (without checking or additional sync-ing) that prune tasks in
-       in the current stream have completed (having just blocking-waited
-       for the force D2H). */
+       We do the accounting here as this is the only sync point where timers
+       that need completed events can be read (having just blocking-waited
+       for the force D2H). The CUDA timers can be read at any time. */
     countPruneKernelTime(timers, timings, iLocality);
 
     /* only count atdat at pair-search steps (add only once, at local F wait) */
@@ -265,13 +264,13 @@ static inline void gpu_accumulate_timings(gmx_wallclock_gpu_nbnxm_t* timings,
     {
         /* atdat transfer timing */
         timings->pl_h2d_c++;
-        timings->pl_h2d_t += timers->atdat.getLastRangeTime();
+        timers->atdat.collectLastRange(&timings->pl_h2d_t);
     }
 
     /* only count pair-list H2D when actually performed */
     if (timers->interaction[iLocality].didPairlistH2D)
     {
-        timings->pl_h2d_t += timers->interaction[iLocality].pl_h2d.getLastRangeTime();
+        timers->interaction[iLocality].pl_h2d.collectLastRange(&timings->pl_h2d_t);
 
         /* Clear the timing flag for the next step */
         timers->interaction[iLocality].didPairlistH2D = false;
@@ -329,11 +328,8 @@ bool gpu_try_finish_task(NbnxmGpu*           nb,
                 return false;
             }
         }
-        else if (haveResultToWaitFor || nb->bDoTime)
+        else if (haveResultToWaitFor)
         {
-            // The region timers read below need their events completed. With force
-            // buffer operations on the GPU there is otherwise nothing to wait for here,
-            // so enabling GPU timing adds this wait to such steps.
             nb->deviceStreams[iLocality]->synchronize();
         }
 

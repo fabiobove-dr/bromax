@@ -58,10 +58,14 @@ static const bool c_debugTimerState = true;
  * It allows for host-side tracking of the accumulated execution timespans in GPU code
  * (measuring kernel or transfers duration).
  * It also partially tracks the correctness of the timer state transitions,
- * as far as current implementation allows (see TODO in getLastRangeTime() for a disabled check).
+ * as far as current implementation allows (see TODO in collectLastRange() for a disabled check).
  * Internally it uses GpuRegionTimerImpl for measuring regions.
+ *
+ * With \p readsWhenComplete the implementation keeps each region until the device has
+ * completed it, so that collecting its time needs no synchronization of the stream.
+ * Otherwise the stream has to be synchronized before collectLastRange().
  */
-template<typename GpuRegionTimerImpl>
+template<typename GpuRegionTimerImpl, bool readsWhenComplete = false>
 class GpuRegionTimerWrapper
 {
     //! The timer state used for debug-only assertions
@@ -72,7 +76,7 @@ class GpuRegionTimerWrapper
         Stopped
     } debugState_ = TimerState::Idle;
 
-    //! Whether a region was closed since the last call to getLastRangeTime()
+    //! Whether a region was closed since the last call to collectLastRange()
     bool haveUnreadRegion_ = false;
     //! The number of times the timespan has been measured
     unsigned int callCount_ = 0;
@@ -82,6 +86,9 @@ class GpuRegionTimerWrapper
     GpuRegionTimerImpl impl_;
 
 public:
+    //! Whether collectLastRange() can be called without synchronizing the stream
+    static constexpr bool sc_readsWhenComplete = readsWhenComplete;
+
     /*! \brief
      * To be called before the region start.
      *
@@ -119,14 +126,15 @@ public:
         impl_.closeTimingRegion(deviceStream);
     }
     /*! \brief
-     * Accumulates the last timespan of all the events used into the total duration,
-     * and resets the internal timer state.
-     * To be called after closeTimingRegion() and the command stream of the event having been
-     * synchronized.
-     * \returns The last timespan (in milliseconds), or zero when no region was closed
-     *          since the previous call, so that a region is never counted twice.
+     * Adds the timespan of the last region to a total, and resets the internal timer state.
+     *
+     * Does nothing when no region was closed since the previous call, so that a region is
+     * never counted twice. The time can be added later, but at the latest by finish().
+     *
+     * \param[in,out] total  Total in milliseconds, has to stay valid until finish() or reset();
+     *                       the total of this timer when nullptr
      */
-    double getLastRangeTime()
+    void collectLastRange(double* total = nullptr)
     {
         if (c_debugTimerState)
         {
@@ -146,14 +154,34 @@ public:
         }
         if (!haveUnreadRegion_)
         {
-            return 0.0;
+            return;
         }
-        haveUnreadRegion_   = false;
-        double milliseconds = impl_.getLastRangeTime();
-        totalMilliseconds_ += milliseconds;
-        return milliseconds;
+        haveUnreadRegion_ = false;
+        if (total == nullptr)
+        {
+            total = &totalMilliseconds_;
+        }
+        if constexpr (readsWhenComplete)
+        {
+            impl_.collectLastRange(total);
+        }
+        else
+        {
+            *total += impl_.getLastRangeTime();
+        }
     }
-    /*! \brief Resets the implementation and total time/call count to zeroes. */
+    //! Waits for the collected regions and adds their time, only for use after the last step
+    void finish()
+    {
+        if constexpr (readsWhenComplete)
+        {
+            impl_.finish();
+        }
+    }
+    /*! \brief Resets the implementation and total time/call count to zeroes.
+     *
+     * Regions that were collected and not yet added to their total are dropped.
+     */
     void reset()
     {
         if (c_debugTimerState)

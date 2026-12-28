@@ -742,7 +742,7 @@ void gpu_init_pairlist(NbnxmGpu* nb, const NbnxmPairlistGpu* h_plist, const Inte
 {
     char sbuf[STRLEN];
     // Timing accumulation should happen only if there was work to do
-    // because getLastRangeTime() gets skipped with empty lists later
+    // because collectLastRange() gets skipped with empty lists later
     // which leads to the counter not being reset.
     bool                bDoTime      = (nb->bDoTime && !h_plist->sci.empty());
     const DeviceStream& deviceStream = *nb->deviceStreams[iloc];
@@ -1194,10 +1194,34 @@ void gpu_clear_outputs(NbnxmGpu* nb, bool computeVirial)
     issueClFlushInStream(localStream);
 }
 
+//! Calls \p function for each region timer in \p timers
+template<typename Function>
+static void forEachRegionTimer(GpuTimers* timers, Function function)
+{
+    function(timers->atdat);
+    for (auto& xf : timers->xf)
+    {
+        function(xf.nb_h2d);
+        function(xf.nb_d2h);
+    }
+    for (auto& interaction : timers->interaction)
+    {
+        function(interaction.pl_h2d);
+        function(interaction.nb_k);
+        function(interaction.prune_k);
+        function(interaction.rollingPrune_k);
+    }
+}
+
 //! This function is documented in the header file
 gmx_wallclock_gpu_nbnxm_t* gpu_get_timings(NbnxmGpu* nb)
 {
-    return (nb != nullptr && nb->bDoTime) ? nb->timings.get() : nullptr;
+    if (nb == nullptr || !nb->bDoTime)
+    {
+        return nullptr;
+    }
+    forEachRegionTimer(nb->timers, [](GpuRegionTimer& timer) { timer.finish(); });
+    return nb->timings.get();
 }
 
 //! This function is documented in the header file
@@ -1205,6 +1229,8 @@ void gpu_reset_timings(nonbonded_verlet_t* nbv)
 {
     if (nbv->gpuNbv() && nbv->gpuNbv()->bDoTime)
     {
+        // Regions of steps before the reset can still be in flight
+        forEachRegionTimer(nbv->gpuNbv()->timers, [](GpuRegionTimer& timer) { timer.reset(); });
         init_timings(nbv->gpuNbv()->timings.get());
     }
 }

@@ -69,6 +69,11 @@ void pme_gpu_stop_timing(const PmeGpu* pmeGpu, PmeStage pmeStageId)
     {
         GMX_ASSERT(pmeStageId < PmeStage::Count, "Wrong PME GPU timing event index");
         pmeGpu->archSpecific->timingEvents[pmeStageId].closeTimingRegion(pmeGpu->archSpecific->pmeStream_);
+        if constexpr (GpuRegionTimer::sc_readsWhenComplete)
+        {
+            // With two charge grids, FFT and solve run twice before pme_gpu_update_timings()
+            pmeGpu->archSpecific->timingEvents[pmeStageId].collectLastRange();
+        }
     }
 }
 
@@ -79,6 +84,7 @@ std::optional<gmx_wallclock_gpu_pme_t> pme_gpu_get_timings(const PmeGpu& pmeGpu)
         gmx_wallclock_gpu_pme_t timings;
         for (auto key : keysOf(timings.timing))
         {
+            pmeGpu.archSpecific->timingEvents[key].finish();
             timings.timing[key].t = pmeGpu.archSpecific->timingEvents[key].getTotalTime();
             timings.timing[key].c = pmeGpu.archSpecific->timingEvents[key].getCallCount();
         }
@@ -93,7 +99,7 @@ void pme_gpu_update_timings(const PmeGpu* pmeGpu)
     {
         for (const auto& activeTimer : pmeGpu->archSpecific->activeTimers)
         {
-            pmeGpu->archSpecific->timingEvents[activeTimer].getLastRangeTime();
+            pmeGpu->archSpecific->timingEvents[activeTimer].collectLastRange();
         }
     }
 }

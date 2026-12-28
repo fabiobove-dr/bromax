@@ -967,6 +967,18 @@ void wallcycle_print(FILE*                                         fplog,
         fprintf(fplog, "%s\n", hline);
         print_gputimes(fplog, "Total ", gpu_nbnxm_t->nb_c, tot_gpu, tot_gpu);
         fprintf(fplog, "%s\n", hline);
+        // Local and non-local nonbonded work and PME each have a stream of their own
+        const bool stagesCanOverlap = pmeGpuTimings.has_value() || npp > 1;
+        if (stagesCanOverlap)
+        {
+            fprintf(fplog,
+                    " The stages ran in more than one GPU stream and can overlap. The time of a "
+                    "stage\n"
+                    " includes waiting for work of other streams, and the total is not elapsed "
+                    "time.\n"
+                    "%s\n",
+                    hline);
+        }
         if (gpu_nbnxm_t->dynamicPruneTime.c)
         {
             /* We print the dynamic pruning kernel timings after a separator
@@ -981,7 +993,7 @@ void wallcycle_print(FILE*                                         fplog,
             fprintf(fplog, "%s\n", hline);
         }
         gpu_cpu_ratio = tot_gpu / tot_cpu_overlap;
-        if (gpu_nbnxm_t->nb_c > 0 && wc->wcc[WallCycleCounter::Force].n > 0)
+        if (!stagesCanOverlap && gpu_nbnxm_t->nb_c > 0 && wc->wcc[WallCycleCounter::Force].n > 0)
         {
             fprintf(fplog,
                     "\nAverage per-step force GPU/CPU evaluation time ratio: %.3f ms/%.3f ms = "
@@ -992,7 +1004,7 @@ void wallcycle_print(FILE*                                         fplog,
         }
 
         /* only print notes related to CPU-GPU load balance with PME */
-        if (wc->wcc[WallCycleCounter::PmeMesh].n > 0)
+        if (!stagesCanOverlap && wc->wcc[WallCycleCounter::PmeMesh].n > 0)
         {
             fprintf(fplog, "For optimal resource utilization this ratio should be close to 1\n");
 
