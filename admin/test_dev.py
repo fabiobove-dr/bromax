@@ -147,13 +147,14 @@ class DevTests(unittest.TestCase):
                 return subprocess.check_output(command, cwd=root, text=True).strip()
 
             def commit(code):
-                (root / "src/x/x.c").write_text(f"int main(void) {{ {code} }}\n")
+                source = f"#include <stdio.h>\nint main(void) {{ {code} }}\n"
+                (root / "src/x/x.c").write_text(source)
                 git("add", ".")
                 git("commit", "-qm", code)
                 return git("rev-parse", "HEAD")
 
-            def bisect(good, bad, tests="^XTests$"):
-                options = {"preset": "release", "jobs": 2, "timeout": 60}
+            def bisect(good, bad, tests="^XTests$", timeout=60):
+                options = {"preset": "release", "jobs": 2, "timeout": timeout}
                 args = argparse.Namespace(good=good, bad=bad, tests=tests, **options)
                 code = dev.bisect(args, root)
                 result = root / "build/bisect-release/result.json"
@@ -196,6 +197,17 @@ class DevTests(unittest.TestCase):
             code, result = bisect(good, commit("return 1;"))
             self.assertEqual((code, result["first_bad"]), (1, None))
             self.assertIn("unbuildable", [step["result"] for step in result["steps"]])
+
+            # Neither is a test that hangs or that fails only the first time
+            def first_result():
+                steps = root / "build/bisect-release/steps.jsonl"
+                return json.loads(steps.read_text().splitlines()[0])["result"]
+
+            self.assertEqual(bisect(good, commit("for (;;) { }"), timeout=1), (1, None))
+            self.assertEqual(first_result(), "timeout")
+            once = 'if (fopen("seen", "r")) return 0; fopen("seen", "w"); return 1;'
+            self.assertEqual(bisect(good, commit(once)), (1, None))
+            self.assertEqual(first_result(), "not reproducible")
 
     def test_invalid_selection_is_rejected(self):
         for option in (["--preset", "windows"], ["--module", "no_such_module"]):
