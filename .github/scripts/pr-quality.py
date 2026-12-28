@@ -46,6 +46,7 @@ DOC_NAMES = {"README", "AUTHORS", "COPYING", "CITATION.cff"}
 NOT_IN_GMX = (
     "admin/benchmarks/",
     "admin/containers/",
+    "admin/gpu/",
     "admin/reproducibility/",
     "python_packaging/",
     "skills/",

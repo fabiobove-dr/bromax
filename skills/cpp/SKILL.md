@@ -16,3 +16,4 @@ Read root `AGENTS.md` and surrounding callers, tests and CMake targets.
 - Configure and test affected precision/backend/MPI variants. Explain hardware
   gaps and performance-sensitive changes in the PR; source-level reasoning is
   insufficient evidence of GPU races or numerical equivalence.
+  For CUDA, run `admin/gpu/qualify.py` on the local GPU (`admin/gpu/README.md`).

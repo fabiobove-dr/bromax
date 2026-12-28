@@ -198,11 +198,13 @@ def libraries(executable, build):
     return result
 
 
-def build_info(source, build, output, precisions=("mixed",), external_mpi=False):
+def build_info(
+    source, build, output, precisions=("mixed",), external_mpi=False, gpu="disabled"
+):
     """Check that a build is what it claims to be and return its identity.
 
     A build with an external MPI library is accepted on request; its launcher is
-    then part of the identity.
+    then part of the identity. gpu is the GPU support that the build has to have.
     """
     check_environment(os.environ)
     sha = subprocess.check_output(
@@ -237,8 +239,10 @@ def build_info(source, build, output, precisions=("mixed",), external_mpi=False)
     for field in COMPARABLE:
         if not fields.get(field, "").strip():
             raise ValueError(f"Executable does not report: {field}")
-    if fields["GPU support"] != "disabled":
-        raise ValueError("A GPU build is not supported")
+    if fields["GPU support"] != gpu:
+        raise ValueError(
+            f"GPU support has to be {gpu}, the build has: {fields['GPU support']}"
+        )
     if fields["Precision"] not in precisions:
         raise ValueError(f"Precision has to be one of: {', '.join(precisions)}")
     shutil.copy2(build / "CMakeCache.txt", output / "CMakeCache.txt")
@@ -263,7 +267,7 @@ def build_info(source, build, output, precisions=("mixed",), external_mpi=False)
         "libraries": linked,
         "version": fields,
         "environment": environment_record(os.environ),
-        "backend": "cpu",
+        "backend": "cpu" if gpu == "disabled" else gpu.lower(),
     }
 
 

@@ -43,6 +43,8 @@ jobs:
         run: python -m unittest discover -s admin/benchmarks
       - name: Test reproducibility comparisons and failure artifacts
         run: python -m unittest discover -s admin/reproducibility
+      - name: Test the comparisons of the CUDA qualification
+        run: python -m unittest discover -s admin/gpu
       - name: Test the development presets and their entry point
         run: python admin/test_dev.py
       - name: Test the evidence file and its summary
