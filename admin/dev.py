@@ -314,27 +314,27 @@ def bisect(args, root=ROOT):
     git_here("bisect", "start", args.bad, args.good, check=True, capture_output=True)
     try:
         ran = git_here("bisect", "run", *step, capture_output=True, text=True)
-        # The log states the outcome in the same words in every Git version
-        history = git_here("bisect", "log", capture_output=True, text=True).stdout
+        # The wording of the outcome differs between Git versions; this does not
+        found = git_here("rev-parse", "refs/bisect/bad", capture_output=True, text=True)
     finally:
         git_here("bisect", "reset", capture_output=True)
-    (folder / "git-bisect.log").write_text(ran.stdout + ran.stderr + history)
+    (folder / "git-bisect.log").write_text(ran.stdout + ran.stderr)
     steps = [
         json.loads(line) for line in (folder / "steps.jsonl").read_text().splitlines()
     ]
-    first = re.search(r"^# first bad commit: \[([0-9a-f]{40})\]", history, re.M)
+    first = found.stdout.strip() if ran.returncode == 0 else None
     result = {
         "good": args.good,
         "bad": args.bad,
         "preset": args.preset,
         "tests": args.tests,
-        "first_bad": first[1] if first else None,
+        "first_bad": first,
         "steps": steps,
     }
     (folder / "result.json").write_text(json.dumps(result, indent=2) + "\n")
     unjudged = sorted({step["result"] for step in steps} - {"good", "bad"})
     if first:
-        print(f"First bad commit: {first[1]}")
+        print(f"First bad commit: {first}")
     else:
         print(
             f"No single first bad commit; revisions not judged: {', '.join(unjudged)}"
