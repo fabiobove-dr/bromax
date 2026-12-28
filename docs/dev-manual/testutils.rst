@@ -196,7 +196,7 @@ virial with results that do not depend on earlier output:
 * ``DirectSumTest`` uses a double-precision sum over all pairs that is implemented in
   the test. It covers Lennard-Jones, reaction-field and Ewald interactions,
   exclusions, 1-4 interactions, and rectangular and triclinic boxes. The tolerances
-  are 6e-6 for reaction field in mixed precision and 2e-8 in double precision,
+  are 1.2e-5 for reaction field in mixed precision and 4e-8 in double precision,
   relative to the RMS force, and are larger for PME because of its grid.
 * ``FiniteDifferenceTest`` compares the forces and the virial with differences of the
   energy for displaced coordinates and strained boxes. A new interaction

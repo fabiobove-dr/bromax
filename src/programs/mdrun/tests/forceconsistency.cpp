@@ -127,10 +127,9 @@ constexpr std::array<std::array<int, 2>, 6> c_virialComponents = {
 };
 
 //! Applies the homogeneous strain v_a -> v_a + strain v_b to \p vectors
-template<typename ValueType>
-void applyStrain(ArrayRef<BasicVector<ValueType>> vectors, const std::array<int, 2>& component, double strain)
+void applyStrain(ArrayRef<RVec> vectors, const std::array<int, 2>& component, double strain)
 {
-    for (BasicVector<ValueType>& v : vectors)
+    for (RVec& v : vectors)
     {
         v[component[0]] += strain * v[component[1]];
     }
@@ -294,7 +293,7 @@ struct DirectSumSettings
     const char* mdp;
     /*! \brief Error of the approximation, relative to the largest contributions
      *
-     * This is about twice the error that was measured in double precision. */
+     * This is about twice the largest error in double precision with 100 random seeds. */
     double approximationError;
 };
 
@@ -303,11 +302,11 @@ const std::array<DirectSumSettings, 3> c_directSumSettings = { {
         { "ReactionField",
           Electrostatics::ReactionField,
           "coulombtype = Reaction-field\nepsilon-rf = 0\n",
-          2e-8 },
+          4e-8 },
         { "Pme",
           Electrostatics::Ewald,
           "coulombtype = PME\nfourierspacing = 0.05\npme-order = 4\newald-rtol = 1e-5\n",
-          1e-3 },
+          2e-3 },
         { "PmeFine",
           Electrostatics::Ewald,
           "coulombtype = PME\nfourierspacing = 0.05\npme-order = 8\newald-rtol = 1e-7\n",
@@ -342,11 +341,23 @@ Evaluation directSum(const std::vector<DVec>& x, const std::array<DVec, DIM>& bo
 
     Evaluation result;
     result.forces.assign(numAtoms, { 0, 0, 0 });
+    // Adds factor u (x) v to the virial
+    const auto addVirial = [&](const DVec& u, const DVec& v, double factor)
+    {
+        for (int a = 0; a < DIM; a++)
+        {
+            for (int b = 0; b < DIM; b++)
+            {
+                result.virial[a][b] += factor * u[a] * v[b];
+            }
+        }
+    };
     const auto addPair = [&](int i, int j, const DVec& dx, double energy, double minusDerivativeOverR)
     {
         result.energy += energy;
         result.forces[i] += dx * minusDerivativeOverR;
         result.forces[j] -= dx * minusDerivativeOverR;
+        addVirial(dx, dx, -0.5 * minusDerivativeOverR);
     };
 
     for (int i = 0; i < numAtoms; i++)
@@ -465,7 +476,14 @@ Evaluation directSum(const std::vector<DVec>& x, const std::array<DVec, DIM>& bo
                     }
                     const double factor = c_one4PiEps0 / (M_PI * volume)
                                           * std::exp(-M_PI * M_PI * wave2 / (beta * beta)) / wave2;
-                    result.energy += factor * (sumCosine * sumCosine + sumSine * sumSine);
+                    const double energy = factor * (sumCosine * sumCosine + sumSine * sumSine);
+                    result.energy += energy;
+                    // Half the derivative with respect to a strain, which changes the volume and the waves
+                    addVirial(wave, wave, energy * (1 / wave2 + M_PI * M_PI / (beta * beta)));
+                    for (int d = 0; d < DIM; d++)
+                    {
+                        result.virial[d][d] -= 0.5 * energy;
+                    }
                     for (int i = 0; i < numAtoms; i++)
                     {
                         result.forces[i] += wave
@@ -583,7 +601,7 @@ TEST_P(DirectSumTest, Matches)
     };
 
     // Rounding errors accumulate over the interactions of an atom
-    const double tolerance = settings.approximationError + 50 * c_epsilon;
+    const double tolerance = settings.approximationError + 100 * c_epsilon;
 
     const std::vector<Evaluation> evaluations = rerun(variants);
     ASSERT_EQ(evaluations.size(), variants.size());
@@ -606,33 +624,24 @@ TEST_P(DirectSumTest, Matches)
         check(variantNames[v] + "Energy",
               std::fabs(evaluations[v].energy - reference.energy) / std::fabs(reference.energy),
               tolerance);
-    }
 
-    // The strained energies of the direct sum in double precision give its virial
-    constexpr double strain         = 1e-5;
-    double           maxVirial      = 0;
-    double           maxVirialError = 0;
-    for (const auto& component : c_virialComponents)
-    {
-        std::array<double, 2> energies;
-        for (int sign = 0; sign < 2; sign++)
+        // A rerun does not report the virial, so use that of the run, for the same configuration
+        if (v == 0)
         {
-            std::vector<DVec>     x(configuration.x.begin(), configuration.x.end());
-            std::array<DVec, DIM> strainedBox = { configuration.box[XX].toDVec(),
-                                                  configuration.box[YY].toDVec(),
-                                                  configuration.box[ZZ].toDVec() };
-            applyStrain<double>(x, component, sign == 0 ? strain : -strain);
-            applyStrain<double>(strainedBox, component, sign == 0 ? strain : -strain);
-            energies[sign] = directSum(x, strainedBox, settings.electrostatics).energy;
+            double maxVirial      = 0;
+            double maxVirialError = 0;
+            for (int a = 0; a < DIM; a++)
+            {
+                for (int b = 0; b < DIM; b++)
+                {
+                    maxVirial      = std::max(maxVirial, std::fabs(reference.virial[a][b]));
+                    maxVirialError = std::max(
+                            maxVirialError, std::fabs(evaluation.virial[a][b] - reference.virial[a][b]));
+                }
+            }
+            check("Virial", maxVirialError / maxVirial, tolerance);
         }
-        const double virial = (energies[0] - energies[1]) / (4 * strain);
-        const auto [a, b]   = component;
-        maxVirial           = std::max(maxVirial, std::fabs(virial));
-        maxVirialError      = std::max({ maxVirialError,
-                                         std::fabs(evaluation.virial[a][b] - virial),
-                                         std::fabs(evaluation.virial[b][a] - virial) });
     }
-    check("Virial", maxVirialError / maxVirial, tolerance);
 }
 
 INSTANTIATE_TEST_SUITE_P(Chains,
@@ -648,9 +657,9 @@ INSTANTIATE_TEST_SUITE_P(Chains,
  *
  * The error of a central difference with step h has a truncation part that
  * grows as h^2 and a rounding part that grows as 1/h. Pairs that cross the cutoff,
- * where the force is not continuous, add a part that grows as h. The
- * coefficients are two to three times the values that were measured with h from 1e-2 to
- * 1e-6 in double precision (truncation and cutoff) and mixed precision (rounding).
+ * where the force is not continuous, add a part that grows as h. The coefficients
+ * give at least 1.8 times the largest error that was measured with 100 random seeds
+ * and each of the steps, in mixed and double precision.
  */
 struct FiniteDifferenceSystem
 {
@@ -675,23 +684,23 @@ const std::array<FiniteDifferenceSystem, 3> c_finiteDifferenceSystems = { {
           "spc216",
           "define = -DFLEXIBLE\ncoulombtype = PME\nfourier-nx = 20\nfourier-ny = 20\n"
           "fourier-nz = 20\nvdw-modifier = Potential-shift\n",
-          1.5e4,
+          4e4,
           2e5,
           500,
-          1e5 },
+          2e5 },
         { "WaterReactionField",
           "spc216",
           "define = -DFLEXIBLE\ncoulombtype = Reaction-field\nepsilon-rf = 0\n"
           "vdw-modifier = Potential-switch\nrvdw-switch = 0.7\n",
-          1.5e4,
+          4e4,
           2e5,
           500,
-          1e5 },
+          2e5 },
         { "GlycinePme",
           "glycine_no_constraints_vacuo",
           "coulombtype = PME\nfourier-nx = 72\nfourier-ny = 52\nfourier-nz = 64\n"
           "vdw-modifier = Force-switch\nrvdw-switch = 0.7\n",
-          1e3,
+          2.5e3,
           2e3,
           0,
           3e4 },
@@ -739,8 +748,8 @@ TEST_P(FiniteDifferenceTest, Matches)
             for (const double strain : { step, -step })
             {
                 Configuration strained = configuration;
-                applyStrain<real>(strained.x, component, strain);
-                applyStrain<real>(strained.box, component, strain);
+                applyStrain(strained.x, component, strain);
+                applyStrain(strained.box, component, strain);
                 configurations.push_back(strained);
             }
         }
