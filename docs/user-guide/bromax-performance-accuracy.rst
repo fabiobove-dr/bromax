@@ -261,6 +261,8 @@ validated commit, workload and results when backend/feature evidence changes.
        dimension, and none without the reset. The block is internal to cuFFT
        and does not grow; Bromax destroys its plans. A memcheck of a run with
        GPU PME therefore still exits with this one report. No multi-GPU claim.
+       ``admin/gpu/qualify.py`` repeats these checks for a later commit and
+       compares forces, energies and virial with the CPU.
    * - GPU-resident water / CUDA Graphs
      - On that CUDA build, rigid NVT water ran with GPU nonbonded, PME and
        updates. A 1000-step graph-eligible run recorded 740 MD Graph launches.

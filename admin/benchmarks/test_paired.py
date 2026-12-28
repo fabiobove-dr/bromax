@@ -95,7 +95,7 @@ class BenchmarkTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "Executable commit"):
                     build_info(root, root, root)
 
-    def fake_build(self, root, version_suffix="", drop=None):
+    def fake_build(self, root, version_suffix="", drop=None, gpu="disabled"):
         """Make a clean checkout and a build whose gmx loads a real libgromacs"""
 
         def run(*args):
@@ -113,7 +113,7 @@ class BenchmarkTests(unittest.TestCase):
             ["git", "rev-parse", "HEAD"], cwd=source, text=True
         ).strip()
         fields = {name: "x" for name in COMPARABLE}
-        fields.update({"Precision": "mixed", "GPU support": "disabled"})
+        fields.update({"Precision": "mixed", "GPU support": gpu})
         fields.pop(drop, None)
         text = f"GIT SHA1 hash: {sha}{version_suffix}\\n" + "".join(
             f"{name}: {value}\\n" for name, value in fields.items()
@@ -191,6 +191,14 @@ class BenchmarkTests(unittest.TestCase):
         self.assertEqual(info["launcher"]["command"], [shutil.which("true"), "-n"])
         self.assertEqual(len(info["launcher"]["sha256"]), 64)
         self.check_build("one of: double", accept={"precisions": ("double",)})
+
+    def test_gpu_build_only_on_request(self):
+        cuda = {"gpu": "CUDA"}
+        self.assertEqual(self.check_build()["backend"], "cpu")
+        self.check_build("GPU support has to be disabled", **cuda)
+        self.check_build("GPU support has to be CUDA", accept=cuda)
+        info = self.check_build(accept=cuda, **cuda)
+        self.assertEqual(info["backend"], "cuda")
 
     def test_environment_overrides_fail(self):
         check_environment({"PATH": "/bin", "OMP_NUM_THREADS": "2"})

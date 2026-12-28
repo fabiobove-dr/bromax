@@ -49,6 +49,7 @@ docs/dev-manual/bromax-evidence.md describes the file.
 """
 
 import argparse
+from collections import Counter
 import hashlib
 import json
 from pathlib import Path
@@ -125,6 +126,35 @@ def reproducibility(path):
     ]
 
 
+def cuda(path):
+    """Return one check for the result.json of admin/gpu/qualify.py"""
+    report = json.loads(Path(path).read_text())
+    status = {"passed": "pass", "failed": "fail"}.get(report["status"], "inconclusive")
+    checks = report["checks"]
+    count = Counter(check["status"] for check in checks.values())
+    # Only a report in which every check has a good result can pass
+    if status == "pass" and (not count["pass"] or set(count) - {"pass", "unsupported"}):
+        status = "inconclusive"
+    open_ = [
+        f"{name} ({check['status']})"
+        for name, check in checks.items()
+        if check["status"] not in ("pass", "unsupported")
+    ]
+    reason = "; ".join(filter(None, [report.get("error", ""), ", ".join(open_)]))
+    return [
+        {
+            "status": status,
+            "reason": reason,
+            "source": report.get("build", {}).get("sha", ""),
+            "equivalence": "numerical",
+            "metrics": [
+                metric("passed", count["pass"], "checks"),
+                metric("unsupported", count["unsupported"], "checks"),
+            ],
+        }
+    ]
+
+
 def physical(path):
     """Return one check for each test in a log of tests/physicalvalidation"""
     checks, system = [], ""
@@ -186,6 +216,7 @@ def paired(path):
 READERS = {
     "ctest": ctest,
     "reproducibility": reproducibility,
+    "cuda": cuda,
     "physical": physical,
     "paired": paired,
 }

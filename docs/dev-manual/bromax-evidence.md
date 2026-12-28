@@ -183,6 +183,7 @@ reproducibility reports record, and not the head of the branch.
 | --- | --- | --- |
 | `--ctest` | the file of `ctest --output-junit` | one for the whole run |
 | `--reproducibility` | `result.json` of `admin/reproducibility/cpu.py` | one |
+| `--cuda` | `result.json` of `admin/gpu/qualify.py` | one |
 | `--physical` | the log of `tests/physicalvalidation` | one for each test of each system |
 | `--paired` | `results.json` of `admin/benchmarks/paired.py` | one, never required |
 | `--not-run`, `--skip` | none, the caller gives the reason | one |

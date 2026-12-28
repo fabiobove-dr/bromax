@@ -61,6 +61,11 @@ def timing(status):
     }
 
 
+def gpu(status, *results):
+    checks = {f"case-{i}": {"status": result} for i, result in enumerate(results)}
+    return {"status": status, "build": {"sha": SHA}, "checks": checks}
+
+
 class EvidenceTests(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
@@ -95,6 +100,12 @@ class EvidenceTests(unittest.TestCase):
                 "part": {"status": "partial", "selection": "argon", "cases": [{}]},
                 "broken": "{",
             },
+            "--cuda": {
+                "good": gpu("passed", "pass", "unsupported"),
+                "bad": gpu("failed", "pass", "fail"),
+                "absent": gpu("incomplete", "not-run"),
+                "wrong": gpu("passed", "pass", "not-run"),
+            },
             "--physical": {
                 "good": LOG.format("PASSED (max deviation = 0.042)", "PASSED (ok)"),
                 "bad": LOG.format("PASSED (fine)", "FAILED (3.4 quantiles off)"),
@@ -127,6 +138,7 @@ class EvidenceTests(unittest.TestCase):
         expected = {
             "ctest/good",
             "reproducibility/good",
+            "cuda/good",
             "physical/good/water/IntegratorTest",
             "physical/good/water/EnsembleTest",
             "physical/bad/water/IntegratorTest",
@@ -146,6 +158,9 @@ class EvidenceTests(unittest.TestCase):
             "reproducibility/broken": "inconclusive",
             "physical/bad/water/EnsembleTest": "fail",
             "physical/cut": "inconclusive",
+            "cuda/bad": "fail",
+            "cuda/absent": "inconclusive",
+            "cuda/wrong": "inconclusive",
             "paired/bad": "fail",
             "paired/cut": "inconclusive",
             "paired/empty": "inconclusive",
@@ -153,7 +168,7 @@ class EvidenceTests(unittest.TestCase):
             "docs/build": "skip",
         }.items():
             self.assertEqual(statuses[name], status, name)
-        self.assertEqual(len(checks), len(expected) + 16)
+        self.assertEqual(len(checks), len(expected) + 19)
         self.assertIn("complex/argon", checks["ctest/bad"]["reason"])
         self.assertFalse(checks["paired/good"]["required"])
         self.assertEqual(
@@ -162,16 +177,16 @@ class EvidenceTests(unittest.TestCase):
 
         code, text, errors = self.run_tool("summary", output, "--commit", SHA)
         self.assertEqual((code, errors), (0, ""))
-        self.assertIn("Required checks that pass: 5 of 18.", text)
+        self.assertIn("Required checks that pass: 6 of 22.", text)
         self.assertIn("`cuda/qualification` (not-run)", text)
         self.assertIn("not a confirmed numerical defect", text)
         self.assertIn("| measured (exploratory, no performance claim) |", text)
         self.assertIn("water candidate/baseline time 0.98 ratio (0.97 to 1.01)", text)
         rows = [line for line in text.splitlines() if line.startswith("| `")]
         self.assertEqual(len(rows), len(checks))
-        self.assertEqual(sum("| pass |" in row for row in rows), 5)
+        self.assertEqual(sum("| pass |" in row for row in rows), 6)
         self.assertIn("| `ctest/good` | yes | pass | ran 2 tests; time 41 s |", rows)
-        self.assertIn("Reports read: 17,", text)
+        self.assertIn("Reports read: 21,", text)
 
     def test_validation_names_what_is_wrong(self):
         report = self.write("junit.xml", JUNIT.format(RAN.format("a")))

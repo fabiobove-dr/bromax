@@ -158,20 +158,22 @@ def configuration(case, layout):
     return f"{case['name']}-{ranks}ranks-{pme_ranks}pme-{threads}threads"
 
 
-def run_case(
-    case, source, executable, folder, seed, ranks, pme_ranks, threads, launcher=()
-):
+def prepare_case(case, source, executable, folder, seed, interval=10):
+    """Write the run input of a case with 200 steps, output every interval steps.
+
+    Return a function that runs a command in a folder and records it.
+    """
     folder.mkdir()
     for filename in case["inputs"]:
         shutil.copy2(source / filename, folder / Path(filename).name)
     mdp = folder / "system.mdp"
     overrides = {
         "nsteps": 200,
-        "nstxout": 10,
-        "nstvout": 10,
-        "nstfout": 10,
-        "nstenergy": 10,
-        "nstlog": 10,
+        "nstxout": interval,
+        "nstvout": interval,
+        "nstfout": interval,
+        "nstenergy": interval,
+        "nstlog": interval,
         "ld-seed": seed,
         "gen-seed": seed,
     }
@@ -211,6 +213,13 @@ def run_case(
         folder,
         folder / "grompp.log",
     )
+    return execute
+
+
+def run_case(
+    case, source, executable, folder, seed, ranks, pme_ranks, threads, launcher=()
+):
+    execute = prepare_case(case, source, executable, folder, seed)
     args = mdrun_command(
         executable, folder / "system.tpr", ranks, pme_ranks, threads, launcher
     )
