@@ -89,7 +89,8 @@ class ReproducibilityTests(unittest.TestCase):
             dump = root / "gmx"
             dump.write_text(
                 f"#!{sys.executable}\nimport sys\n"
-                "print(sys.argv[-1], 'frame 0:')\nprint(open(sys.argv[-1]).read(), end='')\n"
+                "print(sys.argv[-1], 'frame 0:')\n"
+                "print(open(sys.argv[-1]).read(), end='')\n"
             )
             dump.chmod(dump.stat().st_mode | stat.S_IXUSR)
             frames = "natoms=2 step=0\nx[0]={1.0}\nnatoms=2 step=10\nx[0]={%s}\n"
