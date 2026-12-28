@@ -45,6 +45,8 @@ jobs:
         run: python -m unittest discover -s admin/reproducibility
       - name: Test the development presets and their entry point
         run: python admin/test_dev.py
+      - name: Test the evidence file and its summary
+        run: python admin/test_evidence.py
       - name: Check canonical corpus integrity and selection
         run: python -m unittest discover -s tests/corpus
       - name: Test change classification and header analysis selection
