@@ -272,15 +272,29 @@ int SimulationRunner::callGrompp()
 
 int SimulationRunner::changeTprNsteps(int nsteps) const
 {
-    CommandLine caller;
-    caller.append("convert-tpr");
-    caller.addOption("-nsteps", nsteps);
-    // Because the operation is to change the .tpr, we replace the
-    // file. TODO Do we need to delete an automatic backup?
-    caller.addOption("-s", tprFileName_);
-    caller.addOption("-o", tprFileName_);
+    int returnValue = 0;
+#if GMX_LIB_MPI
+    // The .tpr file is replaced in place, so only one rank may do it.
+    // Otherwise a rank can read the file while another has truncated it.
+    if (0 == gmx_node_rank())
+#endif
+    {
+        CommandLine caller;
+        caller.append("convert-tpr");
+        caller.addOption("-nsteps", nsteps);
+        // Because the operation is to change the .tpr, we replace the
+        // file. TODO Do we need to delete an automatic backup?
+        caller.addOption("-s", tprFileName_);
+        caller.addOption("-o", tprFileName_);
 
-    return gmx::test::CommandLineTestHelper::runModuleFactory(&gmx::ConvertTprInfo::create, &caller);
+        returnValue = gmx::test::CommandLineTestHelper::runModuleFactory(
+                &gmx::ConvertTprInfo::create, &caller);
+    }
+#if GMX_LIB_MPI
+    // Make sure rank zero has replaced the .tpr file before other ranks use it.
+    MPI_Barrier(MdrunTestFixtureBase::s_communicator);
+#endif
+    return returnValue;
 }
 
 int SimulationRunner::callNmeig() const

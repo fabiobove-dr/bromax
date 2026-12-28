@@ -46,6 +46,8 @@
 #ifndef GMX_MDRUN_TESTS_MODULETEST_H
 #define GMX_MDRUN_TESTS_MODULETEST_H
 
+#include <cstdint>
+
 #include <memory>
 #include <string>
 
@@ -67,7 +69,7 @@ namespace test
 /*! \internal
  * \brief How the mdp file of the SimulationRunner is defined
  */
-enum class SimulationRunnerMdpSource
+enum class SimulationRunnerMdpSource : std::uint8_t
 {
     //! The default behavior. Will result in an empty mdp file.
     Undefined,
@@ -145,7 +147,7 @@ public:
     /*! \brief Convenience wrapper for calling mdrun for testing
      * with default command line */
     int callMdrun();
-    //! Calls convert-tpr on this rank to set a new number of steps in the tpr.
+    //! Calls convert-tpr (on rank 0, so all ranks must call this) to set a new number of steps in the tpr.
     int changeTprNsteps(int nsteps) const;
 
     //@{
