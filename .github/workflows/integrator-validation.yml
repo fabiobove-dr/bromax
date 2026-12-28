@@ -21,6 +21,9 @@ jobs:
     env:
       CC: gcc-13
       CXX: g++-13
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_BASEDIR: ${{ github.workspace }}
+      CCACHE_MAXSIZE: 200M
       OMP_NUM_THREADS: '2'
       CI_JOB_ID: ${{ github.run_id }}
     steps:
@@ -33,7 +36,7 @@ jobs:
       - name: Install pinned physical-analysis and build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install --no-install-recommends gcc-13 g++-13 ninja-build libfftw3-dev
+          sudo apt-get install --no-install-recommends gcc-13 g++-13 ninja-build ccache libfftw3-dev
           python -m pip install 'numpy==1.23.5' 'scipy==1.10.1' 'pymbar==3.1.0' 'six==1.17.0'
           python -c 'import numpy, scipy, pymbar, importlib.metadata; print("numpy", numpy.__version__, "scipy", scipy.__version__, "pymbar", importlib.metadata.version("pymbar"))'
       - name: Select immutable canonical NVE integrator case
@@ -41,15 +44,24 @@ jobs:
           python -m unittest discover -s tests/corpus
           python tests/corpus/check.py --tag integrator --physical-validation > physical-systems.json
           cat physical-systems.json
+      - uses: actions/cache@v5
+        with:
+          path: .ccache
+          key: integrator-${{ hashFiles('CMakeLists.txt', 'cmake/**', '**/CMakeLists.txt') }}-${{ github.sha }}
+          restore-keys: |
+            integrator-${{ hashFiles('CMakeLists.txt', 'cmake/**', '**/CMakeLists.txt') }}-
+            integrator-
       - name: Build native single-rank CPU GROMACS
         run: |
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_C_COMPILER=gcc-13 -DCMAKE_CXX_COMPILER=g++-13 \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DGMX_GPU=OFF -DGMX_SIMD=SSE2 -DGMX_DOUBLE=OFF \
             -DGMX_THREAD_MPI=OFF -DGMX_MPI=OFF \
             -DGMX_BUILD_UNITTESTS=ON -DREGRESSIONTEST_DOWNLOAD=OFF \
             2>&1 | tee physical-configure.log
           cmake --build build --target gmx --parallel 2 2>&1 | tee physical-build.log
+          ccache --show-stats
       - name: Run published integrator convergence validation
         run: |
           python tests/physicalvalidation/gmx_physicalvalidation.py \
