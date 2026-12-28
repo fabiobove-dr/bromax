@@ -35,7 +35,10 @@ Regression fixtures
 ``cmake -S . -B build -DREGRESSIONTEST_DOWNLOAD=ON`` downloads a pinned,
 SHA256-verified GROMACS 2026.4 release fixture archive over HTTPS for development
 trees. It supplements the current source tree's built-in unit/integration tests;
-it is not claimed to cover every new 2027 development feature. Released source
+it is not claimed to cover every new 2027 development feature. If
+``tests/regressiontests.tgz`` in the build tree already has the expected SHA256, CMake
+uses it without a download; the Linux jobs restore that file from the Actions cache.
+Released source
 packages retain their version-specific fixture selection. The canonical corpus,
 performance policy and physical-validation workflows remain tracked in issues
 #32, #9 and #22 until their actual implementations land.

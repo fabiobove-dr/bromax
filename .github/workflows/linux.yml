@@ -61,6 +61,11 @@ jobs:
           restore-keys: |
             linux-${{ matrix.compiler }}-${{ matrix.build_type }}-${{ matrix.mode }}-${{ hashFiles('CMakeLists.txt', 'cmake/**', '**/CMakeLists.txt') }}-
             linux-${{ matrix.compiler }}-${{ matrix.build_type }}-${{ matrix.mode }}-
+      # CMake checks the SHA256 of this file and downloads it again if it does not match
+      - uses: actions/cache@v5
+        with:
+          path: build/tests/regressiontests.tgz
+          key: regressiontests-${{ hashFiles('tests/CMakeLists.txt') }}
       - name: Configure
         env:
           BUILD_TYPE: ${{ matrix.build_type }}
