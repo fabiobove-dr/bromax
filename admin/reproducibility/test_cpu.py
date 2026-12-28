@@ -89,7 +89,7 @@ class ReproducibilityTests(unittest.TestCase):
             dump = root / "gmx"
             dump.write_text(
                 f"#!{sys.executable}\nimport sys\n"
-                "print(sys.argv[-1], 'frame 0:')\nprint(open(sys.argv[-1]).read())\n"
+                "print(sys.argv[-1], 'frame 0:')\nprint(open(sys.argv[-1]).read(), end='')\n"
             )
             dump.chmod(dump.stat().st_mode | stat.S_IXUSR)
             frames = "natoms=2 step=0\nx[0]={1.0}\nnatoms=2 step=10\nx[0]={%s}\n"
@@ -105,6 +105,15 @@ class ReproducibilityTests(unittest.TestCase):
                 dump, root / "first/run.trr", root / "second/run.trr", "-f"
             )
             self.assertIn("no difference", same)
+            (root / "short.trr").write_text("natoms=2 step=0\nx[0]={1.0}\n")
+            short = first_difference(
+                dump, root / "first/run.trr", root / "short.trr", "-f"
+            )
+            self.assertIn("against (end of file)", short)
+            unread = first_difference(
+                "false", root / "first/run.trr", root / "short.trr", "-f"
+            )
+            self.assertIn("could not read", unread)
             with self.assertRaisesRegex(ValueError, "restart outputs differ") as caught:
                 compare_outputs(root, dump)
             where = "trr: natoms=2 step=10: x[0]={2.0} against x[0]={2.5}"

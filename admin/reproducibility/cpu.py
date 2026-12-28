@@ -32,6 +32,7 @@
 # the research papers on the package. Check out https://www.gromacs.org.
 
 import argparse
+from itertools import zip_longest
 import json
 from pathlib import Path
 import re
@@ -57,8 +58,11 @@ def first_difference(executable, first, second, option):
         # The header of each frame names the file
         return text.replace(str(path), "").splitlines()
 
+    lines = dump(first), dump(second)
+    if not all(lines):
+        return "gmx dump could not read one of the files"
     frame = ""
-    for one, other in zip(dump(first), dump(second)):
+    for one, other in zip_longest(*lines, fillvalue="(end of file)"):
         if re.search(r"\bstep[=:]", one):
             frame = " ".join(one.split())
         if one != other:
