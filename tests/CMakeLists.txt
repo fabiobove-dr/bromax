@@ -84,7 +84,14 @@ log: ${log}")
 
     file(REMOVE_RECURSE "${REGRESSIONTEST_PATH}") #delete potential prior folder
     execute_process(COMMAND ${CMAKE_COMMAND} -E tar xf "${REGRESSIONTEST_FILE}"
-        WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}")
+        WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}"
+        RESULT_VARIABLE _tar_xf_res
+        ERROR_VARIABLE _tar_xf_err)
+    # A partial extraction must not pass as a complete set of tests. CMake only
+    # warns and returns 0 when it cannot write a file, for example on a full disk.
+    if(NOT _tar_xf_res EQUAL 0 OR _tar_xf_err)
+        message(FATAL_ERROR "Failed to extract ${REGRESSIONTEST_FILE}: ${_tar_xf_err}")
+    endif()
     if(NOT EXISTS ${REGRESSIONTEST_PATH}/gmxtest.pl)
         message(FATAL_ERROR "Download incorrect. Doesn't contain required gmxtest.pl")
     endif()
