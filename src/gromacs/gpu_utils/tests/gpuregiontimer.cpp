@@ -50,7 +50,12 @@
 #    include "testutils/test_hardware_environment.h"
 
 // CommandEvent must be declared before the wrapper is defined
-#    include "gromacs/gpu_utils/gpuregiontimer.h"
+#    if GMX_GPU_CUDA
+#        include "gromacs/gpu_utils/devicebuffer.h"
+#        include "gromacs/gpu_utils/gpuregiontimer.cuh"
+#    else
+#        include "gromacs/gpu_utils/gpuregiontimer.h"
+#    endif
 
 namespace gmx
 {
@@ -80,28 +85,83 @@ TEST(GpuRegionTimerWrapperTest, CountsEachClosedRegionOnce)
         GpuRegionTimerWrapper<FixedSpanTimerImpl> timer;
 
         // Nothing was timed yet, so there is nothing to report
-        EXPECT_EQ(timer.getLastRangeTime(), 0.0);
+        timer.collectLastRange();
+        EXPECT_EQ(timer.getTotalTime(), 0.0);
 
         timer.openTimingRegion(deviceStream);
         timer.closeTimingRegion(deviceStream);
-        EXPECT_EQ(timer.getLastRangeTime(), 2.5);
+        timer.collectLastRange();
+        EXPECT_EQ(timer.getTotalTime(), 2.5);
         // A step that does not use the timer must not count the old region again
-        EXPECT_EQ(timer.getLastRangeTime(), 0.0);
+        timer.collectLastRange();
+        EXPECT_EQ(timer.getTotalTime(), 2.5);
 
+        double other = 1.0;
         timer.openTimingRegion(deviceStream);
         timer.closeTimingRegion(deviceStream);
-        EXPECT_EQ(timer.getLastRangeTime(), 2.5);
-
-        EXPECT_EQ(timer.getTotalTime(), 5.0);
+        timer.collectLastRange(&other);
+        EXPECT_EQ(other, 3.5);
+        EXPECT_EQ(timer.getTotalTime(), 2.5);
         EXPECT_EQ(timer.getCallCount(), 2);
 
         timer.openTimingRegion(deviceStream);
         timer.closeTimingRegion(deviceStream);
         timer.reset();
-        EXPECT_EQ(timer.getLastRangeTime(), 0.0);
+        timer.collectLastRange();
         EXPECT_EQ(timer.getTotalTime(), 0.0);
     }
 }
+
+#    if GMX_GPU_CUDA
+TEST(GpuRegionTimerTest, CollectsRegionsWithoutSynchronization)
+{
+    for (const auto& testDevice : getTestHardwareEnvironment()->getTestDeviceList())
+    {
+        testDevice->deviceContext().activate();
+        const DeviceStream& deviceStream = testDevice->deviceStream();
+        DeviceBuffer<char>  buffer;
+        const int           size = 1 << 26;
+        allocateDeviceBuffer(&buffer, size, testDevice->deviceContext());
+
+        GpuRegionTimer timer;
+        double         even = 0;
+        double         odd  = 0;
+        const auto     run  = [&](const int numRegions)
+        {
+            for (int i = 0; i < numRegions; i++)
+            {
+                timer.openTimingRegion(deviceStream);
+                // The regions with an odd index do ten times the work
+                for (int repeat = 0; repeat < (i % 2 == 0 ? 1 : 10); repeat++)
+                {
+                    clearDeviceBufferAsync(&buffer, 0, size, deviceStream);
+                }
+                timer.closeTimingRegion(deviceStream);
+                timer.collectLastRange(i % 2 == 0 ? &even : &odd);
+            }
+        };
+
+        // All regions are added to their own total, also those that are in flight at the end
+        run(100);
+        timer.finish();
+        EXPECT_EQ(timer.getCallCount(), 100);
+        EXPECT_GT(even, 0);
+        EXPECT_GT(odd, 3 * even);
+
+        // Regions in flight at a reset are not added later
+        run(100);
+        timer.reset();
+        const double evenAtReset = even;
+        const double oddAtReset  = odd;
+        deviceStream.synchronize();
+        timer.finish();
+        EXPECT_EQ(even, evenAtReset);
+        EXPECT_EQ(odd, oddAtReset);
+
+        freeDeviceBuffer(&buffer);
+    }
+}
+#    endif
 
 } // namespace
 } // namespace test

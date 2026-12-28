@@ -42,10 +42,16 @@ Output Control
         Disables GPU timings in the log file for OpenCL.
 
 ``GMX_ENABLE_GPU_TIMING``
-        Enables GPU timings in the log file for CUDA and SYCL. Note that CUDA
-        timings are incorrect with multiple streams, as happens with domain
-        decomposition or with both non-bondeds and PME on the GPU (this is
-        also the main reason why they are not turned on by default).
+        Enables GPU timings in the log file for CUDA. The setting has no effect
+        with HIP, and with SYCL the times are always zero. The times are those
+        between the start and the end of a stage in its GPU stream. With domain
+        decomposition, or with both non-bondeds and PME on the GPU, there are
+        several streams: a stage then also includes the time in which it waited
+        for work of another stream, and the sum over the stages can exceed the
+        elapsed time. Reading the times does not make :ref:`gmx mdrun` wait for
+        the GPU, but recording them takes time on the CPU: about 4 % at 0.3 ms per
+        step and nothing measurable at 1.1 ms per step in one test. This is why
+        they are not turned on by default.
 
 ``GMX_LOG_BUFFER``
         the size of the buffer for file I/O. When set

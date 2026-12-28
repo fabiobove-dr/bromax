@@ -780,7 +780,9 @@ static void pme_gpu_init_internal(PmeGpu* pmeGpu, const DeviceContext& deviceCon
 {
     /* Allocate the target-specific structures */
     pmeGpu->archSpecific = std::make_shared<PmeGpuSpecific>(deviceContext, deviceStream);
-    pmeGpu->kernelParams = std::make_shared<PmeGpuKernelParams>();
+    // Not tested with OpenCL, where decideGpuTimingsUsage() is true by default
+    pmeGpu->archSpecific->useTiming = GMX_GPU_CUDA && decideGpuTimingsUsage();
+    pmeGpu->kernelParams            = std::make_shared<PmeGpuKernelParams>();
 
     // Use in-place FFT with cuFFTMp or BBFFT.
     pmeGpu->archSpecific->performOutOfPlaceFFT =

@@ -64,9 +64,8 @@ bool decideGpuTimingsUsage()
 {
     if (GMX_GPU_CUDA || GMX_GPU_SYCL)
     {
-        /* CUDA: timings are incorrect with multiple streams.
-         * This is the main reason why they are disabled by default.
-         * TODO: Consider turning on by default when we can detect nr of streams.
+        /* CUDA: recording the events takes time on the host, see the documentation
+         * of GMX_ENABLE_GPU_TIMING for the measured overhead.
          *
          * SYCL: compilers and runtimes change rapidly, so we disable timings by default
          * to avoid any possible overhead. */
