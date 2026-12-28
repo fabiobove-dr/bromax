@@ -50,6 +50,9 @@ from check import MANIFEST, check_corpus, select_cases  # noqa: E402
 
 # Environment that can change the libraries, kernels or threading of a run
 OVERRIDES = re.compile(r"(GMX|LD_|OMP_|GOMP_|KMP_)")
+# Not refused, because a CPU thread-MPI run does not read them; their values are
+# recorded. Of the other variables only the names are, they can hold secrets.
+RECORDED = re.compile(r"(PATH$|OMPI_|I_MPI_|MPICH_|CUDA_|MKL_|OPENBLAS_)")
 # Directories whose untracked files can end up in a build or its inputs
 BUILD_INPUTS = ["src", "cmake", "api", "share"]
 # Reported by `gmx --version`; both builds of a pair have to agree on these
@@ -129,6 +132,32 @@ def check_environment(environment):
         raise ValueError(f"Unset these environment overrides: {', '.join(names)}")
 
 
+def environment_record(environment):
+    """Describe the environment that child commands inherit"""
+    inherited = {
+        name: value for name, value in environment.items() if name != "OMP_NUM_THREADS"
+    }
+    text = "".join(f"{name}={value}\0" for name, value in sorted(inherited.items()))
+    return {
+        "sha256": hashlib.sha256(text.encode()).hexdigest(),
+        "names": sorted(inherited),
+        "values": {
+            name: inherited[name] for name in sorted(inherited) if RECORDED.match(name)
+        },
+    }
+
+
+def selections(log):
+    """Return the lines of an mdrun log that state what the run used.
+
+    They name the nonbonded kernel, the pair-list setup, the ranks and the threads.
+    """
+    lines = re.findall(r"^Using .+$", log, re.M)
+    if not any("nonbonded short-range kernels" in line for line in lines):
+        raise ValueError("The run log does not name its nonbonded kernel")
+    return lines
+
+
 def libraries(executable, build):
     """Return path and hash of the shared libraries that the loader resolves.
 
@@ -206,6 +235,7 @@ def build_info(source, build, output):
         "executable_sha256": digest(executable),
         "libraries": linked,
         "version": fields,
+        "environment": environment_record(os.environ),
         "backend": "cpu",
         "ranks": 1,
     }
@@ -480,6 +510,7 @@ def main():
                     pair[label] = {
                         **performance(text),
                         "command": command_args,
+                        "selected": selections(text),
                         "wallcycle_rows": [
                             line.strip()
                             for line in text.splitlines()

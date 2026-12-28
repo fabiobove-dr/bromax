@@ -38,10 +38,19 @@ refuses a build unless all of the following hold:
   do not inherit it.
 
 `results.json` records path and SHA256 of the executable and of each resolved
-library. Both builds of a pair must report the same configuration and load
+library. For the environment that the runs inherit it records a SHA256 over all
+variables, their names, and the values of `PATH` and of the MPI, CUDA, MKL and
+OpenBLAS variables; other values can hold secrets and are left out. Each timed
+run records its command and the `Using ...` lines of its log, which name the
+nonbonded kernel, the pair-list setup, the ranks and the threads that mdrun
+used.
+Both builds of a pair must report the same configuration and load
 identical external libraries. Libraries opened at run time with `dlopen` and
 changes to ignored files are not detected. There is no mode that accepts a
-modified source tree.
+modified source tree: commit the change on a branch and build that commit.
+The checks cover CPU builds with thread-MPI. A GPU build is refused, and the
+mdrun commands of these tools do not run in a build without MPI or with an
+external MPI library.
 
 ## Execution and scientific guards
 

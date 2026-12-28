@@ -48,10 +48,12 @@ from paired import (
     check_comparable,
     check_environment,
     command,
+    environment_record,
     main,
     comparison,
     performance,
     scientific_text,
+    selections,
     tpr_physics,
 )
 
@@ -147,6 +149,7 @@ class BenchmarkTests(unittest.TestCase):
         self.assertTrue(info["libraries"]["libgromacs.so"]["from_build"])
         self.assertFalse(info["libraries"]["libc.so.6"]["from_build"])
         self.assertEqual(len(info["libraries"]["libgromacs.so"]["sha256"]), 64)
+        self.assertEqual(info["environment"]["names"], ["PATH"])
 
     @unittest.skipUnless(shutil.which("gcc"), "requires gcc")
     def test_unverified_builds_fail(self):
@@ -177,6 +180,37 @@ class BenchmarkTests(unittest.TestCase):
         for name in ("GMX_NBNXM_SIMD_AUTOTUNE", "GMXLIB", "LD_PRELOAD", "OMP_PLACES"):
             with self.assertRaisesRegex(ValueError, name):
                 check_environment({name: "x"})
+
+    def test_environment_record_keeps_secrets_out_and_follows_every_value(self):
+        environment = {"PATH": "/bin", "TOKEN": "secret", "OMP_NUM_THREADS": "2"}
+        record = environment_record(environment)
+        self.assertEqual(record["names"], ["PATH", "TOKEN"])
+        self.assertEqual(record["values"], {"PATH": "/bin"})
+        self.assertNotIn("secret", str(record))
+        # Child commands do not inherit OMP_NUM_THREADS
+        self.assertEqual(
+            record, environment_record({**environment, "OMP_NUM_THREADS": "9"})
+        )
+        for change in ({"TOKEN": "other"}, {"OMPI_MCA_x": "1"}):
+            other = environment_record({**environment, **change})
+            self.assertNotEqual(record["sha256"], other["sha256"])
+        self.assertEqual(other["values"], {"OMPI_MCA_x": "1", "PATH": "/bin"})
+
+    def test_selections_need_the_nonbonded_kernel(self):
+        log = (
+            "Using 1 MPI thread\nUsing 2 OpenMP threads \n\n"
+            "Using SIMD4xM 4x8 nonbonded short-range kernels\n\nNot Using this\n"
+        )
+        self.assertEqual(
+            selections(log),
+            [
+                "Using 1 MPI thread",
+                "Using 2 OpenMP threads ",
+                "Using SIMD4xM 4x8 nonbonded short-range kernels",
+            ],
+        )
+        with self.assertRaisesRegex(ValueError, "nonbonded kernel"):
+            selections("Using 1 MPI thread\n")
 
     def test_builds_with_different_flags_or_libraries_do_not_compare(self):
         def build(**version):
