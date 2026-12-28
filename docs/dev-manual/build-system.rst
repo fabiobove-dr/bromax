@@ -30,7 +30,7 @@ Presets and the local development loop
 
 :file:`CMakePresets.json` holds the configurations that the Bromax CI tests on
 the CPU (``debug``, ``release``, ``double``, ``mpi`` and ``simd``, which uses
-AVX2_256) and one that hosted CI does not test, ``cuda``. Each builds in its own
+AVX2_256) and two that hosted CI does not test, ``cuda`` and ``fuzz``. Each builds in its own
 directory, :file:`build/{preset}`. They need Ninja and can be used directly::
 
     cmake --preset debug
@@ -79,6 +79,27 @@ one log file per revision holds its commands and their output. Only unit and
 :command:`mdrun` test binaries can be selected, with the configuration of the
 preset of the current checkout. Timing and statistical tests are not suited to
 this: one run of them says too little about a revision.
+
+Fuzzing file readers
+~~~~~~~~~~~~~~~~~~~~
+
+The ``fuzz`` preset builds the library with the address and undefined behavior
+sanitizers and with the instrumentation of libFuzzer, which needs Clang. The target
+``fuzz-xtc`` reads its input as an XTC trajectory. Frames, a failed read and a fatal
+error are valid results; a crash, a sanitizer report and a large allocation are not::
+
+    CC=clang CXX=clang++ cmake --preset fuzz
+    cmake --build build/fuzz --target fuzz-xtc
+    mkdir build/fuzz/corpus
+    cp src/testutils/simulationdatabase/{spc2-traj,msd_traj,lysozyme}.xtc build/fuzz/corpus
+    build/fuzz/bin/fuzz-xtc build/fuzz/corpus -max_total_time=60 -timeout=5 \
+        -max_len=4096 -malloc_limit_mb=1024 -seed=1
+
+The program stops at the first finding and writes the input to :file:`crash-{hash}`.
+``fuzz-xtc -minimize_crash=1 -runs=10000 crash-{hash}`` makes it smaller, and
+``fuzz-xtc crash-{hash}`` repeats it. Add a test for each defect to the unit tests of
+the reader, which also run where Clang is not available. A run without findings does
+not show that the reader has no defects.
 
 Build types
 -----------

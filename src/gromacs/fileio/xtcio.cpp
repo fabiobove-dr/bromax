@@ -35,8 +35,12 @@
 
 #include "xtcio.h"
 
+#include <cstdint>
 #include <cstdio>
 #include <cstring>
+
+#include <filesystem>
+#include <system_error>
 
 #include "gromacs/fileio/gmxfio.h"
 #include "gromacs/fileio/gmxfio_xdr.h"
@@ -249,6 +253,14 @@ int read_first_xtc(t_fileio* fio, int* natoms, int64_t* step, real* time, matrix
 
     /* Check magic number */
     check_xtc_magic(magic);
+
+    // An atom takes at least two bits. The size is only known for a regular file, else it is the maximum.
+    std::error_code      error;
+    const std::uintmax_t fileSize = std::filesystem::file_size(gmx_fio_getname(fio), error);
+    if (*natoms < 0 || static_cast<std::uintmax_t>(*natoms) / 4 > fileSize)
+    {
+        gmx_fatal(FARGS, "Invalid number of atoms (%d) in XTC file", *natoms);
+    }
 
     snew(*x, *natoms);
 

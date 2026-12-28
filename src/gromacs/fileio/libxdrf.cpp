@@ -81,19 +81,27 @@ const float maxAbsoluteInt = std::nextafterf(float(INT_MAX), 0.F); // NOLINT(cer
 #    define SQR(x) ((x) * (x))
 #endif
 static const int magicints[] = {
-    0,        0,        0,       0,       0,       0,       0,       0,       0,       8,
-    10,       12,       16,      20,      25,      32,      40,      50,      64,      80,
-    101,      128,      161,     203,     256,     322,     406,     512,     645,     812,
-    1024,     1290,     1625,    2048,    2580,    3250,    4096,    5060,    6501,    8192,
-    10321,    13003,    16384,   20642,   26007,   32768,   41285,   52015,   65536,   82570,
-    104031,   131072,   165140,  208063,  262144,  330280,  416127,  524287,  660561,  832255,
-    1048576,  1321122,  1664510, 2097152, 2642245, 3329021, 4194304, 5284491, 6658042, 8388607,
-    10568983, 13316085, 16777216
+    0,        0,        0,        0,       0,       0,       0,       0,       0,       8,
+    10,       12,       16,       20,      25,      32,      40,      50,      64,      80,
+    101,      128,      161,      203,     256,     322,     406,     512,     645,     812,
+    1024,     1290,     1625,     2048,    2580,    3250,    4096,    5060,    6501,    8192,
+    10321,    13003,    16384,    20642,   26007,   32768,   41285,   52015,   65536,   82570,
+    104031,   131072,   165140,   208063,  262144,  330280,  416127,  524287,  660561,  832255,
+    1048576,  1321122,  1664510,  2097152, 2642245, 3329021, 4194304, 5284491, 6658042, 8388607,
+    10568983, 13316085, 16777216, 0
 };
 
 #define FIRSTIDX 9
 /* note that magicints[FIRSTIDX-1] == 0 */
-#define LASTIDX static_cast<int>((sizeof(magicints) / sizeof(*magicints)))
+/* Frames where all atoms are far apart are written with LASTIDX. It has no size, so
+ * magicints[LASTIDX] == 0 and no atom is stored as a small difference.
+ */
+#define LASTIDX static_cast<int>((sizeof(magicints) / sizeof(*magicints)) - 1)
+
+/* More than the decoder can read from the buffer in one pass of its loop: 3 * 32 bits for
+ * an atom, 6 bits for the run and 72 bits for each of at most 10 atoms of the run.
+ */
+static constexpr std::size_t c_maxBytesPerPass = 128;
 
 
 struct DataBuffer
@@ -163,7 +171,8 @@ static int sizeofint(const int size)
     while (size >= num && num_of_bits < 4 * CHAR_BIT)
     {
         num_of_bits++;
-        num <<= 1;
+        // The sign bit counts as negative, so sizes from 2^30 take 32 bits. Files depend on that.
+        num = static_cast<int>(static_cast<unsigned int>(num) << 1);
     }
     return num_of_bits;
 }
@@ -312,7 +321,7 @@ static int receivebits(struct DataBuffer* buffer, int num_of_bits)
 
     int          num, lastbits;
     unsigned int lastbyte;
-    int          mask = (1 << num_of_bits) - 1;
+    const int mask = static_cast<int>((std::uint64_t(1) << num_of_bits) - 1); // for up to 32 bits
 
     lastbits = buffer->lastbits;
     lastbyte = buffer->lastbyte;
@@ -358,7 +367,7 @@ static void receiveints(struct DataBuffer* buffer,
                         int                nums[])
 {
     int bytes[32];
-    int i, j, num_of_bytes, p, num;
+    int i, j, num_of_bytes, p;
 
     bytes[0] = bytes[1] = bytes[2] = bytes[3] = 0;
     num_of_bytes                              = 0;
@@ -373,13 +382,7 @@ static void receiveints(struct DataBuffer* buffer,
     }
     for (i = num_of_ints - 1; i > 0; i--)
     {
-        if (sizes[i] == 0)
-        {
-            fprintf(stderr, "Cannot read trajectory, file possibly corrupted.");
-            exit(1);
-        }
-
-        num = 0;
+        unsigned int num = 0;
         for (j = num_of_bytes - 1; j >= 0; j--)
         {
             num      = (num << CHAR_BIT) | bytes[j];
@@ -392,6 +395,12 @@ static void receiveints(struct DataBuffer* buffer,
     nums[0] = bytes[0] | (bytes[1] << CHAR_BIT) | (bytes[2] << 2 * CHAR_BIT) | (bytes[3] << 3 * CHAR_BIT);
 }
 
+//! Adds integers from a file, which can overflow when the file is damaged
+static int addWithWrapping(int a, int b)
+{
+    return static_cast<int>(static_cast<unsigned int>(a) + static_cast<unsigned int>(b));
+}
+
 /*____________________________________________________________________________
  |
  | xdr3dfcoord - read or write compressed 3d coordinates to xdr file.
@@ -399,9 +408,8 @@ static void receiveints(struct DataBuffer* buffer,
  | this routine reads or writes (depending on how you opened the file with
  | xdropen() ) a large number of 3d coordinates (stored in *fp).
  | The number of coordinates triplets to write is given by *size. On
- | read this number may be zero, in which case it reads as many as were written
- | or it may specify the number if triplets to read (which should match the
- | number written).
+ | read it is the number of triplets that fit in *fp, and is set to the number
+ | that was read. Returns 0 when the data can not be read or is not valid.
  | Compression is achieved by first converting all floating numbers to integer
  | using multiplication by *precision and rounding to the nearest integer.
  | Then the minimum and maximum value are calculated to determine the range.
@@ -427,7 +435,7 @@ int xdr3dfcoord(XDR* xdrs, float* fp, int* size, float* precision, int magic_num
     /* preallocate a small buffer and ip on the stack - if we need more
        we can always malloc(). This is faster for small values of size: */
     std::size_t prealloc_size = 3 * 16;
-    int         prealloc_ip[3 * 16], prealloc_buf[3 * 20];
+    int         prealloc_ip[3 * 16], prealloc_buf[3 * 20 + c_maxBytesPerPass / XDR_INT_SIZE];
     int         we_should_free = 0;
 
     int          minint[3], maxint[3], mindiff, *lip, diff;
@@ -868,13 +876,17 @@ int xdr3dfcoord(XDR* xdrs, float* fp, int* size, float* precision, int magic_num
         {
             return 0;
         }
-        if (*size != 0 && lsize != *size)
+        if (lsize != *size)
         {
             fprintf(stderr,
                     "wrong number of coordinates in xdr3dfcoord; "
                     "%d arg vs %d in file",
                     *size,
                     lsize);
+        }
+        if (lsize < 0 || lsize > *size)
+        {
+            return 0;
         }
         *size = lsize;
         size3 = static_cast<std::size_t>(*size) * 3;
@@ -894,21 +906,32 @@ int xdr3dfcoord(XDR* xdrs, float* fp, int* size, float* precision, int magic_num
 
         if (size3 <= prealloc_size)
         {
+            bufsize     = 3 * 20 * XDR_INT_SIZE;
             ip          = prealloc_ip;
             buffer.data = reinterpret_cast<unsigned char*>(prealloc_buf);
         }
         else
         {
             we_should_free = 1;
-            bufsize        = size3 * 1.2;
+            bufsize        = static_cast<std::size_t>(size3 * 1.2) * XDR_INT_SIZE;
             ip             = reinterpret_cast<int*>(std::malloc(size3 * sizeof(*ip)));
-            buffer.data    = reinterpret_cast<unsigned char*>(std::malloc(bufsize * XDR_INT_SIZE));
+            buffer.data = reinterpret_cast<unsigned char*>(std::malloc(bufsize + c_maxBytesPerPass));
             if (ip == nullptr || buffer.data == nullptr)
             {
                 fprintf(stderr, "malloc failed\n");
                 std::exit(1);
             }
         }
+
+        const auto freeAndFail = [we_should_free, ip, data = buffer.data]()
+        {
+            if (we_should_free)
+            {
+                std::free(ip);
+                std::free(data);
+            }
+            return 0;
+        };
 
         buffer.index    = 0;
         buffer.lastbits = 0;
@@ -926,9 +949,14 @@ int xdr3dfcoord(XDR* xdrs, float* fp, int* size, float* precision, int magic_num
             return 0;
         }
 
-        sizeint[0] = maxint[0] - minint[0] + 1;
-        sizeint[1] = maxint[1] - minint[1] + 1;
-        sizeint[2] = maxint[2] - minint[2] + 1;
+        sizeint[0] = static_cast<unsigned int>(maxint[0]) - static_cast<unsigned int>(minint[0]) + 1;
+        sizeint[1] = static_cast<unsigned int>(maxint[1]) - static_cast<unsigned int>(minint[1]) + 1;
+        sizeint[2] = static_cast<unsigned int>(maxint[2]) - static_cast<unsigned int>(minint[2]) + 1;
+
+        if (sizeint[0] == 0 || sizeint[1] == 0 || sizeint[2] == 0)
+        {
+            return freeAndFail();
+        }
 
         /* check if one of the sizes is to big to be multiplied */
         if ((sizeint[0] | sizeint[1] | sizeint[2]) > 0xffffff)
@@ -951,6 +979,11 @@ int xdr3dfcoord(XDR* xdrs, float* fp, int* size, float* precision, int magic_num
                 std::free(buffer.data);
             }
             return 0;
+        }
+
+        if (smallidx < FIRSTIDX || smallidx > LASTIDX)
+        {
+            return freeAndFail();
         }
 
         smaller      = magicints[std::max(FIRSTIDX, smallidx - 1)] / 2;
@@ -980,8 +1013,14 @@ int xdr3dfcoord(XDR* xdrs, float* fp, int* size, float* precision, int magic_num
             return 0;
         }
 
+        const std::size_t dataSize = buffer.index;
+        if (dataSize > bufsize)
+        {
+            return freeAndFail();
+        }
+
         offset = 0;
-        remain = buffer.index;
+        remain = dataSize;
 
         do
         {
@@ -1002,6 +1041,8 @@ int xdr3dfcoord(XDR* xdrs, float* fp, int* size, float* precision, int magic_num
             }
             return 0;
         }
+
+        std::memset(buffer.data + dataSize, 0, c_maxBytesPerPass);
 
         buffer.index    = 0;
         buffer.lastbits = 0;
@@ -1028,9 +1069,9 @@ int xdr3dfcoord(XDR* xdrs, float* fp, int* size, float* precision, int magic_num
             }
 
             i++;
-            thiscoord[0] += minint[0];
-            thiscoord[1] += minint[1];
-            thiscoord[2] += minint[2];
+            thiscoord[0] = addWithWrapping(thiscoord[0], minint[0]);
+            thiscoord[1] = addWithWrapping(thiscoord[1], minint[1]);
+            thiscoord[2] = addWithWrapping(thiscoord[2], minint[2]);
 
             prevcoord[0] = thiscoord[0];
             prevcoord[1] = thiscoord[1];
@@ -1048,14 +1089,21 @@ int xdr3dfcoord(XDR* xdrs, float* fp, int* size, float* precision, int magic_num
             }
             if (run > 0)
             {
+                if (run / 3 > lsize - i || magicints[smallidx] == 0)
+                {
+                    return freeAndFail();
+                }
                 thiscoord += 3;
                 for (k = 0; k < run; k += 3)
                 {
                     receiveints(&buffer, 3, smallidx, sizesmall, thiscoord);
                     i++;
-                    thiscoord[0] += prevcoord[0] - smallnum;
-                    thiscoord[1] += prevcoord[1] - smallnum;
-                    thiscoord[2] += prevcoord[2] - smallnum;
+                    thiscoord[0] =
+                            addWithWrapping(thiscoord[0], addWithWrapping(prevcoord[0], -smallnum));
+                    thiscoord[1] =
+                            addWithWrapping(thiscoord[1], addWithWrapping(prevcoord[1], -smallnum));
+                    thiscoord[2] =
+                            addWithWrapping(thiscoord[2], addWithWrapping(prevcoord[2], -smallnum));
                     if (k == 0)
                     {
                         /* interchange first with second atom for better
@@ -1092,6 +1140,10 @@ int xdr3dfcoord(XDR* xdrs, float* fp, int* size, float* precision, int magic_num
                 *lfp++ = thiscoord[2] * inv_precision;
             }
             smallidx += is_smaller;
+            if (buffer.index > dataSize || smallidx < FIRSTIDX || smallidx > LASTIDX)
+            {
+                return freeAndFail();
+            }
             if (is_smaller < 0)
             {
                 smallnum = smaller;

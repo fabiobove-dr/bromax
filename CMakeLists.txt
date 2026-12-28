@@ -849,6 +849,8 @@ endif()
 
 option(GMX_BUILD_UNITTESTS "Build unit tests with BUILD_TESTING" ON)
 mark_as_advanced(GMX_BUILD_UNITTESTS)
+option(GMX_BUILD_FUZZERS "Add targets that test file readers with libFuzzer, needs Clang" OFF)
+mark_as_advanced(GMX_BUILD_FUZZERS)
 gmx_add_cache_dependency(GMX_BUILD_UNITTESTS BOOL BUILD_TESTING OFF)
 
 ########################################################################
