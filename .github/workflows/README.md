@@ -49,10 +49,17 @@ database; it cannot replace CUDA/HIP/SYCL/OpenCL configuration checks. Compiler
 cache entries are shared with the equivalent Linux Clang Release build.
 
 Run helper tests locally with `python3 .github/scripts/test_pr_quality.py`.
+`python3 .github/scripts/ci_timing.py <run id>...` prints the duration of every job
+and of its longer steps for the given runs, as tab-separated rows, with the time
+from the start of a run to the end of its last job. It needs an authenticated
+`gh`. These are CI latencies; they say nothing about simulation performance.
 The stable final check verifies that requested matrix coverage passed and that
 only intentionally skipped jobs were skipped.
 
 Compiler caches are separated by compiler/build mode and CMake configuration.
+Each build resets the ccache counters, so the statistics step of a job shows the
+hits and misses of that run only. Debug builds may keep 1 GB of objects, the
+other builds 600 MB.
 Linux jobs upload JUnit results, CTest output, configure/build/test logs and
 CMake diagnostics for seven days, including failed runs. Windows/macOS jobs
 retain CTest and CMake diagnostics.
