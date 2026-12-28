@@ -221,26 +221,15 @@ private:
 };
 
 /*! \brief Run grompp for a normal mdrun, the same mdrun stopping part
- * way, doing a continuation, and compare the results. */
+ * way, doing a continuation, and compare the results.
+ *
+ * The caller chooses the topology and coordinate files of \p runner. */
 void runTest(TestFileManager*            fileManager,
              SimulationRunner*           runner,
-             const std::string&          simulationName,
              const MdpFieldValues&       mdpFieldValues,
              const bool                  requestReproducibility,
              const EnergyTermsToCompare& energyTermsToCompare)
 {
-    int numRanksAvailable = getNumberOfTestMpiRanks();
-    if (!isNumberOfPpRanksSupported(simulationName, numRanksAvailable))
-    {
-        fprintf(stdout,
-                "Test system '%s' cannot run with %d ranks.\n"
-                "The supported numbers are: %s\n",
-                simulationName.c_str(),
-                numRanksAvailable,
-                reportNumbersOfPpRanksSupported(simulationName).c_str());
-        return;
-    }
-
     // prepare some names for files to use with the two mdrun calls
     std::string fullRunTprFileName = fileManager->getTemporaryFilePath("full.tpr").string();
     std::string firstPartRunTprFileName = fileManager->getTemporaryFilePath("firstpart.tpr").string();
@@ -257,7 +246,6 @@ void runTest(TestFileManager*            fileManager,
         // tests always expect the right number.
         CommandLine caller;
         caller.append("grompp");
-        runner->useTopGroAndNdxFromDatabase(simulationName);
         runner->useStringAsMdpFile(prepareMdpFileContents(mdpFieldValues));
         runner->tprFileName_ = fullRunTprFileName;
         EXPECT_EQ(0, runner->callGrompp(caller));
@@ -271,7 +259,6 @@ void runTest(TestFileManager*            fileManager,
         // tests always expect the right number.
         CommandLine caller;
         caller.append("grompp");
-        runner->useTopGroAndNdxFromDatabase(simulationName);
         auto firstPartMdpFieldValues      = mdpFieldValues;
         firstPartMdpFieldValues["nsteps"] = splitPoint;
         runner->useStringAsMdpFile(prepareMdpFileContents(firstPartMdpFieldValues));
@@ -356,9 +343,7 @@ void runTest(TestFileManager*            fileManager,
  * the checkpoint.
  *
  * \todo Is there value in testing with mdrun -reprod? As well as
- * without it?
- *
- * \todo Add FEP case. */
+ * without it? */
 class MdrunNoAppendContinuationIsExact :
     public MdrunTestFixture,
     public ::testing::WithParamInterface<std::tuple<std::string, std::string, std::string, std::string, MdpParameterDatabase, bool>>
@@ -504,7 +489,61 @@ TEST_P(MdrunNoAppendContinuationIsExact, WithinTolerances)
                                               1e-12, ulpToleranceInMixed, ulpToleranceInDouble) });
     }
 
-    runTest(&fileManager_, &runner_, simulationName, mdpFieldValues, binaryReproducible, energyTermsToCompare);
+    int numRanksAvailable = getNumberOfTestMpiRanks();
+    if (!isNumberOfPpRanksSupported(simulationName, numRanksAvailable))
+    {
+        fprintf(stdout,
+                "Test system '%s' cannot run with %d ranks.\n"
+                "The supported numbers are: %s\n",
+                simulationName.c_str(),
+                numRanksAvailable,
+                reportNumbersOfPpRanksSupported(simulationName).c_str());
+        return;
+    }
+
+    runner_.useTopGroAndNdxFromDatabase(simulationName);
+    runTest(&fileManager_, &runner_, mdpFieldValues, binaryReproducible, energyTermsToCompare);
+}
+
+//! Test fixture for exact continuation with lambda that changes during the simulation
+class SlowGrowthContinuationIsExact :
+    public MdrunTestFixture,
+    public ::testing::WithParamInterface<const char*>
+{
+};
+
+/* Acetamide with constrained bonds is decoupled from water that uses SETTLE, with soft-core
+ * interactions. The value of lambda after the restart depends on the step in the checkpoint.
+ */
+TEST_P(SlowGrowthContinuationIsExact, WithinTolerances)
+{
+    const std::string directory = "freeenergy/coulandvdwtogether";
+    runner_.topFileName_ = TestFileManager::getInputFilePath(directory + "/topol.top").string();
+    runner_.groFileName_ = TestFileManager::getInputFilePath(directory + "/conf.gro").string();
+
+    // Start from the common settings, all settings that depend on the system are replaced
+    MdpFieldValues mdpFieldValues =
+            prepareMdpFieldValues("argon12", GetParam(), "no", "no", MdpParameterDatabase::Default);
+    mdpFieldValues["constraints"]     = "all-bonds";
+    mdpFieldValues["coulombtype"]     = "PME";
+    mdpFieldValues["free-energy"]     = "yes";
+    mdpFieldValues["init-lambda"]     = "0.4";
+    mdpFieldValues["delta-lambda"]    = "0.01";
+    mdpFieldValues["sc-alpha"]        = "0.5";
+    mdpFieldValues["couple-moltype"]  = "ASN";
+    mdpFieldValues["couple-lambda0"]  = "vdw-q";
+    mdpFieldValues["couple-lambda1"]  = "none";
+    mdpFieldValues["couple-intramol"] = "no";
+
+    // The runs use -reprod, so the results should be identical
+    EnergyTermsToCompare energyTermsToCompare;
+    for (const auto term : { InteractionFunction::PotentialEnergy,
+                             InteractionFunction::KineticEnergy,
+                             InteractionFunction::dVremainingdLambda })
+    {
+        energyTermsToCompare.insert({ interaction_function[term].longname, ulpTolerance(0) });
+    }
+    runTest(&fileManager_, &runner_, mdpFieldValues, true, energyTermsToCompare);
 }
 
 // TODO The time for OpenCL kernel compilation means these tests time
@@ -596,7 +635,12 @@ INSTANTIATE_TEST_SUITE_P(ExpandedEnsemble,
                                             ::testing::Values(MdpParameterDatabase::ExpandedEnsemble),
                                             ::testing::Values(true)));
 
+INSTANTIATE_TEST_SUITE_P(Integrators,
+                         SlowGrowthContinuationIsExact,
+                         ::testing::Values("md", "md-vv", "sd"));
+
 #else
+GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(SlowGrowthContinuationIsExact);
 GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(MdrunNoAppendContinuationIsExact);
 #endif
 

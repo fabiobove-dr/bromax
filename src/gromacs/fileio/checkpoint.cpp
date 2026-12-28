@@ -2764,9 +2764,13 @@ static void read_checkpoint(const std::filesystem::path& fn,
         check_match(fplog, *headerContents, reproducibilityRequested);
     }
 
-    ret             = do_cpt_state(&serializer, state, nullptr);
-    *init_fep_state = state->fep_state; /* there should be a better way to do this than setting it
-                                           here. Investigate for 5.0. */
+    ret = do_cpt_state(&serializer, state, nullptr);
+    // The modular simulator does not populate the state object, it stores the FEP state itself
+    if (!useModularSimulator)
+    {
+        *init_fep_state = state->fep_state; /* there should be a better way to do this than setting
+                                               it here. Investigate for 5.0. */
+    }
     if (ret)
     {
         cp_error();
