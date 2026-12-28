@@ -156,3 +156,77 @@ The `powersave` governor and laptop cooling make single runs vary by several
 percent, which is why every comparison alternates its variants and is repeated.
 On 2026-12-27 the CPU reached 97 to 100 °C and moved between 1.3 and 4.5 GHz
 during CPU-heavy runs, with the `power-saver` profile active.
+
+## Evidence file of one commit
+
+The checks of a commit write reports in four formats. `admin/evidence.py`
+reads them into one JSON file and prints that file as a table for a pull
+request, so that statuses and numbers are not copied by hand:
+
+```sh
+commit=$(git rev-parse HEAD)
+python3 admin/evidence.py collect --source "$commit" --output evidence.json \
+    --ctest gcc-release=build/junit.xml \
+    --reproducibility gcc-release=reproducibility/result.json \
+    --physical integrator=physical-validation.log \
+    --paired water=results/results.json \
+    --not-run 'cuda/qualification=no GPU on the hosted runners'
+python3 admin/evidence.py summary evidence.json --commit "$commit"
+python3 admin/evidence.py validate evidence.json --commit "$commit"
+```
+
+The source is the commit that was built and tested. In a pull request run of
+GitHub Actions that is the merge commit of the run (`GITHUB_SHA`), which the
+reproducibility reports record, and not the head of the branch.
+
+| Option | Report | Checks |
+| --- | --- | --- |
+| `--ctest` | the file of `ctest --output-junit` | one for the whole run |
+| `--reproducibility` | `result.json` of `admin/reproducibility/cpu.py` | one |
+| `--physical` | the log of `tests/physicalvalidation` | one for each test of each system |
+| `--paired` | `results.json` of `admin/benchmarks/paired.py` | one, never required |
+| `--not-run`, `--skip` | none, the caller gives the reason | one |
+
+A check has the status `pass` only if its report says so:
+
+- `fail`: the report names a failure;
+- `inconclusive`: the report is missing or cannot be read, a test in the
+  CTest file did not run, the reproducibility check ran a selection, or the
+  timing did not finish;
+- `not-run`: the caller states that the check could not run, for example
+  without a GPU;
+- `skip`: the caller states that the check does not apply to the change.
+
+The kind of a check says how to read a failure. A `deterministic` check
+compares with a fixed bound or byte for byte. A failed `statistical` check
+is a rejected hypothesis: it has to be repeated before it counts as a
+numerical defect. A `measurement` is a timing; it is never required and no
+performance claim follows from the table.
+
+`summary` and `validate` print nothing but errors, and fail, for a file that
+is not of this schema, has no full commit as source, has two checks with one
+id, lacks a field, has a number without unit, holds a report made for
+another commit, or names a report file that changed afterwards. With
+`--commit` they also fail for a file made for another commit.
+
+The schema is `bromax-evidence/1`:
+
+| Field | Content |
+| --- | --- |
+| `schema`, `source`, `created` | version, checked commit, UTC time of collection |
+| `checks[].id` | reader and label, with system and test for physical validation |
+| `checks[].kind` | `deterministic`, `statistical`, `measurement` or `unknown` |
+| `checks[].status` | `pass`, `fail`, `skip`, `not-run` or `inconclusive` |
+| `checks[].required` | false for timings |
+| `checks[].reason` | what failed or why there is no result |
+| `checks[].source` | the commit that the report records, or empty |
+| `checks[].equivalence` | optional: the tier that the check establishes, such as `bitwise` |
+| `checks[].metrics[]` | `id`, `value`, `unit`, optional `interval` |
+| `checks[].artifacts[]` | `path`, `sha256` and `bytes` of the report that was read |
+
+A later version only adds fields. A reader ignores fields it does not know
+and refuses a file with a higher version number.
+
+The file is an index of the reports and does not replace them: commands,
+logs and inputs stay in the reports, which the file names by hash. It does
+not decide a merge.
