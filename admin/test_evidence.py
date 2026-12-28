@@ -221,6 +221,10 @@ class EvidenceTests(unittest.TestCase):
             ],
         )
         self.assertEqual(evidence.validate(merged), [])
+        same_path = copy.deepcopy(merged["checks"][0])
+        same_path["id"], same_path["artifacts"][0]["sha256"] = "ctest/c", "0" * 64
+        merged["checks"].append(same_path)
+        self.assertIn("Reports read: 2,", evidence.summary(merged))
 
         broken = self.write("broken.json", "{")
         code, text, errors = self.run_tool("summary", broken)

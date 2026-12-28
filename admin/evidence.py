@@ -318,8 +318,9 @@ def summary(evidence):
         detail = "; ".join(filter(None, [reason, *numbers]))
         need = "yes" if check["required"] else "no"
         lines.append(f"| `{check['id']}` | {need} | {status} | {detail} |")
+    # Jobs of one run write their reports to the same paths
     reports = {
-        artifact["path"]: artifact["bytes"]
+        (artifact["path"], artifact["sha256"]): artifact["bytes"]
         for check in checks
         for artifact in check["artifacts"]
     }
