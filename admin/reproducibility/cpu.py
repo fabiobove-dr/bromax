@@ -39,7 +39,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "admin/benchmarks"))
-from paired import build_info, command, digest  # noqa: E402
+from paired import build_info, command, digest, selections  # noqa: E402
 from check import MANIFEST, check_corpus, select_cases  # noqa: E402
 
 
@@ -166,6 +166,7 @@ def run_case(case, source, executable, folder, seed, ranks, pme_ranks, threads):
         "steps": 200,
         "checkpoint_step": 100,
         "tpr_sha256": digest(folder / "system.tpr"),
+        "selected": selections((folder / "first/run.log").read_text()),
         "output_sha256": compare_outputs(folder),
     }
 
