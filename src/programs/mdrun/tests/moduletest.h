@@ -145,7 +145,7 @@ public:
     /*! \brief Convenience wrapper for calling mdrun for testing
      * with default command line */
     int callMdrun();
-    //! Calls convert-tpr on this rank to set a new number of steps in the tpr.
+    //! Calls convert-tpr (on rank 0, so all ranks must call this) to set a new number of steps in the tpr.
     int changeTprNsteps(int nsteps) const;
 
     //@{

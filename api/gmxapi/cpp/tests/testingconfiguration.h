@@ -120,7 +120,7 @@ public:
                                   steps,
                                   getTestStepSize()));
 
-        EXPECT_EQ(0, runner_.callGromppOnThisRank());
+        EXPECT_EQ(0, runner_.callGrompp());
     }
 
     //! Make the md arguments to work with
