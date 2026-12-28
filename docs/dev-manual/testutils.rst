@@ -215,7 +215,7 @@ the CPU, and the measured errors are stored as properties in the XML report of t
 
 ``src/programs/mdrun/tests/constraintresiduals.cpp`` checks simulations with constraints
 at time steps of 0.5, 1 and 2 fs. It measures the constrained lengths in the trajectory
-for LINCS and SETTLE, and checks that the fluctuations of the total energy are
+for LINCS, SHAKE and SETTLE, and checks that the fluctuations of the total energy are
 proportional to the square of the time step. The simulations are short, so they do not
 measure long-term energy drift, and the constraint virial is not checked.
 
