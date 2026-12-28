@@ -392,8 +392,9 @@ Performance and Run Control
         let :ref:`gmx mdrun` choose between the 4xN and 2x(N+N) SIMD CPU non-bonded
         kernels by timing both on a water benchmark system when the run starts,
         which takes about half a second. The default choice is kept unless the
-        other kernel is at least 5% faster, and the timings are written to the
-        log file. Ignored with ``-reprod``, when ``GMX_NBNXM_SIMD_2XNN`` or
+        other kernel saves at least 5% of the time with 95% confidence. The
+        timings, the saving with its lower limit and the time that the
+        calibration took are written to the log file. Ignored with ``-reprod``, when ``GMX_NBNXM_SIMD_2XNN`` or
         ``GMX_NBNXM_SIMD_4XN`` is set and when only one of the two kernels is
         available. The choice depends on timing, so it can differ between
         invocations, a continuation included, and between ranks; results are

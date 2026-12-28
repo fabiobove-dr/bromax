@@ -319,7 +319,7 @@ static NbnxmKernelType tuneNbnxmKernelCpuSimdType(const NbnxmKernelSetup& fallba
     // reach a steady clock frequency after the idle time of the setup.
     AutotuneSettings settings;
     settings.numWarmupRuns     = 30;
-    settings.numSamples        = 31;
+    settings.numSamples        = 16;
     settings.timeBudgetSeconds = 2;
 
     const AutotuneResult result = autotune(candidates, fallbackIndex, runIsReproducible, settings);
