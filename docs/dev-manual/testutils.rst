@@ -185,6 +185,28 @@ Here are some things to keep in mind when working with the unit tests:
 
 .. include:: /fragments/doxygen-links.rst
 
+Checking forces against independent results
+-------------------------------------------
+
+Most simulation tests compare |Gromacs| with stored output of |Gromacs|, so they
+do not detect an error that was already present when the output was stored.
+``src/programs/mdrun/tests/forceconsistency.cpp`` compares the energy, forces and
+virial with results that do not depend on earlier output:
+
+* ``DirectSumTest`` uses a double-precision sum over all pairs that is implemented in
+  the test. It covers Lennard-Jones, reaction-field and Ewald interactions,
+  exclusions, 1-4 interactions, and rectangular and triclinic boxes. The tolerances
+  are 1.2e-5 for reaction field in mixed precision and 4e-8 in double precision,
+  relative to the RMS force, and are larger for PME because of its grid.
+* ``FiniteDifferenceTest`` compares the forces and the virial with differences of the
+  energy for displaced coordinates and strained boxes. A new interaction
+  function can be tested by adding a system to its list.
+
+Finite differences only show that the force belongs to the energy. They do not detect
+an interaction that is missing in both, and in mixed precision they do not
+detect relative force errors well below 1e-3. The tests run on one rank on
+the CPU, and the measured errors are stored as properties in the XML report of the test.
+
 MPI tests
 ---------
 

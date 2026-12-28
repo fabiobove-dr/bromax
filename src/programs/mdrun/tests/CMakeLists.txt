@@ -129,6 +129,7 @@ gmx_add_gtest_executable(${exename}
     CPP_SOURCE_FILES
         dispersion_correction.cpp
         ewaldsurfaceterm.cpp
+        forceconsistency.cpp
         # pseudo-library for code for mdrun
         $<TARGET_OBJECTS:mdrun_objlib>
     )
