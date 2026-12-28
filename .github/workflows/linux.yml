@@ -33,7 +33,9 @@ jobs:
       CXX: ${{ matrix.compiler == 'gcc' && 'g++-13' || 'clang++-18' }}
       CCACHE_DIR: ${{ github.workspace }}/.ccache
       CCACHE_BASEDIR: ${{ github.workspace }}
-      CCACHE_MAXSIZE: 600M
+      # A gcc Debug build did not fit in 600M: ccache then removed and recompiled
+      # about a tenth of the objects in every run
+      CCACHE_MAXSIZE: ${{ matrix.build_type == 'Debug' && '1G' || '600M' }}
       OMP_NUM_THREADS: 2
       CI_JOB_ID: ${{ github.run_id }}
       OMPI_MCA_rmaps_base_oversubscribe: '1'
@@ -81,7 +83,10 @@ jobs:
             -DGMX_THREAD_MPI="$THREAD_MPI" -DGMX_MPI="$EXTERNAL_MPI" -DGMX_DOUBLE="$DOUBLE_PRECISION" \
             -DGMX_BUILD_UNITTESTS=ON -DREGRESSIONTEST_DOWNLOAD=ON 2>&1 | tee configure.log
       - name: Build
-        run: cmake --build build --target all tests --parallel 2 2>&1 | tee build.log
+        run: |
+          # the restored cache carries the counters of earlier runs
+          ccache --zero-stats
+          cmake --build build --target all tests --parallel 2 2>&1 | tee build.log
       # Tests use more threads than the runner has cores. By default the GCC OpenMP
       # runtime spins while it waits and takes the cores from threads that have work.
       # Not set for the whole job: the reproducibility check rejects OpenMP overrides.

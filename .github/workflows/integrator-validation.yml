@@ -60,6 +60,7 @@ jobs:
             -DGMX_THREAD_MPI=OFF -DGMX_MPI=OFF \
             -DGMX_BUILD_UNITTESTS=ON -DREGRESSIONTEST_DOWNLOAD=OFF \
             2>&1 | tee physical-configure.log
+          ccache --zero-stats
           cmake --build build --target gmx --parallel 2 2>&1 | tee physical-build.log
           ccache --show-stats
       - name: Run published integrator convergence validation

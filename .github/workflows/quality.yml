@@ -51,6 +51,7 @@ jobs:
         run: |
           python .github/scripts/test_pr_quality.py
           python .github/scripts/test_check_simd.py
+          python .github/scripts/test_ci_timing.py
       - name: Classify changes against the Bromax merge base
         id: changes
         env:
