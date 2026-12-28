@@ -77,8 +77,11 @@ jobs:
             -DGMX_BUILD_UNITTESTS=ON -DREGRESSIONTEST_DOWNLOAD=ON 2>&1 | tee configure.log
       - name: Build
         run: cmake --build build --target all tests --parallel 2 2>&1 | tee build.log
+      # Tests use more threads than the runner has cores. By default the GCC OpenMP
+      # runtime spins while it waits and takes the cores from threads that have work.
+      # Not set for the whole job: the reproducibility check rejects OpenMP overrides.
       - name: Test
-        run: env -u OMP_NUM_THREADS ctest --test-dir build --output-on-failure --no-tests=error --parallel 2 --output-junit junit.xml 2>&1 | tee test.log
+        run: env -u OMP_NUM_THREADS OMP_WAIT_POLICY=passive ctest --test-dir build --output-on-failure --no-tests=error --parallel 2 --output-junit junit.xml 2>&1 | tee test.log
       - name: Check which SIMD nonbonded kernels ran
         if: matrix.mode == 'simd'
         run: python3 .github/scripts/check_simd.py --build build
@@ -86,7 +89,7 @@ jobs:
         if: matrix.mode == 'simd'
         env:
           GMX_NBNXM_SIMD_2XNN: '1'
-        run: env -u OMP_NUM_THREADS ctest --test-dir build --tests-regex 'Mdrun|Minimize|GmxlibTests' --output-on-failure --no-tests=error --parallel 2 --output-junit junit-2xmm.xml 2>&1 | tee test-2xmm.log
+        run: env -u OMP_NUM_THREADS OMP_WAIT_POLICY=passive ctest --test-dir build --tests-regex 'Mdrun|Minimize|GmxlibTests' --output-on-failure --no-tests=error --parallel 2 --output-junit junit-2xmm.xml 2>&1 | tee test-2xmm.log
       - name: Check CPU reproducibility and checkpoint restart
         if: matrix.build_type == 'Release' && (matrix.mode == 'thread-mpi' || matrix.mode == 'simd')
         run: |
