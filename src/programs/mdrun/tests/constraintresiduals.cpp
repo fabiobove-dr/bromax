@@ -131,8 +131,15 @@ const std::array<TimeStep, 3> c_timeSteps = {
     { { 100, 5e-5, 1.2e-5 }, { 200, 2e-5, 3e-6 }, { 400, 1e-5, 1.6e-6 } }
 };
 
-//! Parameter: the integrator
-class ConstraintResidualsTest : public MdrunTestFixture, public ::testing::WithParamInterface<const char*>
+//! The integrator and the algorithm for the constraints of the solute
+struct Settings
+{
+    const char* name;
+    const char* integrator;
+    const char* algorithm;
+};
+
+class ConstraintResidualsTest : public MdrunTestFixture, public ::testing::WithParamInterface<Settings>
 {
 public:
     //! Stores the value in the XML report and checks that it is within the limits
@@ -161,11 +168,12 @@ TEST_P(ConstraintResidualsTest, WithinTolerance)
         const int    numSteps     = timeStep.numSteps;
         const double femtoseconds = 200.0 / numSteps;
         // The interactions are smooth at the cutoff, so that they do not disturb the energy
-        runner_.useStringAsMdpFile(formatString("integrator = %s\ndt = %g\nnsteps = %d\n",
-                                                GetParam(),
+        runner_.useStringAsMdpFile(formatString("integrator = %s\nconstraint-algorithm = %s\ndt = %g\nnsteps = %d\n",
+                                                GetParam().integrator,
+                                                GetParam().algorithm,
                                                 femtoseconds / 1000,
                                                 numSteps)
-                                   + "constraints = all-bonds\nconstraint-algorithm = lincs\n"
+                                   + "constraints = all-bonds\n"
                                      "nstcalcenergy = 1\nnstenergy = 1\nnstxout = 1\n"
                                      "comm-mode = none\n"
                                      "verlet-buffer-tolerance = -1\nnstlist = 5\nrlist = 1.0\n"
@@ -240,8 +248,10 @@ TEST_P(ConstraintResidualsTest, WithinTolerance)
         fluctuations.push_back(std::sqrt(sumSquares / energies.size()));
 
         const std::string suffix = formatString("%gfs", femtoseconds);
-        check("LincsMax" + suffix, constraintResidual.max, 0, timeStep.lincsMax);
-        check("LincsRms" + suffix, constraintResidual.rms(), 0, timeStep.lincsRms);
+        // SHAKE iterates until all deviations are within shake-tol, which is 1e-4 by default
+        const bool useShake = std::string(GetParam().algorithm) == "shake";
+        check("ConstraintMax" + suffix, constraintResidual.max, 0, useShake ? 1.05e-4 : timeStep.lincsMax);
+        check("ConstraintRms" + suffix, constraintResidual.rms(), 0, useShake ? 6e-5 : timeStep.lincsRms);
         // SETTLE is exact, so only rounding remains
         check("SettleMax" + suffix, settleResidual.max, 0, GMX_DOUBLE ? 5e-14 : 1e-5);
         check("SettleRms" + suffix, settleResidual.rms(), 0, GMX_DOUBLE ? 3e-15 : 1.5e-6);
@@ -254,11 +264,14 @@ TEST_P(ConstraintResidualsTest, WithinTolerance)
     }
 }
 
-INSTANTIATE_TEST_SUITE_P(Integrators,
+const Settings c_settings[] = { { "MdLincs", "md", "lincs" },
+                                { "MdVvLincs", "md-vv", "lincs" },
+                                { "MdShake", "md", "shake" } };
+
+INSTANTIATE_TEST_SUITE_P(Algorithms,
                          ConstraintResidualsTest,
-                         ::testing::Values("md", "md-vv"),
-                         [](const auto& testInfo)
-                         { return std::string(testInfo.param) == "md" ? "Md" : "MdVv"; });
+                         ::testing::ValuesIn(c_settings),
+                         [](const auto& testInfo) { return std::string(testInfo.param.name); });
 
 } // namespace
 } // namespace test

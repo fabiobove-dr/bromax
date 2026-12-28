@@ -1080,12 +1080,17 @@ int Mdrunner::mdrunner()
         useDDWithSingleRank = std::strtol(ddSingleRankEnv, nullptr, 10);
     }
 
+    // With DD, SHAKE needs update groups, so SHAKE without these only works without DD
+    const bool shakePreventsDD =
+            inputrec->eConstrAlg == ConstraintAlgorithm::Shake
+            && (doRerun || std::holds_alternative<std::string>(makeUpdateGroupingsPerMoleculeType(mtop)));
+
     // The overhead of DD partitioning is only compensated when we have both non-bondeds and PME on the CPU
     const bool useDomainDecomposition =
             canUseDomainDecomposition
             && (simulationIsParallel
                 || (!useGpuForNonbonded && usingFullElectrostatics(inputrec->coulombtype)
-                    && useDDWithSingleRank != 0)
+                    && !shakePreventsDD && useDDWithSingleRank != 0)
                 || useDDWithSingleRank == 1);
 
     ObservablesReducerBuilder observablesReducerBuilder;

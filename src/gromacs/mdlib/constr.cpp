@@ -1191,7 +1191,8 @@ Constraints::Impl::Impl(const gmx_mtop_t&          mtop_p,
             {
                 gmx_fatal(FARGS,
                           "SHAKE is not supported with domain decomposition and constraints that "
-                          "cross domain boundaries, use LINCS");
+                          "cross domain boundaries, use LINCS%s",
+                          mpiComm.isParallel() ? "" : " or set the environment variable GMX_DD_SINGLE_RANK to 0");
             }
             if (nflexcon)
             {
