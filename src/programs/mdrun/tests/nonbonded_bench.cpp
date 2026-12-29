@@ -42,6 +42,8 @@
 
 #include "programs/mdrun/nonbonded_bench.h"
 
+#include "config.h"
+
 #include <functional>
 #include <memory>
 #include <string>
@@ -49,6 +51,7 @@
 #include <gtest/gtest.h>
 
 #include "gromacs/commandline/cmdlineoptionsmodule.h"
+#include "gromacs/utility/exceptions.h"
 #include "gromacs/utility/stringutil.h"
 #include "gromacs/utility/textreader.h"
 
@@ -73,6 +76,21 @@ TEST(NonbondedBenchTest, BasicEndToEndTest)
     EXPECT_EQ(0,
               gmx::test::CommandLineTestHelper::runModuleFactory(
                       &gmx::NonbondedBenchmarkInfo::create, &cmdline));
+}
+
+TEST(NonbondedBenchTest, RejectsUnavailableNumberOfThreads)
+{
+    for (const int numThreads : { 0, GMX_OPENMP ? -1 : 2 })
+    {
+        SCOPED_TRACE(formatString("-nt %d", numThreads));
+        const char* const command[] = { "nonbonded-benchmark" };
+        CommandLine       cmdline(command);
+        cmdline.addOption("-iter", 1);
+        cmdline.addOption("-nt", numThreads);
+        EXPECT_THROW_GMX(gmx::test::CommandLineTestHelper::runModuleFactory(
+                                 &gmx::NonbondedBenchmarkInfo::create, &cmdline),
+                         InconsistentInputError);
+    }
 }
 
 } // namespace

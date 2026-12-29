@@ -39,6 +39,8 @@
  */
 #include "gmxpre.h"
 
+#include "config.h"
+
 #include <functional>
 
 #include <gtest/gtest.h>
@@ -59,7 +61,7 @@ namespace
 void runKernelTwice(const NbnxmBenchMarkKernels kernel, const NbnxmBenchMarkCoulomb coulombType)
 {
     NbnxmKernelBenchOptions options;
-    options.numThreads   = 2;
+    options.numThreads   = GMX_OPENMP ? 2 : 1;
     options.nbnxmSimd    = kernel;
     options.coulombType  = coulombType;
     options.ewaldcoeff_q = calc_ewaldcoeff_q(options.pairlistCutoff, 1e-5);
