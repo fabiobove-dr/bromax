@@ -229,9 +229,10 @@ std::vector<RVec> readFrame(const std::filesystem::path& fileName)
 std::vector<RVec> clusteredPositions(int numAtoms)
 {
     std::vector<RVec> x;
+    x.reserve(numAtoms);
     for (int i = 0; i < numAtoms; i++)
     {
-        const real group = i / 3;
+        const int group = i / 3;
         x.emplace_back(0.3_real * group + 0.1_real * (i % 3), 0.2_real * group, 0.05_real * (i % 3));
     }
     return x;
@@ -245,6 +246,7 @@ TEST_F(XtcTest, ReadsBackPositionsThatAreFarApart)
     {
         SCOPED_TRACE(formatString("distance %g", distance));
         std::vector<RVec> x;
+        x.reserve(12);
         for (int i = 0; i < 12; i++)
         {
             x.emplace_back(distance * i, 0.0_real, 1.0_real);
