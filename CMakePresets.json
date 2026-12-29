@@ -73,6 +73,7 @@
     { "name": "simd", "configurePreset": "simd", "targets": ["all", "tests"] },
     { "name": "double", "configurePreset": "double", "targets": ["all", "tests"] },
     { "name": "mpi", "configurePreset": "mpi", "targets": ["all", "tests"] },
+    { "name": "fuzz", "configurePreset": "fuzz", "targets": ["all", "tests"] },
     { "name": "cuda", "configurePreset": "cuda", "targets": ["all", "tests"] }
   ],
   "testPresets": [
@@ -87,6 +88,7 @@
     { "name": "simd", "inherits": "base", "configurePreset": "simd" },
     { "name": "double", "inherits": "base", "configurePreset": "double" },
     { "name": "mpi", "inherits": "base", "configurePreset": "mpi" },
+    { "name": "fuzz", "inherits": "base", "configurePreset": "fuzz" },
     { "name": "cuda", "inherits": "base", "configurePreset": "cuda" }
   ]
 }
