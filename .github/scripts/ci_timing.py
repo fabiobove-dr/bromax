@@ -60,6 +60,8 @@ def seconds(start, end):
 
 def rows(run, jobs, shortest_step=10):
     jobs = [job for job in jobs if job["conclusion"] not in (None, "skipped")]
+    if not jobs:
+        return
     wall = max(seconds(run["run_started_at"], job["completed_at"]) for job in jobs)
     for job in jobs:
         steps = [

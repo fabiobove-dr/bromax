@@ -200,6 +200,8 @@ protected:
             for (int b = 0; b < DIM; b++)
             {
                 evaluation.virial[a][b] = energies.at("Vir-" + axes[a] + axes[b]);
+                // The checks take the maximum over the components, which can pass over a NaN
+                EXPECT_TRUE(std::isfinite(evaluation.virial[a][b])) << axes[a] << axes[b];
             }
         }
         return { configuration, evaluation };

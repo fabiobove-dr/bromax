@@ -106,6 +106,11 @@ class QualifyTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "1 values for 2"):
             wrong(forces=[1000.0])
 
+    def test_nan_in_a_later_frame_is_kept(self):
+        self.assertEqual(qualify.worst([0.0, 2.0, 1.0]), 2.0)
+        for frames in ([float("nan"), 0.0], [0.0, float("nan"), 0.0]):
+            self.assertEqual(qualify.beyond({"path": qualify.worst(frames)}), ["path"])
+
     def test_only_the_known_cufft_report_passes_memcheck(self):
         def status(tool, code, log):
             return qualify.classify(tool, code, log)[0]

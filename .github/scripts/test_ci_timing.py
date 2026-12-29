@@ -108,6 +108,10 @@ class TimingTest(unittest.TestCase):
             ],
         )
 
+    def test_run_without_a_finished_job_has_no_rows(self):
+        run = {"id": 7, "run_started_at": "2026-12-28T12:00:00Z"}
+        self.assertEqual(list(ci_timing.rows(run, [{"conclusion": None}])), [])
+
 
 if __name__ == "__main__":
     unittest.main()
