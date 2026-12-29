@@ -38,6 +38,7 @@ gmx_add_unit_test(FileIOTests fileio-test
     CPP_SOURCE_FILES
         checkpoint.cpp
         confio.cpp
+        enxio.cpp
         filemd5.cpp
         filetypes.cpp
         matio.cpp
@@ -56,7 +57,7 @@ target_link_libraries(fileio-test PRIVATE fileio legacy_api math)
 
 if (GMX_BUILD_FUZZERS)
     # The library has to be instrumented as well, see the preset "fuzz"
-    foreach(format xtc trr)
+    foreach(format edr trr xtc)
         add_executable(fuzz-${format} EXCLUDE_FROM_ALL fuzz_${format}.cpp)
         target_link_libraries(fuzz-${format} PRIVATE fileio legacy_api utility libgromacs)
         target_include_directories(fuzz-${format} PRIVATE ${PROJECT_SOURCE_DIR}/src/include ${CMAKE_BINARY_DIR}/src/include ${PROJECT_SOURCE_DIR}/src)
