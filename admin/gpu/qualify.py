@@ -165,13 +165,17 @@ def dump(executable, path, option):
     return frames
 
 
+def worst(values):
+    """Return the largest value, or NaN if there is one: max() can pass over it"""
+    values = list(values)
+    return float("nan") if any(x != x for x in values) else max(values)
+
+
 def deviation(reference, values, magnitude=MAGNITUDE):
     """Return the largest difference relative to the value or to the magnitude"""
     if len(reference) != len(values):
         raise ValueError(f"{len(values)} values for {len(reference)}")
-    # not max(): it can pass over a NaN
-    found = [abs(a - b) / max(magnitude, abs(a)) for a, b in zip(reference, values)]
-    return float("nan") if any(x != x for x in found) else max(found)
+    return worst(abs(a - b) / max(magnitude, abs(a)) for a, b in zip(reference, values))
 
 
 def compare_step(reference, frame):
@@ -304,7 +308,7 @@ class Case:
             if len(energies) != len(path):
                 raise ValueError(f"{len(energies)} evaluations of {len(path)} frames")
             # A rerun has the potential energy terms, not pressure or kinetic energy
-            found[run.name] = max(
+            found[run.name] = worst(
                 deviation(
                     [frame[term] for term in frame], [own[term] for term in frame]
                 )

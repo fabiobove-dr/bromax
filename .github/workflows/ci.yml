@@ -45,10 +45,25 @@ jobs:
           pattern: evidence-*
           merge-multiple: true
           path: parts
+      # The names follow the matrix of linux.yml. A record that is expected here
+      # but was not uploaded is listed as inconclusive.
       - name: Summarise what the jobs of this run checked
+        env:
+          BUILD: ${{ needs.quality.outputs.build }}
+          INTEGRATOR: ${{ needs.quality.outputs.integrator }}
         run: |
+          shopt -s nullglob
+          files=(parts/*.json)
+          if [ "$BUILD" = true ]; then
+            files+=(parts/evidence-linux-{gcc,clang}-{Release,Debug}-thread-mpi.json)
+            files+=(parts/evidence-linux-gcc-Release-{serial,mpi,double,simd}.json)
+            case "$GITHUB_EVENT_NAME" in
+              schedule|workflow_dispatch) files+=(parts/evidence-linux-clang-{ASAN,UBSAN}-thread-mpi.json) ;;
+            esac
+          fi
+          if [ "$INTEGRATOR" = true ]; then files+=(parts/evidence-integrator.json); fi
           parts=()
-          for file in parts/*.json; do parts+=(--evidence "$file"); done
+          for file in $(printf '%s\n' "${files[@]}" | sort -u); do parts+=(--evidence "$file"); done
           python3 admin/evidence.py collect --source "$GITHUB_SHA" --output evidence.json "${parts[@]}" \
             --not-run 'cuda/qualification=the hosted runners have no GPU'
           python3 admin/evidence.py summary evidence.json --commit "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
