@@ -48,6 +48,7 @@
 /* This file is completely threadsafe - keep it that way! */
 
 #include <cinttypes>
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -600,6 +601,7 @@ static void do_fepvals(gmx::ISerializer* serializer, t_lambda* fepvals, int file
         serializer->doReal(&rdum);
         fepvals->delta_lambda = rdum;
     }
+    checkInput(!std::isnan(fepvals->init_lambda_without_states), "initial lambda");
     if (file_version >= tpxv_Pre96Version79)
     {
         doCount(serializer, &fepvals->n_lambda, 8);
