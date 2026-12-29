@@ -45,9 +45,10 @@ READ THE INSTALLATION INSTRUCTIONS BEFORE CONTACTING US!
 There are also several other online resources available from the homepage, 
 and special information for developers.
 
-If you use GROMACS for research (or other purposes) make sure to reference
-the correct version of the code. The CITATION.cff file next to this README
-contains all metadata useful for citation.
+If you use Bromax for research (or other purposes), cite the commit you used
+and the GROMACS papers listed below. The CITATION.cff file next to this README
+has the metadata for both. CITATION-GROMACS.cff is the unchanged citation file
+of GROMACS 2026.3, for work that uses that release.
 
 For inherited build, code style and testing conventions, consult the upstream
 GROMACS developer guide:
@@ -120,6 +121,8 @@ To help us fund development, we humbly ask that you cite the GROMACS papers:
   M. J. Abraham, T. Murtola, R. Schulz, S. Páll, J. C. Smith, B. Hess, E. Lindahl,
   SoftwareX, 1, (2015), 19-25
   DOI: https://doi.org/10.1016/j.softx.2015.06.001
+
+The GROMACS authors close their README with this note about GROMACS:
 
 There are a lot of cool features we'd like to include in future versions,
 but our resources are limited. All kinds of donations are welcome, both in 
