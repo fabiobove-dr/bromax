@@ -48,11 +48,19 @@
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
+#include <limits>
+#include <optional>
 #include <string>
 #include <vector>
 
+#include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
+#include "gromacs/fileio/gmxfio.h"
+#include "gromacs/fileio/oenv.h"
+#include "gromacs/fileio/timecontrol.h"
+#include "gromacs/fileio/trxio.h"
+#include "gromacs/trajectory/trajectoryframe.h"
 #include "gromacs/utility/smalloc.h"
 #include "gromacs/utility/stringutil.h"
 #include "gromacs/utility/vectypes.h"
@@ -334,6 +342,89 @@ TEST_F(XtcTest, StopsOnImpossibleNumberOfAtoms)
         damage(fileName, { "atoms in the header", 4, numAtoms });
         GMX_EXPECT_DEATH_IF_SUPPORTED(readFrame(fileName), "Invalid number of atoms");
     }
+}
+
+//! Writes a frame of 12 atoms for each time
+void writeTimes(const std::filesystem::path& fileName, const std::vector<real>& times)
+{
+    const matrix            box = { { 3, 0, 0 }, { 0, 3, 0 }, { 0, 0, 3 } };
+    const std::vector<RVec> x   = clusteredPositions(12);
+    t_fileio*               fio = open_xtc(fileName, "w");
+    for (const real time : times)
+    {
+        ASSERT_TRUE(write_xtc(fio, gmx::ssize(x), 0, time, box, as_rvec_array(x.data()), 1000));
+    }
+    close_xtc(fio);
+}
+
+//! Seeks to \p seekTime after the first frame, returns the time of the frame there, if any
+std::optional<real> timeAfterSeek(const std::filesystem::path& fileName, const real seekTime)
+{
+    int                 numAtoms;
+    int64_t             step;
+    real                time;
+    real                precision;
+    matrix              box;
+    rvec*               x = nullptr;
+    gmx_bool            isOk;
+    t_fileio*           fio = open_xtc(fileName, "r");
+    std::optional<real> result;
+    if (read_first_xtc(fio, &numAtoms, &step, &time, box, &x, &precision, &isOk)
+        && xtc_seek_time(fio, seekTime, numAtoms, TRUE) == 0
+        && read_next_xtc(fio, numAtoms, &step, &time, box, x, &precision, &isOk))
+    {
+        result = time;
+    }
+    sfree(x);
+    close_xtc(fio);
+    return result;
+}
+
+TEST_F(XtcTest, SeeksToTime)
+{
+    const std::filesystem::path fileName = fileManager_.getTemporaryFilePath("times.xtc");
+    std::vector<real>           times    = { 0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20 };
+    writeTimes(fileName, times);
+    EXPECT_EQ(timeAfterSeek(fileName, 6), 6);
+    EXPECT_EQ(timeAfterSeek(fileName, 11), 12);
+    EXPECT_EQ(timeAfterSeek(fileName, 100), std::nullopt);
+
+    std::reverse(times.begin(), times.end());
+    writeTimes(fileName, times);
+    EXPECT_EQ(timeAfterSeek(fileName, 6), 6);
+    EXPECT_EQ(timeAfterSeek(fileName, 11), 10);
+}
+
+TEST_F(XtcTest, ReadsEachFrameOnceWhenTimesGoBack)
+{
+    const std::filesystem::path fileName = fileManager_.getTemporaryFilePath("times.xtc");
+    // As in a file made of overlapping parts
+    writeTimes(fileName, { 0, 2, 4, 3, 2, 8, 9, 1 });
+    TimeControl timeControl;
+    timeControl.begin = 3;
+    gmx_output_env_t* oenv;
+    output_env_init_default(&oenv);
+    t_trxstatus*      status;
+    t_trxframe        frame;
+    std::vector<real> times;
+    for (bool haveFrame = read_first_frame(oenv, &status, fileName, &frame, &timeControl, TRX_READ_X);
+         haveFrame && times.size() < 10;
+         haveFrame = read_next_frame(oenv, status, &frame))
+    {
+        times.push_back(frame.time);
+    }
+    // The search needs increasing times to find the first frame from the start time, which is 4 here
+    EXPECT_THAT(times, ::testing::ElementsAre(3, 8, 9));
+    sfree(frame.x);
+    close_trx(status);
+    output_env_done(oenv);
+}
+
+TEST_F(XtcTest, SeekFailsWhenATimeIsNotANumber)
+{
+    const std::filesystem::path fileName = fileManager_.getTemporaryFilePath("times.xtc");
+    writeTimes(fileName, std::vector<real>(11, std::numeric_limits<real>::quiet_NaN()));
+    EXPECT_EQ(timeAfterSeek(fileName, 6), std::nullopt);
 }
 
 } // namespace
