@@ -54,10 +54,12 @@
 #include "gromacs/fileio/xdr_serializer.h"
 #include "gromacs/serialization/inmemoryserializer.h"
 #include "gromacs/utility/arrayref.h"
+#include "gromacs/utility/exceptions.h"
 #include "gromacs/utility/fatalerror.h"
 #include "gromacs/utility/real.h"
 #include "gromacs/utility/vectypes.h"
 
+#include "testutils/testasserts.h"
 #include "testutils/testfilemanager.h"
 
 namespace gmx
@@ -516,6 +518,37 @@ TEST_F(CheckpointDataTest, EmptyVectorTest)
         readCheckpointData.arrayRef("empty vector of int", makeArrayRef(readInts));
         EXPECT_THAT(readInts, ::testing::ContainerEq(testInts));
     }
+}
+
+TEST_F(CheckpointDataTest, ThrowsOnEntriesThatDoNotFit)
+{
+    const std::vector<int> testInts = { 1, 2, 3 };
+    {
+        WriteCheckpointDataHolder writeCheckpointDataHolder;
+        WriteCheckpointData writeCheckpointData = writeCheckpointDataHolder.checkpointData("test");
+        writeCheckpointData.arrayRef("ints", makeConstArrayRef(testInts));
+        XdrSerializer serializer(filename_, "w");
+        writeCheckpointDataHolder.serialize(&serializer);
+    }
+    XdrSerializer            deserializer(filename_, "r");
+    ReadCheckpointDataHolder holder;
+    holder.deserialize(&deserializer);
+    EXPECT_THROW_GMX(static_cast<void>(holder.checkpointData("missing")), FileIOError);
+
+    const ReadCheckpointData data = holder.checkpointData("test");
+    EXPECT_EQ(data.arraySize("ints"), testInts.size());
+    int               scalar;
+    std::vector<int>  tooShort(2);
+    std::vector<real> reals(3);
+    std::vector<RVec> vectors(3);
+    tensor            matrix;
+    EXPECT_THROW_GMX(data.scalar("missing", &scalar), FileIOError);
+    EXPECT_THROW_GMX(data.scalar("ints", &scalar), FileIOError);
+    EXPECT_THROW_GMX(data.arrayRef("ints", makeArrayRef(tooShort)), FileIOError);
+    EXPECT_THROW_GMX(data.arrayRef("ints", makeArrayRef(reals)), FileIOError);
+    EXPECT_THROW_GMX(data.arrayRef("ints", makeArrayRef(vectors)), FileIOError);
+    EXPECT_THROW_GMX(data.tensor("ints", matrix), FileIOError);
+    EXPECT_THROW_GMX(data.subCheckpointData("ints"), FileIOError);
 }
 
 } // namespace

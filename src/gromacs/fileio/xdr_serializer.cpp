@@ -35,6 +35,10 @@
 
 #include "xdr_serializer.h"
 
+#include <cstring>
+
+#include <system_error>
+
 #include "gromacs/fileio/xdrf.h"
 #include "gromacs/utility/exceptions.h"
 #include "gromacs/utility/futil.h"
@@ -58,6 +62,11 @@ XdrSerializer::XdrSerializer(const std::filesystem::path& filename, const char* 
     {
         GMX_THROW(FileIOError("Failed to open XDR serializer to file " + filename.string()));
     }
+    if (reading_)
+    {
+        std::error_code error;
+        fileSize_ = std::filesystem::file_size(filename, error);
+    }
     const enum xdr_op xdrMode = reading_ ? XDR_DECODE : XDR_ENCODE;
     // Note there is no documented failure mode for this call
     xdrstdio_create(&xdr_, fp_, xdrMode);
@@ -67,6 +76,11 @@ XdrSerializer::~XdrSerializer()
 {
     xdr_destroy(&xdr_);
     gmx_ffclose(fp_);
+}
+
+bool XdrSerializer::canHold(const int64_t count, const int bytesPerItem) const
+{
+    return count >= 0 && static_cast<std::uintmax_t>(count) <= fileSize_ / bytesPerItem;
 }
 
 bool XdrSerializer::reading() const
@@ -352,6 +366,10 @@ void XdrSerializer::doString(std::string* value)
     }
     if (reading())
     {
+        if (stringLengthToSerialize < 1 || !canHold(stringLengthToSerialize - 1, 1))
+        {
+            GMX_THROW(FileIOError("Invalid string length in XDR file"));
+        }
         value->resize(stringLengthToSerialize - 1);
     }
     // This is guaranteed by the C++ standard to have a terminating
@@ -359,9 +377,14 @@ void XdrSerializer::doString(std::string* value)
     // access that null character, so long as we replace it when
     // writing.
     char* charPtr = value->data();
-    if (xdr_string(&xdr_, &charPtr, stringLengthToSerialize) == 0)
+    if (xdr_string(&xdr_, &charPtr, value->size()) == 0)
     {
         GMX_THROW(FileIOError("Failed to serialize string contents to XDR"));
+    }
+    if (reading())
+    {
+        // XDR stores a length as well, which can be shorter in a damaged file
+        value->resize(std::strlen(value->c_str()));
     }
 }
 

@@ -85,6 +85,11 @@ std::string simpleValueToString(const Any& value)
     {
         return toString(value.cast<unsigned char>());
     }
+    else if (value.isType<char>())
+    {
+        // As a number, because it can be a character that is not printable
+        return toString(static_cast<int>(value.cast<char>()));
+    }
     GMX_RELEASE_ASSERT(false, "Unknown value type");
     return std::string();
 }

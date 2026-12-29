@@ -44,6 +44,7 @@
 #include <vector>
 
 #include "gromacs/utility/compare.h"
+#include "gromacs/utility/exceptions.h"
 #include "gromacs/utility/gmxassert.h"
 #include "gromacs/utility/real.h"
 #include "gromacs/utility/strconvert.h"
@@ -144,10 +145,12 @@ void dumpKeyValueTree(TextWriter* writer, const KeyValueTreeObject& tree)
                 writer->writeString("[");
                 for (const auto& elem : value.asArray().values())
                 {
-                    GMX_RELEASE_ASSERT(
-                            !elem.isObject() && !elem.isArray(),
-                            "Only arrays of simple types and array of objects are implemented. "
-                            "Arrays of arrays and mixed arrays are not supported.");
+                    if (elem.isObject() || elem.isArray())
+                    {
+                        GMX_THROW(NotImplementedError(
+                                "Only arrays of simple types and array of objects are implemented. "
+                                "Arrays of arrays and mixed arrays are not supported."));
+                    }
                     writer->writeString(" ");
                     writer->writeString(simpleValueToString(elem));
                 }

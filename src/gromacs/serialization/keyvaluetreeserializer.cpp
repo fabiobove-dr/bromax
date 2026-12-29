@@ -45,6 +45,7 @@
 #include <vector>
 
 #include "gromacs/serialization/iserializer.h"
+#include "gromacs/utility/exceptions.h"
 #include "gromacs/utility/gmxassert.h"
 #include "gromacs/utility/keyvaluetree.h"
 #include "gromacs/utility/keyvaluetreebuilder.h"
@@ -121,6 +122,10 @@ struct SerializationTraits<KeyValueTreeObject>
         for (int i = 0; i < count; ++i)
         {
             serializer->doString(&key);
+            if (builder->keyExists(key))
+            {
+                GMX_THROW(InvalidInputError("Repeated key '" + key + "', the file is corrupted"));
+            }
             builder->addRawValue(key, ValueSerializer::deserialize(serializer));
         }
     }
@@ -307,7 +312,23 @@ KeyValueTreeValue ValueSerializer::deserialize(ISerializer* serializer)
     unsigned char typeTag = 0;
     serializer->doUChar(&typeTag);
     auto iter = s_deserializers.find(typeTag);
-    GMX_RELEASE_ASSERT(iter != s_deserializers.end(), "Unknown type tag for deserializization");
+    if (iter == s_deserializers.end())
+    {
+        GMX_THROW(InvalidInputError("Unknown type tag for deserialization, the file is corrupted"));
+    }
+    // Objects and arrays call this function again for their values
+    static thread_local int s_depth    = 0;
+    constexpr int           c_maxDepth = 100;
+    if (s_depth >= c_maxDepth)
+    {
+        GMX_THROW(InvalidInputError("Too many nested values, the file is corrupted"));
+    }
+    struct DepthCounter
+    {
+        DepthCounter() { s_depth++; }
+        ~DepthCounter() { s_depth--; }
+    };
+    const DepthCounter       depthCounter;
     KeyValueTreeValueBuilder builder;
     iter->second(&builder, serializer);
     return builder.build();

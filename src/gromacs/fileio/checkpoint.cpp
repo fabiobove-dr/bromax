@@ -432,7 +432,8 @@ static void cp_warning(FILE* fp)
 static void do_cpt_string_err(XdrSerializer* serializer, const char* desc, ArrayRef<char> s, FILE* list)
 {
     char* data = s.data();
-    if (xdr_string(serializer->xdr(), &data, s.size()) == 0)
+    // Reading adds a terminating zero
+    if (xdr_string(serializer->xdr(), &data, s.size() - 1) == 0)
     {
         cp_error();
     }
@@ -519,6 +520,19 @@ static int do_cpt_n_enum_as_int(XdrSerializer* serializer, const char* desc, int
 static void do_cpt_int_err(XdrSerializer* serializer, const char* desc, int* i, FILE* list)
 {
     if (do_cpt_int(serializer, desc, i, list) < 0)
+    {
+        cp_error();
+    }
+}
+
+/*! \brief Reads or writes a count, on reading checks that the file can hold that many items
+ *
+ * Use this for each count that determines how much memory is allocated.
+ */
+static void do_cpt_count_err(XdrSerializer* serializer, const char* desc, int* count, int bytesPerItem, FILE* list)
+{
+    do_cpt_int_err(serializer, desc, count, list);
+    if (!serializer->canHold(*count, bytesPerItem))
     {
         cp_error();
     }
@@ -657,7 +671,7 @@ static bool_t listXdrVector(XdrSerializer* serializer, Enum ecpt, int nf, XdrDat
     bool_t res = 0;
 
     const unsigned int elemSize = sizeOfXdrType(xdrType);
-    std::vector<char>  data(nf * elemSize);
+    std::vector<char>  data(static_cast<std::size_t>(nf) * elemSize);
     res = xdr_vector(serializer->xdr(), data.data(), nf, elemSize, xdrProc(xdrType));
 
     if (list != nullptr)
@@ -797,6 +811,12 @@ static int doVectorLow(XdrSerializer*                 serializer,
     res              = xdr_int(serializer->xdr(), &xdrTypeInTheFileAsInt);
     xdrTypeInTheFile = static_cast<XdrDataType>(xdrTypeInTheFileAsInt);
     if (res == 0)
+    {
+        return -1;
+    }
+    if ((xdrTypeInTheFile != XdrDataType::Int && xdrTypeInTheFile != XdrDataType::Float
+         && xdrTypeInTheFile != XdrDataType::Double)
+        || !serializer->canHold(numElemInTheFile, sizeOfXdrType(xdrTypeInTheFile)))
     {
         return -1;
     }
@@ -1031,7 +1051,7 @@ static int do_cpte_matrices(XdrSerializer* serializer, Enum ecpt, int n, std::ve
 {
     int nf  = n;
     int res = xdr_int(serializer->xdr(), &nf);
-    if (res == 0)
+    if (res == 0 || !serializer->canHold(nf, DIM * DIM * sizeof(float)))
     {
         return -1;
     }
@@ -1228,6 +1248,21 @@ static void do_cpt_header(XdrSerializer* serializer, gmx_bool bRead, FILE* list,
         do_cpt_int_err(serializer, "#PME-only ranks", &contents->npme, list);
     }
     do_cpt_int_err(serializer, "state flags", &contents->flags_state, list);
+    // Memory for the coordinates is only allocated when one of these vectors is present
+    const bool haveAtomVectors = (contents->flags_state
+                                  & (enumValueToBitMask(StateEntry::X) | enumValueToBitMask(StateEntry::V)
+                                     | enumValueToBitMask(StateEntry::Cgp)))
+                                 != 0;
+    // mdrun allocates memory for the chains before it reads them
+    const int64_t numChainVariables = static_cast<int64_t>(contents->nhchainlength)
+                                      * std::max(contents->ngtc, contents->nnhpres);
+    if (contents->natoms < 0 || contents->natoms > sc_checkpointMaxAtomCount
+        || (haveAtomVectors && !serializer->canHold(contents->natoms, DIM * sizeof(float)))
+        || contents->ngtc < 0 || contents->nnhpres < 0 || contents->nhchainlength < 0
+        || !serializer->canHold(numChainVariables, 1))
+    {
+        cp_error();
+    }
     if (contents->file_version >= CheckPointVersion::EkinDataAndFlags)
     {
         do_cpt_int_err(serializer, "ekin data flags", &contents->flags_eks, list);
@@ -1253,7 +1288,7 @@ static void do_cpt_header(XdrSerializer* serializer, gmx_bool bRead, FILE* list,
 
     if (contents->file_version >= CheckPointVersion::EssentialDynamics)
     {
-        do_cpt_int_err(serializer, "ED data sets", &contents->nED, list);
+        do_cpt_count_err(serializer, "ED data sets", &contents->nED, 8, list);
     }
     else
     {
@@ -1400,6 +1435,12 @@ static int do_cpt_state(XdrSerializer* serializer, t_state* state, FILE* list)
                 case StateEntry::LDRngINotSupported:
                 case StateEntry::MCRngNotSupported:
                 case StateEntry::MCRngINotSupported:
+                    if (list == nullptr)
+                    {
+                        gmx_fatal(FARGS,
+                                  "The checkpoint file has the state of a random number generator "
+                                  "of an old version, which is not supported");
+                    }
                     ret = do_cpte_ints(serializer, *i, 0, nullptr, list);
                     break;
                 case StateEntry::DisreInitF:
@@ -1535,12 +1576,12 @@ static int do_cpt_swapstate(XdrSerializer* serializer,
                   "of the ion/water position swapping protocol.\n");
     }
 
-    do_cpt_int_err(serializer, "swap coupling steps", &swapstate->nAverage, list);
+    do_cpt_count_err(serializer, "swap coupling steps", &swapstate->nAverage, 4, list);
 
     /* When reading, init_swapcoords has not been called yet,
      * so we have to allocate memory first. */
     int numIonTypes = swapstate->ionType.size();
-    do_cpt_int_err(serializer, "number of ion types", &numIonTypes, list);
+    do_cpt_count_err(serializer, "number of ion types", &numIonTypes, 4, list);
     if (bRead)
     {
         swapstate->ionType.resize(numIonTypes);
@@ -1621,7 +1662,7 @@ static int do_cpt_swapstate(XdrSerializer* serializer,
         {
             numMolecules = gs.channel_label->size();
         }
-        do_cpt_int_err(serializer, "number of ions", &numMolecules, list);
+        do_cpt_count_err(serializer, "number of ions", &numMolecules, 4, list);
 
         if (bRead)
         {
@@ -1641,12 +1682,12 @@ static int do_cpt_swapstate(XdrSerializer* serializer,
     {
         numAtoms = swapstate->xc_old_whole_p[Channel::Zero]->size();
     }
-    do_cpt_int_err(serializer, "Ch0 atoms", &numAtoms, list);
+    do_cpt_count_err(serializer, "Ch0 atoms", &numAtoms, 12, list);
     if (bRead)
     {
         swapstate->xc_old_whole[Channel::Zero].resize(numAtoms);
     }
-    do_cpt_int_err(serializer, "Ch1 atoms", &numAtoms, list);
+    do_cpt_count_err(serializer, "Ch1 atoms", &numAtoms, 12, list);
     if (bRead)
     {
         swapstate->xc_old_whole[Channel::One].resize(numAtoms);
@@ -1743,7 +1784,7 @@ static int do_cpt_enerhist(XdrSerializer* serializer, gmx_bool bRead, int fflags
                     {
                         numDeltaH = deltaH->dh.size();
                     }
-                    do_cpt_int_err(serializer, enumValueToString(*i), &numDeltaH, list);
+                    do_cpt_count_err(serializer, enumValueToString(*i), &numDeltaH, 4, list);
                     if (bRead)
                     {
                         if (deltaH == nullptr)
@@ -1757,15 +1798,27 @@ static int do_cpt_enerhist(XdrSerializer* serializer, gmx_bool bRead, int fflags
                     break;
                 }
                 case StateEnergyEntry::DeltaHList:
+                    if (deltaH == nullptr)
+                    {
+                        return -1;
+                    }
                     for (auto& dh : deltaH->dh)
                     {
                         ret = doVector<real>(serializer, *i, &dh, list);
                     }
                     break;
                 case StateEnergyEntry::DeltaHStartTime:
+                    if (deltaH == nullptr)
+                    {
+                        return -1;
+                    }
                     ret = do_cpte_double(serializer, *i, &(deltaH->start_time), list);
                     break;
                 case StateEnergyEntry::DeltaHStartLambda:
+                    if (deltaH == nullptr)
+                    {
+                        return -1;
+                    }
                     ret = do_cpte_double(serializer, *i, &(deltaH->start_lambda), list);
                     break;
                 default:
@@ -1893,10 +1946,10 @@ static int doCptPullHist(XdrSerializer* serializer, gmx_bool bRead, int fflags, 
             switch (*i)
             {
                 case StatePullEntry::NumCoordinates:
-                    do_cpt_int_err(serializer, enumValueToString(*i), &pullHistoryNumCoordinates, list);
+                    do_cpt_count_err(serializer, enumValueToString(*i), &pullHistoryNumCoordinates, 1, list);
                     break;
                 case StatePullEntry::NumGroups:
-                    do_cpt_int_err(serializer, enumValueToString(*i), &pullHistoryNumGroups, list);
+                    do_cpt_count_err(serializer, enumValueToString(*i), &pullHistoryNumGroups, 1, list);
                     break;
                 case StatePullEntry::NumValuesInXSum:
                     do_cpt_int_err(serializer, enumValueToString(*i), &pullHist->numValuesInXSum, list);
@@ -1943,6 +1996,12 @@ static int do_cpt_df_hist(XdrSerializer*                 serializer,
     if (fflags == 0)
     {
         return 0;
+    }
+
+    // The history has matrices of this size
+    if (nlambda < 0 || !serializer->canHold(static_cast<int64_t>(nlambda) * nlambda, sizeof(float)))
+    {
+        return -1;
     }
 
     if (!*dfhistPtr)
@@ -2047,7 +2106,7 @@ static int do_cpt_EDstate(XdrSerializer* serializer, gmx_bool bRead, int nED, ed
 
         /* Reference structure SREF */
         sprintf(buf, "ED%d # of atoms in reference structure", i + 1);
-        do_cpt_int_err(serializer, buf, &EDstate->nref[i], list);
+        do_cpt_count_err(serializer, buf, &EDstate->nref[i], 12, list);
         sprintf(buf, "ED%d x_ref", i + 1);
         if (bRead)
         {
@@ -2061,7 +2120,7 @@ static int do_cpt_EDstate(XdrSerializer* serializer, gmx_bool bRead, int nED, ed
 
         /* Average structure SAV */
         sprintf(buf, "ED%d # of atoms in average structure", i + 1);
-        do_cpt_int_err(serializer, buf, &EDstate->nav[i], list);
+        do_cpt_count_err(serializer, buf, &EDstate->nav[i], 12, list);
         sprintf(buf, "ED%d x_av", i + 1);
         if (bRead)
         {
@@ -2092,6 +2151,15 @@ static int do_cpt_correlation_grid(XdrSerializer*          serializer,
 
     if (bRead)
     {
+        // A block has ten doubles and an integer
+        const int64_t numTensorElements =
+                static_cast<int64_t>(corrGrid->numCorrelationTensors) * corrGrid->tensorSize;
+        if (corrGrid->numCorrelationTensors < 0 || corrGrid->tensorSize < 0
+            || corrGrid->blockDataListSize < 0 || !serializer->canHold(numTensorElements, 84)
+            || !serializer->canHold(numTensorElements * corrGrid->blockDataListSize, 84))
+        {
+            return -1;
+        }
         initCorrelationGridHistory(
                 corrGrid, corrGrid->numCorrelationTensors, corrGrid->tensorSize, corrGrid->blockDataListSize);
     }
@@ -2151,7 +2219,7 @@ static int do_cpt_awh_bias(XdrSerializer*          serializer,
                     {
                         numPoints = biasHistory->pointState.size();
                     }
-                    do_cpt_int_err(serializer, enumValueToString(*i), &numPoints, list);
+                    do_cpt_count_err(serializer, enumValueToString(*i), &numPoints, 4, list);
                     if (bRead)
                     {
                         biasHistory->pointState.resize(numPoints);
@@ -2248,7 +2316,7 @@ static int do_cpt_awh(XdrSerializer*          serializer,
         {
             numBias = awhHistory->bias.size();
         }
-        do_cpt_int_err(serializer, "awh_nbias", &numBias, list);
+        do_cpt_count_err(serializer, "awh_nbias", &numBias, 4, list);
 
         if (bRead)
         {
@@ -2300,10 +2368,8 @@ static int do_cpt_files(XdrSerializer*                    serializer,
     // Ensure that reading pre-allocates outputfiles, while writing
     // writes what is already there.
     int nfiles = outputfiles->size();
-    if (do_cpt_int(serializer, "number of output files", &nfiles, list) != 0)
-    {
-        return -1;
-    }
+    // A file has at least a name and an offset
+    do_cpt_count_err(serializer, "number of output files", &nfiles, 12, list);
     if (bRead)
     {
         outputfiles->resize(nfiles);
@@ -2325,8 +2391,9 @@ static int do_cpt_files(XdrSerializer*                    serializer,
             {
                 return -1;
             }
-            outputfile.offset = (static_cast<gmx_off_t>(offset_high) << 32)
-                                | (static_cast<gmx_off_t>(offset_low) & mask);
+            // Unsigned, because the high part is negative for an offset of -1
+            outputfile.offset = static_cast<gmx_off_t>((static_cast<uint64_t>(offset_high) << 32)
+                                                       | (static_cast<uint64_t>(offset_low) & mask));
         }
         else
         {

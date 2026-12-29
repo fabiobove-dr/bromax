@@ -78,6 +78,7 @@
 #include "gromacs/trajectory/trajectoryframe.h"
 #include "gromacs/utility/arrayref.h"
 #include "gromacs/utility/enumerationhelpers.h"
+#include "gromacs/utility/exceptions.h"
 #include "gromacs/utility/gmxassert.h"
 #include "gromacs/utility/vec.h"
 
@@ -615,8 +616,13 @@ void StatePropagatorData::doCheckpointData(CheckpointData<operation>* checkpoint
     checkpointVersion(checkpointData, "StatePropagatorData version", c_currentVersion);
     checkpointData->scalar("numAtoms", &totalNumAtoms_);
 
-    if (operation == CheckpointDataOperation::Read)
+    if constexpr (operation == CheckpointDataOperation::Read)
     {
+        if (totalNumAtoms_ < 0 || checkpointData->arraySize("positions") != size_t(totalNumAtoms_))
+        {
+            GMX_THROW(
+                    FileIOError("The number of atoms and positions in the checkpoint file differ"));
+        }
         xGlobal_.resizeWithPadding(totalNumAtoms_);
         vGlobal_.resizeWithPadding(totalNumAtoms_);
     }

@@ -86,7 +86,7 @@ std::vector<std::string> ReadCheckpointDataHolder::keys() const
 
 ReadCheckpointData ReadCheckpointDataHolder::checkpointData(const std::string& key) const
 {
-    return ReadCheckpointData(checkpointTree_[key].asObject());
+    return ReadCheckpointData(checkpointTree_).subCheckpointData(key);
 }
 
 void ReadCheckpointDataHolder::dump(FILE* out) const
