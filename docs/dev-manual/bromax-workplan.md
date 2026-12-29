@@ -70,7 +70,7 @@ and inconclusive ones.
 | #29 GPU task readiness, then #27 output reduction, then #17 transfer scheduling | After #85 and #25, and only with evidence of a bottleneck |
 | #19 displacement-based DD limits, #23 GPU virtual sites | After a representative workload is qualified (#51) |
 | #91 reachability and duplication audits | [Inventory](bromax-reachability.md) and `admin/reachability.py` exist from #13; making them configuration-aware is open |
-| #106 fuzzing of file readers | XTC, TRR, energy, checkpoint and run input file readers fuzzed and fixed, run by hand with the `fuzz` preset; seek functions are open |
+| #106 fuzzing of file readers | XTC, TRR, energy, checkpoint and run input file readers and seeking in XTC files fuzzed and fixed, run by hand with the `fuzz` preset |
 
 Held as hypotheses until a qualified workload or other hardware shows a
 bottleneck: #1, #2, #3, #4, #14, #16. Each has a local screen in its issue that

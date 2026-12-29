@@ -1255,42 +1255,6 @@ static int xtc_at_header_start(FILE* fp, XDR* xdrs, int natoms, int* timestep, f
     return 0;
 }
 
-static int xtc_get_next_frame_number(FILE* fp, XDR* xdrs, int natoms)
-{
-    gmx_off_t off;
-    int       step;
-    float     time;
-    int       ret;
-
-    if ((off = gmx_ftell(fp)) < 0)
-    {
-        return -1;
-    }
-
-    /* read one int just to make sure we dont read this frame but the next */
-    xdr_int(xdrs, &step);
-    while (true)
-    {
-        ret = xtc_at_header_start(fp, xdrs, natoms, &step, &time);
-        if (ret == 1)
-        {
-            if (gmx_fseek(fp, off, SEEK_SET))
-            {
-                return -1;
-            }
-            return step;
-        }
-        else if (ret == -1)
-        {
-            if (gmx_fseek(fp, off, SEEK_SET))
-            {
-                return -1;
-            }
-        }
-    }
-}
-
-
 static float xtc_get_next_frame_time(FILE* fp, XDR* xdrs, int natoms, gmx_bool* bOK)
 {
     gmx_off_t off;
@@ -1375,54 +1339,6 @@ static float xtc_get_current_frame_time(FILE* fp, XDR* xdrs, int natoms, gmx_boo
     }
 }
 
-/* Currently not used, just for completeness */
-static int xtc_get_current_frame_number(FILE* fp, XDR* xdrs, int natoms, gmx_bool* bOK)
-{
-    gmx_off_t off;
-    int       ret;
-    int       step;
-    float     time;
-    *bOK = false;
-
-    if ((off = gmx_ftell(fp)) < 0)
-    {
-        return -1;
-    }
-
-
-    while (true)
-    {
-        ret = xtc_at_header_start(fp, xdrs, natoms, &step, &time);
-        if (ret == 1)
-        {
-            *bOK = true;
-            if (gmx_fseek(fp, off, SEEK_SET))
-            {
-                *bOK = false;
-                return -1;
-            }
-            return step;
-        }
-        else if (ret == -1)
-        {
-            if (gmx_fseek(fp, off, SEEK_SET))
-            {
-                return -1;
-            }
-            return -1;
-        }
-        else if (ret == 0)
-        {
-            /*Go back.*/
-            if (gmx_fseek(fp, -2 * XDR_INT_SIZE, SEEK_CUR))
-            {
-                return -1;
-            }
-        }
-    }
-}
-
-
 static gmx_off_t xtc_get_next_frame_start(FILE* fp, XDR* xdrs, int natoms)
 {
     gmx_off_t res;
@@ -1488,90 +1404,6 @@ static float xdr_xtc_estimate_dt(FILE* fp, XDR* xdrs, int natoms, gmx_bool* bOK)
     return res;
 }
 
-int xdr_xtc_seek_frame(int frame, FILE* fp, XDR* xdrs, int natoms)
-{
-    gmx_off_t low = 0;
-    gmx_off_t high, pos;
-
-
-    /* round to 4 bytes */
-    int       fr;
-    gmx_off_t offset;
-    if (gmx_fseek(fp, 0, SEEK_END))
-    {
-        return -1;
-    }
-
-    if ((high = gmx_ftell(fp)) < 0)
-    {
-        return -1;
-    }
-
-    /* round to 4 bytes  */
-    high /= XDR_INT_SIZE;
-    high *= XDR_INT_SIZE;
-    offset = ((high / 2) / XDR_INT_SIZE) * XDR_INT_SIZE;
-
-    if (gmx_fseek(fp, offset, SEEK_SET))
-    {
-        return -1;
-    }
-
-    while (true)
-    {
-        fr = xtc_get_next_frame_number(fp, xdrs, natoms);
-        if (fr < 0)
-        {
-            return -1;
-        }
-        if (fr != frame && std::llabs(low - high) > header_size)
-        {
-            if (fr < frame)
-            {
-                low = offset;
-            }
-            else
-            {
-                high = offset;
-            }
-            /* round to 4 bytes */
-            offset = (((high + low) / 2) / 4) * 4;
-
-            if (gmx_fseek(fp, offset, SEEK_SET))
-            {
-                return -1;
-            }
-        }
-        else
-        {
-            break;
-        }
-    }
-    if (offset <= header_size)
-    {
-        offset = low;
-    }
-
-    if (gmx_fseek(fp, offset, SEEK_SET))
-    {
-        return -1;
-    }
-
-    if ((pos = xtc_get_next_frame_start(fp, xdrs, natoms)) < 0)
-    {
-        /* we probably hit an end of file */
-        return -1;
-    }
-
-    if (gmx_fseek(fp, pos, SEEK_SET))
-    {
-        return -1;
-    }
-
-    return 0;
-}
-
-
 int xdr_xtc_seek_time(real time, FILE* fp, XDR* xdrs, int natoms, gmx_bool bSeekForwardOnly)
 {
     float     t;
@@ -1618,7 +1450,8 @@ int xdr_xtc_seek_time(real time, FILE* fp, XDR* xdrs, int natoms, gmx_bool bSeek
     while (true)
     {
         dt = xdr_xtc_estimate_dt(fp, xdrs, natoms, &bOK);
-        if (!bOK)
+        /* dt is not a number when one of the two times is not */
+        if (!bOK || std::isnan(dt))
         {
             return -1;
         }
@@ -1646,7 +1479,7 @@ int xdr_xtc_seek_time(real time, FILE* fp, XDR* xdrs, int natoms, gmx_bool bSeek
             }
         }
         t = xtc_get_next_frame_time(fp, xdrs, natoms, &bOK);
-        if (!bOK)
+        if (!bOK || std::isnan(t))
         {
             return -1;
         }
@@ -1696,22 +1529,7 @@ int xdr_xtc_seek_time(real time, FILE* fp, XDR* xdrs, int natoms, gmx_bool bSeek
         }
         else
         {
-            if (std::llabs(low - high) <= header_size)
-            {
-                break;
-            }
-            /* re-estimate dt */
-            if (xdr_xtc_estimate_dt(fp, xdrs, natoms, &bOK) != dt)
-            {
-                if (bOK)
-                {
-                    dt = xdr_xtc_estimate_dt(fp, xdrs, natoms, &bOK);
-                }
-            }
-            if (t >= time && t - time < dt)
-            {
-                break;
-            }
+            break;
         }
     }
 
@@ -1764,40 +1582,4 @@ float xdr_xtc_get_last_frame_time(FILE* fp, XDR* xdrs, int natoms, gmx_bool* bOK
         return -1;
     }
     return time;
-}
-
-
-int xdr_xtc_get_last_frame_number(FILE* fp, XDR* xdrs, int natoms, gmx_bool* bOK)
-{
-    int       frame;
-    gmx_off_t off;
-    *bOK = true;
-
-    if ((off = gmx_ftell(fp)) < 0)
-    {
-        *bOK = false;
-        return -1;
-    }
-
-
-    if (gmx_fseek(fp, -3 * XDR_INT_SIZE, SEEK_END))
-    {
-        *bOK = false;
-        return -1;
-    }
-
-    frame = xtc_get_current_frame_number(fp, xdrs, natoms, bOK);
-    if (!*bOK)
-    {
-        return -1;
-    }
-
-
-    if (gmx_fseek(fp, off, SEEK_SET))
-    {
-        *bOK = false;
-        return -1;
-    }
-
-    return frame;
 }

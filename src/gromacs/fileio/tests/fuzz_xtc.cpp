@@ -44,7 +44,11 @@
 #include <stdexcept>
 #include <string>
 
+#include "gromacs/fileio/gmxfio.h"
+#include "gromacs/fileio/gmxfio_xdr.h"
+#include "gromacs/fileio/xdrf.h"
 #include "gromacs/fileio/xtcio.h"
+#include "gromacs/utility/futil.h"
 #include "gromacs/utility/smalloc.h"
 
 #include "fuzzfile.h"
@@ -67,6 +71,16 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     {
         if (read_first_xtc(fio, &numAtoms, &step, &time, box, &x, &precision, &isOk))
         {
+            // As when reading a trajectory from a start time and when appending to it
+            const gmx_off_t secondFrame = gmx_fio_ftell(fio);
+            for (const real offset : { -1, 0, 1, 3 })
+            {
+                gmx_fio_seek(fio, secondFrame);
+                xtc_seek_time(fio, time + offset, numAtoms, TRUE);
+            }
+            gmx_fio_seek(fio, secondFrame);
+            xdr_xtc_get_last_frame_time(gmx_fio_getfp(fio), gmx_fio_getxdr(fio), numAtoms, &isOk);
+            gmx_fio_seek(fio, secondFrame);
             while (read_next_xtc(fio, numAtoms, &step, &time, box, x, &precision, &isOk)) {}
         }
     }

@@ -47,6 +47,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "gromacs/fileio/checkpoint.h"
@@ -108,7 +109,8 @@ struct t_trxstatus
     std::unique_ptr<gmx::H5md> h5md;
     int                        fileType = efNR;
     int                        natoms   = 0;
-    int               trrArraySize      = 0; /* number of atoms the arrays of a TRR frame hold */
+    int  trrArraySize                   = 0; /* number of atoms the arrays of a TRR frame hold */
+    bool hasLookedForStartTime = false;      /* whether seeking to the start time was considered */
     std::vector<char> persistent_line;       /* Persistent line for reading g96 trajectories */
 #if GMX_USE_PLUGINS
     gmx_vmdplugin_t* vmdplugin;
@@ -868,7 +870,10 @@ bool read_next_frame(const gmx_output_env_t* oenv, t_trxstatus* status, t_trxfra
             case efXTC:
             {
                 real timeAsReal;
-                if (startTime.has_value() && (status->tf < startTime.value()))
+                // Only once: with times that go back, seeking again could return to the same
+                // frames without end. The check of the time below skips frames as well.
+                if (!std::exchange(status->hasLookedForStartTime, true) && startTime.has_value()
+                    && (status->tf < startTime.value()))
                 {
                     if (xtc_seek_time(status->fio, startTime.value(), fr->natoms, TRUE))
                     {
