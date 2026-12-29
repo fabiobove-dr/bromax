@@ -30,6 +30,8 @@
 #
 # To help us fund GROMACS development, we humbly ask that you cite
 # the research papers on the package. Check out https://www.gromacs.org.
+#
+# Modified for Bromax since 2026-10-12, see the Git history for the date of each change.
 
 cmake_minimum_required(VERSION 3.28)
 cmake_policy(VERSION 3.28)

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Modified for Bromax since 2026-10-12, see the Git history for the date of each change.
 
 set -e
 

@@ -31,6 +31,8 @@
 #
 # To help us fund GROMACS development, we humbly ask that you cite
 # the research papers on the package. Check out https://www.gromacs.org.
+#
+# Modified for Bromax since 2026-10-12, see the Git history for the date of each change.
 
 """Building block based Dockerfile generation for CI testing images.
 

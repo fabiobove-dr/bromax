@@ -30,6 +30,8 @@
 #
 # To help us fund GROMACS development, we humbly ask that you cite
 # the research papers on the package. Check out https://www.gromacs.org.
+#
+# Modified for Bromax since 2026-12-26, see the Git history for the date of each change.
 
 # Set up the module library
 add_library(timing INTERFACE)

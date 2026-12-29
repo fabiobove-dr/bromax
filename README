@@ -1,5 +1,7 @@
                Welcome to Bromax!
 
+Modified for Bromax since 2026-10-12, see the Git history for the date of each change.
+
 Bromax is a derived fork of GROMACS for molecular dynamics simulations.
 Development, bug reports and feature requests are managed on GitHub:
 https://github.com/fabiobove-dr/bromax

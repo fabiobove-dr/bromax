@@ -31,6 +31,7 @@
  * To help us fund GROMACS development, we humbly ask that you cite
  * the research papers on the package. Check out https://www.gromacs.org.
  */
+// Modified for Bromax since 2026-12-28, see the Git history for the date of each change.
 
 /*! \internal \file
  * \brief Defines the host-side PME GPU data structure, which is dependent on the GPU types.
