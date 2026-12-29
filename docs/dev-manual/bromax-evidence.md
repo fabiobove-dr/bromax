@@ -87,6 +87,39 @@ This is one real system on one laptop. Two protein-ligand systems of the same
 set (`hif2a_eq`, `cmet_eq`) were tried once and set aside: they are limited by
 the CPU, and single timings of the same settings differed by a factor of two.
 
+### Against the stable release
+
+GROMACS 2026.4 (official source archive, SHA256 `58eda609...1098b6`), the
+baseline and `main` at `653227687c` on the same `benchMEM` input with the same
+build options and layout as above, `-notunepme`, 20,000 steps with the counters
+reset at half. On 2026-12-29 the four runs of a round (`main` twice, to show the
+noise) started in rotating order for 40 minutes, a time fixed beforehand, which
+gave 21 rounds. All of them are counted. The interval is a 95 % bootstrap
+interval of the median.
+
+| Comparison | Median ns/day | Median gain | 95 % interval | Middle half of the pairs | Pairs faster |
+| --- | --- | --- | --- | --- | --- |
+| `main` to `main`, the same executable | 146.7 to 149.7 | -0.1 % | -0.3 to +0.6 % | -0.3 to +0.6 % | 9 of 21 |
+| 2026.4 to baseline | 155.4 to 151.0 | -1.2 % | -1.8 to -1.1 % | -1.9 to -1.0 % | 2 of 21 |
+| Baseline to `main`, first run | 151.0 to 146.7 | +1.2 % | -2.4 to +1.6 % | -3.4 to +1.8 % | 14 of 21 |
+| Baseline to `main`, second run | 151.0 to 149.7 | +1.5 % | +0.9 to +1.9 % | +0.9 to +2.0 % | 17 of 21 |
+| 2026.4 to `main`, first run | 155.4 to 146.7 | +0.2 % | -4.2 to +0.2 % | -6.7 to +0.6 % | 11 of 21 |
+| 2026.4 to `main`, second run | 155.4 to 149.7 | +0.5 % | -0.2 to +0.8 % | -2.5 to +0.8 % | 13 of 21 |
+
+- **No speedup over GROMACS 2026.4 is shown on this system.** The development
+  commit Bromax started from was about 1 % slower than 2026.4, and `main` is
+  about as much faster than that commit.
+- Runs fall into two groups, near 156 and near 146 ns/day. `main` was below
+  150 ns/day in 13 and 12 of 21 runs, 2026.4 in 8 and the baseline in 9, so its
+  median ns/day is lower although the median of the pairs is not. Half of the
+  lost time is longer waiting for the GPU. Whether `main` causes slow runs more
+  often or this is chance is not resolved.
+- An interrupted series of six rounds on 2026-12-27 gave medians of -1.8 %
+  (2026.4 to baseline), +2.8 % (baseline to `main`) and +1.1 % (2026.4 to
+  `main`), with three runs far below the others (134, 90 and 86 ns/day).
+- Laptop on mains power with the `balanced` profile and a desktop session open;
+  the GPU stayed near 73 °C. Later changes to `main` are not part of it.
+
 ## Changes that affect performance
 
 | Change | Where it applies | Measured | Status |
