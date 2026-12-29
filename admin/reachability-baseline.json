@@ -286,14 +286,14 @@
 "_Z16tMPI_Comm_createP10tmpi_comm_P11tmpi_group_PS0_": "dd--dd--"
 },
 "src/external/thread_mpi/src/errhandler.cpp": {
-"_Z10tMPI_ErrorP10tmpi_comm_i": "uudduud-",
-"_Z17tMPI_Error_stringiPcPi": "uudduud-",
+"_Z10tMPI_ErrorP10tmpi_comm_i": "uudduudu",
+"_Z17tMPI_Error_stringiPcPi": "uudduudu",
 "_Z20tMPI_Errhandler_freePP16tmpi_errhandler_": "ddddddd-",
 "_Z21tmpi_errors_return_fnPP10tmpi_comm_Pi": "ddddddd-",
 "_Z22tMPI_Create_errhandlerPPFvPP10tmpi_comm_PiEPP16tmpi_errhandler_": "ddddddd-",
 "_Z24tMPI_Comm_get_errhandlerP10tmpi_comm_PP16tmpi_errhandler_": "ddddddd-",
 "_Z24tMPI_Comm_set_errhandlerP10tmpi_comm_P16tmpi_errhandler_": "ddddddd-",
-"_Z24tmpi_errors_are_fatal_fnPP10tmpi_comm_Pi": "uudduud-"
+"_Z24tmpi_errors_are_fatal_fnPP10tmpi_comm_Pi": "uudduudu"
 },
 "src/external/thread_mpi/src/group.cpp": {
 "_Z13tMPI_In_groupP11tmpi_group_": "dd--dd--",
@@ -332,31 +332,31 @@
 "_Z9tMPI_TestPP9tmpi_req_PiP12tmpi_status_": "dd--dd--"
 },
 "src/external/thread_mpi/src/pthreads.cpp": {
-"_Z16tMPI_Thread_exitPv": "uudduud-",
-"_Z16tMPI_Thread_joinP11tMPI_ThreadPPv": "uudduud-",
+"_Z16tMPI_Thread_exitPv": "uudduudu",
+"_Z16tMPI_Thread_joinP11tMPI_ThreadPPv": "uudduudu",
 "_Z16tMPI_Thread_onceP18tMPI_Thread_once_tPFvvE": "ddddddd-",
 "_Z17tMPI_Thread_equalP11tMPI_ThreadS0_": "ddddddd-",
 "_Z18tMPI_Thread_cancelP11tMPI_Thread": "ddddddd-",
-"_Z18tMPI_Thread_createPP11tMPI_ThreadPFPvS2_ES2_": "uudduud-",
+"_Z18tMPI_Thread_createPP11tMPI_ThreadPFPvS2_ES2_": "uudduudu",
 "_Z19tMPI_Thread_supportv": "ddddddd-",
-"_Z21tMPI_Thread_cond_initP18tMPI_Thread_cond_t": "uudduud-",
-"_Z21tMPI_Thread_cond_waitP18tMPI_Thread_cond_tP19tMPI_Thread_mutex_t": "uudduud-",
-"_Z22tMPI_Thread_key_createP17tMPI_Thread_key_tPFvPvE": "uudduud-",
-"_Z22tMPI_Thread_key_delete17tMPI_Thread_key_t": "uudduud-",
-"_Z22tMPI_Thread_mutex_initP19tMPI_Thread_mutex_t": "uudduud-",
-"_Z22tMPI_Thread_mutex_lockP19tMPI_Thread_mutex_t": "uudduud-",
-"_Z23tMPI_Thread_cond_signalP18tMPI_Thread_cond_t": "uudduud-",
-"_Z23tMPI_Thread_getspecific17tMPI_Thread_key_t": "uudduud-",
-"_Z23tMPI_Thread_setspecific17tMPI_Thread_key_tPv": "uudduud-",
-"_Z24tMPI_Thread_barrier_initP21tMPI_Thread_barrier_ti": "uudduud-",
-"_Z24tMPI_Thread_barrier_waitP21tMPI_Thread_barrier_t": "uudduud-",
-"_Z24tMPI_Thread_cond_destroyP18tMPI_Thread_cond_t": "uudduud-",
-"_Z24tMPI_Thread_mutex_unlockP19tMPI_Thread_mutex_t": "uudduud-",
-"_Z25tMPI_Thread_get_hw_numberv": "uudduud-",
-"_Z25tMPI_Thread_mutex_destroyP19tMPI_Thread_mutex_t": "uudduud-",
+"_Z21tMPI_Thread_cond_initP18tMPI_Thread_cond_t": "uudduudu",
+"_Z21tMPI_Thread_cond_waitP18tMPI_Thread_cond_tP19tMPI_Thread_mutex_t": "uudduudu",
+"_Z22tMPI_Thread_key_createP17tMPI_Thread_key_tPFvPvE": "uudduudu",
+"_Z22tMPI_Thread_key_delete17tMPI_Thread_key_t": "uudduudu",
+"_Z22tMPI_Thread_mutex_initP19tMPI_Thread_mutex_t": "uudduudu",
+"_Z22tMPI_Thread_mutex_lockP19tMPI_Thread_mutex_t": "uudduudu",
+"_Z23tMPI_Thread_cond_signalP18tMPI_Thread_cond_t": "uudduudu",
+"_Z23tMPI_Thread_getspecific17tMPI_Thread_key_t": "uudduudu",
+"_Z23tMPI_Thread_setspecific17tMPI_Thread_key_tPv": "uudduudu",
+"_Z24tMPI_Thread_barrier_initP21tMPI_Thread_barrier_ti": "uudduudu",
+"_Z24tMPI_Thread_barrier_waitP21tMPI_Thread_barrier_t": "uudduudu",
+"_Z24tMPI_Thread_cond_destroyP18tMPI_Thread_cond_t": "uudduudu",
+"_Z24tMPI_Thread_mutex_unlockP19tMPI_Thread_mutex_t": "uudduudu",
+"_Z25tMPI_Thread_get_hw_numberv": "uudduudu",
+"_Z25tMPI_Thread_mutex_destroyP19tMPI_Thread_mutex_t": "uudduudu",
 "_Z25tMPI_Thread_mutex_trylockP19tMPI_Thread_mutex_t": "ddddddd-",
-"_Z26tMPI_Thread_cond_broadcastP18tMPI_Thread_cond_t": "uudduud-",
-"_Z27tMPI_Thread_barrier_destroyP21tMPI_Thread_barrier_t": "uudduud-"
+"_Z26tMPI_Thread_cond_broadcastP18tMPI_Thread_cond_t": "uudduudu",
+"_Z27tMPI_Thread_barrier_destroyP21tMPI_Thread_barrier_t": "uudduudu"
 },
 "src/external/thread_mpi/src/reduce_fast.cpp": {
 "_Z21tMPI_Reduce_req_allocP10tmpi_comm_": "dd--dd--"
@@ -371,9 +371,9 @@
 "_Z23tMPI_Get_processor_namePcPi": "dd--dd--"
 },
 "src/external/thread_mpi/src/tmpi_malloc.cpp": {
-"_Z11tMPI_Mallocm": "uudduud-",
-"_Z12tMPI_ReallocPvm": "uudduud-",
-"_Z9tMPI_FreePv": "uudduud-"
+"_Z11tMPI_Mallocm": "uudduudu",
+"_Z12tMPI_ReallocPvm": "uudduudu",
+"_Z9tMPI_FreePv": "uudduudu"
 },
 "src/external/thread_mpi/src/topology.cpp": {
 "_Z13tMPI_Cart_getP10tmpi_comm_iPiS1_S1_": "dd--dd--",
@@ -530,11 +530,11 @@
 "tng_util_force_write_interval_set": "ddddddd-",
 "tng_util_generic_double_write": "duddddd-",
 "tng_util_generic_with_time_double_write": "duddddd-",
-"tng_util_generic_with_time_write": "uduuuuu-",
-"tng_util_generic_write": "uduuuuu-",
+"tng_util_generic_with_time_write": "uduuuuuu",
+"tng_util_generic_write": "uduuuuuu",
 "tng_util_generic_write_frequency_set": "ddddddd-",
 "tng_util_generic_write_interval_double_set": "duddddd-",
-"tng_util_generic_write_interval_set": "uduuuuu-",
+"tng_util_generic_write_interval_set": "uduuuuuu",
 "tng_util_molecule_particles_get": "ddddddd-",
 "tng_util_molecule_particles_set": "ddddddd-",
 "tng_util_num_frames_with_data_of_block_id_get": "ddddddd-",
@@ -684,7 +684,7 @@
 "_ZN3gmx25CommandLineProgramContextC2Ev": "ddddddd-"
 },
 "src/gromacs/domdec/domdec.cpp": {
-"_Z15get_pme_ddranksRK12gmx_domdec_ti": "uuuduuu-"
+"_Z15get_pme_ddranksRK12gmx_domdec_ti": "uuuduuuu"
 },
 "src/gromacs/domdec/gpuhaloexchange_impl.cpp": {
 "_ZN3gmx15GpuHaloExchangeC1EOS0_": "ddddd---",
@@ -702,24 +702,24 @@
 "src/gromacs/ewald/pme_coordinate_receiver_gpu_impl.cpp": {
 "_ZN3gmx24PmeCoordinateReceiverGpu12ppCommStreamEi": "ddddd---",
 "_ZN3gmx24PmeCoordinateReceiverGpu15ppCommAtomRangeEi": "ddddd---",
-"_ZN3gmx24PmeCoordinateReceiverGpu24reinitCoordinateReceiverEPv": "uuudu---",
+"_ZN3gmx24PmeCoordinateReceiverGpu24reinitCoordinateReceiverEPv": "uuudu--u",
 "_ZN3gmx24PmeCoordinateReceiverGpu28insertAsDependencyIntoStreamEiRK12DeviceStream": "ddddd---",
 "_ZN3gmx24PmeCoordinateReceiverGpu28receivePpCoordinateSendEventEi": "ddddd---",
 "_ZN3gmx24PmeCoordinateReceiverGpu30ppCommNumRanksSendingParticlesEv": "ddddd---",
 "_ZN3gmx24PmeCoordinateReceiverGpu31waitForCoordinatesFromAnyPpRankEv": "ddddd---",
 "_ZN3gmx24PmeCoordinateReceiverGpu41launchReceiveCoordinatesFromPpGpuAwareMpiEPviiii": "ddudd---",
-"_ZN3gmx24PmeCoordinateReceiverGpu46receiveCoordinatesSynchronizerFromPpPeerToPeerEi": "uuddu---"
+"_ZN3gmx24PmeCoordinateReceiverGpu46receiveCoordinatesSynchronizerFromPpPeerToPeerEi": "uuddu--u"
 },
 "src/gromacs/ewald/pme_force_sender_gpu_impl.cpp": {
-"_ZN3gmx17PmeForceSenderGpu18setForceSendBufferEPv": "uuudu---",
-"_ZN3gmx17PmeForceSenderGpu19sendFToPpPeerToPeerEiib": "uuddu---",
+"_ZN3gmx17PmeForceSenderGpu18setForceSendBufferEPv": "uuudu--u",
+"_ZN3gmx17PmeForceSenderGpu19sendFToPpPeerToPeerEiib": "uuddu--u",
 "_ZN3gmx17PmeForceSenderGpu20sendFToPpGpuAwareMpiEPviiiPP23GmxNoMpiDummyMpiRequest": "---d----"
 },
 "src/gromacs/ewald/pme_gpu_program.cpp": {
 "_ZNK13PmeGpuProgram8warpSizeEv": "ddddduu-"
 },
 "src/gromacs/ewald/pme_pp_comm_gpu_impl.cpp": {
-"_ZN3gmx12PmePpCommGpu26getForcesReadySynchronizerEv": "uuddu---"
+"_ZN3gmx12PmePpCommGpu26getForcesReadySynchronizerEv": "uuddu--u"
 },
 "src/gromacs/fft/fft.cpp": {
 "_Z20gmx_fft_transpose_2dP9t_complexS0_ii": "ddddudd-"
@@ -806,7 +806,7 @@
 "_Z32pmallocClearDefaultDeviceContextv": "ddddd---"
 },
 "src/gromacs/hardware/cpuinfo.cpp": {
-"_ZN3gmx15cpuIsX86NehalemERKNS_7CpuInfoE": "uudduud-"
+"_ZN3gmx15cpuIsX86NehalemERKNS_7CpuInfoE": "uudduudu"
 },
 "src/gromacs/hardware/detecthardware.cpp": {
 "_ZN3gmx28logHardwareDetectionWarningsERKNS_8MDLoggerERK13gmx_hw_info_t": "ddddduu-"
@@ -1235,24 +1235,24 @@
 "_ZN3gmx15MdrunnerBuilderC2EOS0_": "ddddddd-",
 "_ZN3gmx15MdrunnerBuilderaSEOS0_": "ddddddd-",
 "_ZN3gmx8Mdrunner12addPotentialESt10shared_ptrINS_19IRestraintPotentialEERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE": "dddddddu",
-"_ZN3gmx8Mdrunner12spawnThreadsEi": "uudduud-",
-"_ZN3gmx8Mdrunner21BuilderImplementation21addStopHandlerBuilderESt10unique_ptrINS_18StopHandlerBuilderESt14default_deleteIS3_EE": "ddddddd-",
+"_ZN3gmx8Mdrunner12spawnThreadsEi": "uudduudu",
+"_ZN3gmx8Mdrunner21BuilderImplementation21addStopHandlerBuilderESt10unique_ptrINS_18StopHandlerBuilderESt14default_deleteIS3_EE": "dddddddu",
 "_ZN3gmx8MdrunnerC1EOS0_": "dddddddu",
-"_ZN3gmx8MdrunnerC2EOS0_": "ddddddd-",
+"_ZN3gmx8MdrunnerC2EOS0_": "dddddddu",
 "_ZN3gmx8MdrunneraSEOS0_": "ddddddd-",
-"_ZNK3gmx8Mdrunner20cloneOnSpawnedThreadEv": "uudduud-"
+"_ZNK3gmx8Mdrunner20cloneOnSpawnedThreadEv": "uudduudu"
 },
 "src/gromacs/mdrun/simulationinputhandle.cpp": {
 "_ZN3gmx21SimulationInputHandleC1ERKS0_": "dddddddu",
-"_ZN3gmx21SimulationInputHandleC2ERKS0_": "ddddddd-",
-"_ZN3gmx21SimulationInputHandleaSERKS0_": "uudduud-",
+"_ZN3gmx21SimulationInputHandleC2ERKS0_": "dddddddu",
+"_ZN3gmx21SimulationInputHandleaSERKS0_": "uudduudu",
 "_ZN3gmx6detail32SimulationInputHandleImplDeleterC1ERKS1_": "ddddddd-",
 "_ZN3gmx6detail32SimulationInputHandleImplDeleterC2ERKS1_": "ddddddd-",
 "_ZN3gmx6detail32SimulationInputHandleImplDeleteraSERKS1_": "ddddddd-"
 },
 "src/gromacs/mdrunutility/multisim.cpp": {
 "_Z12gmx_sumd_simiPdPK14gmx_multisim_t": "duddddd-",
-"_Z12gmx_sumf_simiPfPK14gmx_multisim_t": "uduuuuu-"
+"_Z12gmx_sumf_simiPfPK14gmx_multisim_t": "uduuuuuu"
 },
 "src/gromacs/mdtypes/inputrec.cpp": {
 "_Z18haveFreeEnergyTypeRK10t_inputreci": "ddddddd-",
@@ -1391,11 +1391,11 @@
 "_ZN3gmx29SelectionParserSymbolIteratoraSERKS0_": "ddddddd-"
 },
 "src/gromacs/taskassignment/decidegpuusage.cpp": {
-"_ZN3gmx41decideWhetherToUseGpusForPmeWithThreadMpiEbNS_10TaskTargetES0_iRKSt6vectorIiSaIiEERK10t_inputrecii": "uudduud-",
-"_ZN3gmx47decideWhetherToUseGpusForNonbondedWithThreadMpiENS_10TaskTargetEbRKSt6vectorIiSaIiEENS_19EmulateGpuNonbondedEbbi": "uudduud-"
+"_ZN3gmx41decideWhetherToUseGpusForPmeWithThreadMpiEbNS_10TaskTargetES0_iRKSt6vectorIiSaIiEERK10t_inputrecii": "uudduudu",
+"_ZN3gmx47decideWhetherToUseGpusForNonbondedWithThreadMpiENS_10TaskTargetEbRKSt6vectorIiSaIiEENS_19EmulateGpuNonbondedEbbi": "uudduudu"
 },
 "src/gromacs/taskassignment/resourcedivision.cpp": {
-"_ZN3gmx16get_nthreads_mpiEPK13gmx_hw_info_tP12gmx_hw_opt_tibbPK10t_inputrecRK10gmx_mtop_tRKNS_8MDLoggerEb": "uudduud-"
+"_ZN3gmx16get_nthreads_mpiEPK13gmx_hw_info_tP12gmx_hw_opt_tibbPK10t_inputrecRK10gmx_mtop_tRKNS_8MDLoggerEb": "uudduudu"
 },
 "src/gromacs/taskassignment/taskassignment.cpp": {
 "_ZN3gmx25GpuTaskAssignmentsBuilderC1Ev": "ddddddd-",
@@ -1448,7 +1448,7 @@
 "_ZN3gmx21SurfaceAreaCalculator23setCalculateSurfaceDotsEb": "ddddddd-"
 },
 "src/gromacs/utility/basenetwork.cpp": {
-"_Z19gmx_mpi_initializedv": "uuuduuu-"
+"_Z19gmx_mpi_initializedv": "uuuduuuu"
 },
 "src/gromacs/utility/baseversion.cpp": {
 "_Z23gmx_is_double_precisionv": "-d------",

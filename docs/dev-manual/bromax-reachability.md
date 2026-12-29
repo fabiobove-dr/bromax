@@ -146,16 +146,18 @@ False positives that the build matrix removed:
 `admin/reachability-baseline.json` holds the state of every function that is
 unreachable somewhere, for `main` at `10073e1686`, measured on 2026-12-29 with
 GCC 13.3 and CUDA 13.0. It covers the seven configurations above and `api`, a
-build with shared libraries that shows which functions gmxapi and nblib import.
-Together they give 690 unreachable functions; the `api` build removes 5 false
+build with shared libraries that shows what gmxapi and nblib need. For it, `scan`
+links `libgromacs` again with only the functions exported that those libraries
+import, so garbage collection keeps these and everything they call.
+Together they give 687 unreachable functions; the `api` build removes 8 false
 positives. `reachability.py compare` lists what is new since the baseline and
 sorts it:
 
 | Class | In the baseline | Before a removal |
 | --- | --- | --- |
 | vendored | 378 | not a candidate |
-| special member or operator | 127 | not a candidate, usually emitted by the compiler |
-| public API | 75 | not a candidate without a decision about the API |
+| special member or operator | 125 | not a candidate, usually emitted by the compiler |
+| public API | 74 | not a candidate without a decision about the API |
 | named in other sources | 42 | read these sources: overload, other backend or real caller |
 | optional feature | 30 | build that feature |
 | generated | 14 | not a candidate |

@@ -77,6 +77,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import tempfile
 
 
 def run(*args):
@@ -127,24 +128,38 @@ def scan(build):
 
 
 def scan_clients(build):
-    """Returns the same for a shared build, with only what other libraries import.
+    """Returns the same for a shared build, with only what other libraries need.
 
-    A shared libgromacs keeps all functions, so nothing is reported as dead.
+    A shared libgromacs keeps all functions, so nothing is reported as dead. It
+    is linked again with only the imported functions exported, so that garbage
+    collection keeps these and everything they call.
     """
+    build = build.resolve()
     imported = set()
     for library in (build / "lib").glob("*.so"):
         if not library.name.startswith("libgromacs"):
             fields = map(str.split, run("nm", "-D", "--undefined-only", library))
             imported |= {f[-1].split("@")[0] for f in fields if f}
     # Ninja knows the versioned file, not the links to it
-    build = build.resolve()
     library = next((build / "lib").glob("libgromacs*.so")).resolve()
+    target = str(library.relative_to(build))
+    link = run("ninja", "-C", build, "-t", "commands", "-s", target)[-1]
+    if link.count(f" -o {target} ") != 1:
+        sys.exit(f"cannot read the link command of {target}")
+    with tempfile.TemporaryDirectory() as folder:
+        exports, output = Path(folder, "exports"), Path(folder, "library.so")
+        exports.write_text(f"{{global: {'; '.join(sorted(imported))}; local: *;}};")
+        options = f"-Wl,--gc-sections -Wl,--version-script={exports} -o {output}"
+        link = link.replace(f"-o {target}", options)
+        subprocess.run(link, shell=True, cwd=build, check=True)
+        fields = map(str.split, run("nm", "--defined-only", output))
+        kept = {f[2] for f in fields if len(f) == 3}
     return {
         source: {
             "bytes": 0,
             "dead": {},
             "test_only": [],
-            "used": sorted(f for f in sizes if f in imported),
+            "used": sorted(f for f in sizes if f in kept),
         }
         for source, sizes in objects(build, library)
     }
