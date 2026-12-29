@@ -39,8 +39,6 @@
  */
 #include "gmxpre.h"
 
-#include "fuzzfile.h"
-
 #include <cstdint>
 
 #include <stdexcept>
@@ -48,6 +46,8 @@
 
 #include "gromacs/fileio/xtcio.h"
 #include "gromacs/utility/smalloc.h"
+
+#include "fuzzfile.h"
 
 struct t_fileio;
 

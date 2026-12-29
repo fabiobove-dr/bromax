@@ -40,6 +40,7 @@
 #include <string>
 
 #include "gromacs/fileio/xdrf.h"
+#include "gromacs/utility/arrayref.h"
 #include "gromacs/utility/basedefinitions.h"
 #include "gromacs/utility/real.h"
 #include "gromacs/utility/vectypes.h"
@@ -62,7 +63,12 @@ gmx_bool gmx_fio_doe_double(struct t_fileio* fio, double* item, const char* desc
 gmx_bool gmx_fio_doe_gmx_bool(struct t_fileio* fio, gmx_bool* item, const char* desc, const char* srcfile, int line);
 gmx_bool gmx_fio_doe_int(struct t_fileio* fio, int* item, const char* desc, const char* srcfile, int line);
 gmx_bool gmx_fio_doe_int64(struct t_fileio* fio, int64_t* item, const char* desc, const char* srcfile, int line);
-gmx_bool gmx_fio_doe_string(struct t_fileio* fio, char* item, const char* desc, const char* srcfile, int line);
+/* a string that does not fit into the buffer is not read */
+gmx_bool gmx_fio_doe_string(struct t_fileio*    fio,
+                            gmx::ArrayRef<char> item,
+                            const char*         desc,
+                            const char*         srcfile,
+                            int                 line);
 
 /* array reading & writing */
 gmx_bool gmx_fio_ndoe_real(struct t_fileio* fio, real* item, int n, const char* desc, const char* srcfile, int line);
@@ -78,6 +84,7 @@ gmx_bool gmx_fio_ndoe_uchar(struct t_fileio* fio,
                             const char*      srcfile,
                             int              line);
 gmx_bool gmx_fio_ndoe_rvec(struct t_fileio* fio, rvec* item, int n, const char* desc, const char* srcfile, int line);
+/* reading allocates the strings and frees those that item had */
 gmx_bool gmx_fio_ndoe_string(struct t_fileio* fio, char* item[], int n, const char* desc, const char* srcfile, int line);
 
 

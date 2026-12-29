@@ -108,7 +108,8 @@ struct t_trxstatus
     std::unique_ptr<gmx::H5md> h5md;
     int                        fileType = efNR;
     int                        natoms   = 0;
-    std::vector<char>          persistent_line; /* Persistent line for reading g96 trajectories */
+    int               trrArraySize      = 0; /* number of atoms the arrays of a TRR frame hold */
+    std::vector<char> persistent_line;       /* Persistent line for reading g96 trajectories */
 #if GMX_USE_PLUGINS
     gmx_vmdplugin_t* vmdplugin;
 #endif
@@ -685,6 +686,20 @@ static gmx_bool gmx_next_frame(t_trxstatus* status, t_trxframe* fr)
 
     if (gmx_trr_read_frame_header(status->fio, &sh, &bOK))
     {
+        // The arrays are allocated once, for the atoms of the first frame that has data. The
+        // number of atoms of a frame with only a box is not backed by anything in the file.
+        const bool hasData = (sh.x_size > 0 || sh.v_size > 0 || sh.f_size > 0);
+        if (hasData && status->trrArraySize == 0)
+        {
+            status->trrArraySize = sh.natoms;
+        }
+        if (hasData && sh.natoms > status->trrArraySize)
+        {
+            gmx_fatal(FARGS,
+                      "A frame of the trr file has %d atoms, more than the %d of the first frame",
+                      sh.natoms,
+                      status->trrArraySize);
+        }
         fr->natoms = sh.natoms;
         fr->bStep  = TRUE;
         fr->step   = sh.step;
@@ -697,25 +712,25 @@ static gmx_bool gmx_next_frame(t_trxstatus* status, t_trxframe* fr)
         fr->bBox      = sh.box_size > 0;
         if (status->flags & (TRX_READ_X | TRX_NEED_X))
         {
-            if (fr->x == nullptr)
+            if (hasData && fr->x == nullptr)
             {
-                snew(fr->x, sh.natoms);
+                snew(fr->x, status->trrArraySize);
             }
             fr->bX = sh.x_size > 0;
         }
         if (status->flags & (TRX_READ_V | TRX_NEED_V))
         {
-            if (fr->v == nullptr)
+            if (hasData && fr->v == nullptr)
             {
-                snew(fr->v, sh.natoms);
+                snew(fr->v, status->trrArraySize);
             }
             fr->bV = sh.v_size > 0;
         }
         if (status->flags & (TRX_READ_F | TRX_NEED_F))
         {
-            if (fr->f == nullptr)
+            if (hasData && fr->f == nullptr)
             {
-                snew(fr->f, sh.natoms);
+                snew(fr->f, status->trrArraySize);
             }
             fr->bF = sh.f_size > 0;
         }

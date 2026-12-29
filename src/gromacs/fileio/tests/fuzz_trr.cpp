@@ -39,8 +39,6 @@
  */
 #include "gmxpre.h"
 
-#include "fuzzfile.h"
-
 #include <cstdint>
 
 #include <memory>
@@ -51,6 +49,8 @@
 #include "gromacs/fileio/trxio.h"
 #include "gromacs/trajectory/trajectoryframe.h"
 #include "gromacs/utility/programcontext.h"
+
+#include "fuzzfile.h"
 
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
 {
@@ -66,8 +66,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     t_trxstatus* status = nullptr;
     try
     {
-        if (read_first_frame(
-                    s_oenv, &status, fileName, &frame, nullptr, TRX_READ_X | TRX_READ_V | TRX_READ_F))
+        if (read_first_frame(s_oenv, &status, fileName, &frame, nullptr, TRX_READ_X | TRX_READ_V | TRX_READ_F))
         {
             while (read_next_frame(s_oenv, status, &frame)) {}
         }
@@ -75,7 +74,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     catch (const std::runtime_error&)
     {
     }
-    done_frame(&frame);
+    gmx::done_frame(&frame);
     close_trx(status);
     return 0;
 }

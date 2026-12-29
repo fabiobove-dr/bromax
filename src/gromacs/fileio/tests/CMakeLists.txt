@@ -46,6 +46,7 @@ gmx_add_unit_test(FileIOTests fileio-test
         mrcdensitymapheader.cpp
         readinp.cpp
         ${tng_sources}
+        trrio.cpp
         trxio.cpp
         xdr_serializer.cpp
         xtcio.cpp
