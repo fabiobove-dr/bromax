@@ -56,6 +56,7 @@
 
 #include "gromacs/serialization/iserializer.h"
 #include "gromacs/utility/arrayref.h"
+#include "gromacs/utility/exceptions.h"
 #include "gromacs/utility/real.h"
 
 namespace gmx
@@ -289,30 +290,36 @@ public:
     {
     }
 
+    //! Returns the next \p size bytes, throws when there are fewer
+    const char* take(uint64_t size)
+    {
+        if (size > buffer_.size() - pos_)
+        {
+            GMX_THROW(InvalidInputError(
+                    "Unexpected end of the data, which are truncated or corrupted"));
+        }
+        const char* data = buffer_.data() + pos_;
+        pos_ += size;
+        return data;
+    }
     template<typename T>
     void doValue(T* value)
     {
-        if (endianSwapBehavior_ == EndianSwapBehavior::Swap)
-        {
-            *value = swapEndian(CharBuffer<T>(&buffer_[pos_]).value());
-        }
-        else
-        {
-            *value = CharBuffer<T>(&buffer_[pos_]).value();
-        }
-        pos_ += CharBuffer<T>::ValueSize;
+        const CharBuffer<T> data(take(CharBuffer<T>::ValueSize));
+        *value = (endianSwapBehavior_ == EndianSwapBehavior::Swap) ? swapEndian(data.value())
+                                                                   : data.value();
     }
     void doString(std::string* value)
     {
         uint64_t size = 0;
         doValue<uint64_t>(&size);
-        *value = std::string(&buffer_[pos_], size);
-        pos_ += size;
+        const char* data = take(size);
+        value->assign(data, size);
     }
     void doOpaque(char* data, std::size_t size)
     {
-        std::copy(&buffer_[pos_], &buffer_[pos_ + size], data);
-        pos_ += size;
+        const char* source = take(size);
+        std::copy(source, source + size, data);
     }
 
     ArrayRef<const char> buffer_;
@@ -330,6 +337,11 @@ InMemoryDeserializer::InMemoryDeserializer(ArrayRef<const char> buffer,
 
 InMemoryDeserializer::~InMemoryDeserializer() = default;
 
+bool InMemoryDeserializer::canHold(int64_t count, int bytesPerItem) const
+{
+    return count >= 0 && static_cast<uint64_t>(count) <= (impl_->buffer_.size() - impl_->pos_) / bytesPerItem;
+}
+
 bool InMemoryDeserializer::sourceIsDouble() const
 {
     return impl_->sourceIsDouble_;
@@ -337,7 +349,11 @@ bool InMemoryDeserializer::sourceIsDouble() const
 
 void InMemoryDeserializer::doBool(bool* value)
 {
-    impl_->doValue(value);
+    // Other values than 0 and 1 are not valid for a bool
+    static_assert(sizeof(bool) == sizeof(unsigned char));
+    unsigned char byte = 0;
+    impl_->doValue(&byte);
+    *value = (byte != 0);
 }
 
 void InMemoryDeserializer::doUChar(unsigned char* value)

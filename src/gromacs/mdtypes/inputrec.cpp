@@ -313,7 +313,8 @@ void done_inputrec(t_inputrec* ir)
 {
     sfree(ir->opts.nrdf);
     sfree(ir->opts.ref_t);
-    for (int i = 0; i < ir->opts.ngtc; i++)
+    // There are no arrays yet when reading the counts of a damaged file failed
+    for (int i = 0; ir->opts.anneal_time != nullptr && i < ir->opts.ngtc; i++)
     {
         sfree(ir->opts.anneal_time[i]);
         sfree(ir->opts.anneal_temp[i]);

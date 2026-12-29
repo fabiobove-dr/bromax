@@ -79,6 +79,12 @@ public:
      * writing, because details like memory management vary
      * accordingly. */
     virtual bool reading() const = 0;
+    /*! \brief Returns whether the source can hold \p count items of \p bytesPerItem bytes
+     *
+     * To check a count that was read before memory is allocated for it. False for a
+     * negative count. Without another limit when writing or when the size is not known.
+     */
+    virtual bool canHold(int64_t count, int /* bytesPerItem */) const { return count >= 0; }
     //! \brief Serialize values of different types.
     ///@{
     virtual void doBool(bool* value)                    = 0;

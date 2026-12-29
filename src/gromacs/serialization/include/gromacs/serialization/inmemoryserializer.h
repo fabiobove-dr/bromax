@@ -110,6 +110,8 @@ public:
 
     //! Get if the source data was written in double precsion
     bool sourceIsDouble() const;
+    //! Compares with the part of the buffer that has not been read
+    bool canHold(int64_t count, int bytesPerItem) const override;
 
     // From ISerializer
     bool reading() const override { return true; }

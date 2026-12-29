@@ -120,12 +120,8 @@ public:
 
     //! Temporary getter while XDR serialization still uses legacy interfaces
     XDR* xdr();
-    /*! \brief Returns whether the file can hold \p count items of \p bytesPerItem bytes
-     *
-     * To check a count from the file before memory is allocated for it. False for a
-     * negative count. Without a limit when writing or when the file is not a regular file.
-     */
-    bool canHold(int64_t count, int bytesPerItem) const;
+    //! Compares with the size of the file, has no limit when that is not a regular file
+    bool canHold(int64_t count, int bytesPerItem) const override;
 
 private:
     //! File handle opened during construction

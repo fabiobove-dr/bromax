@@ -85,8 +85,8 @@ Fuzzing file readers
 
 The ``fuzz`` preset builds the library with the address and undefined behavior
 sanitizers and with the instrumentation of libFuzzer, which needs Clang. The targets
-``fuzz-xtc``, ``fuzz-trr``, ``fuzz-edr`` and ``fuzz-cpt`` read their input as a file of that
-format. Frames, a failed read and a fatal error are valid results; a crash, a sanitizer report and a large
+``fuzz-xtc``, ``fuzz-trr``, ``fuzz-edr``, ``fuzz-cpt`` and ``fuzz-tpr`` read their input as a file
+of that format. Data, a failed read and a fatal error are valid results; a crash, a sanitizer report and a large
 allocation are not::
 
     CC=clang CXX=clang++ cmake --preset fuzz
