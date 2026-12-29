@@ -37,12 +37,16 @@
 
 #include <cinttypes>
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 
 #include <algorithm>
+#include <array>
+#include <filesystem>
 #include <string>
+#include <system_error>
 #include <vector>
 
 #include "gromacs/fileio/gmxfio.h"
@@ -63,6 +67,7 @@
 #include "gromacs/utility/futil.h"
 #include "gromacs/utility/gmxassert.h"
 #include "gromacs/utility/smalloc.h"
+#include "gromacs/utility/stringutil.h"
 #include "gromacs/utility/vec.h"
 #include "gromacs/utility/vectypes.h"
 
@@ -99,7 +104,17 @@ struct ener_file
     t_fileio*  fio;
     int        framenr;
     real       frametime;
+    int        numTerms; /* Number of energy terms that have a name */
 };
+
+//! Returns whether the file can have \p count items of at least \p size bytes
+static bool fitsInFile(ener_file_t ef, int count, int size)
+{
+    // The size is only known for a regular file, else it is the maximum
+    std::error_code      error;
+    const std::uintmax_t fileSize = std::filesystem::file_size(gmx_fio_getname(ef->fio), error);
+    return count >= 0 && static_cast<std::uintmax_t>(count) * size <= fileSize;
+}
 
 static void enxsubblock_init(t_enxsubblock* sb)
 {
@@ -255,15 +270,7 @@ static void enxblock_free(t_enxblock* eb)
 
 void init_enxframe(t_enxframe* fr)
 {
-    fr->e_alloc = 0;
-    fr->ener    = nullptr;
-
-    /*fr->d_alloc=0;*/
-    /*fr->ndisre=0;*/
-
-    fr->nblock       = 0;
-    fr->nblock_alloc = 0;
-    fr->block        = nullptr;
+    *fr = {};
 }
 
 
@@ -353,7 +360,7 @@ static void edr_string(XDR* xdr, gmx_bool bRead, std::string* string)
 {
     if (bRead)
     {
-        std::array<char, STRLEN + 1> buf;
+        std::array<char, STRLEN + 1> buf = { 0 };
 
         char* bufData = buf.data();
         xdr_string(xdr, &bufData, STRLEN);
@@ -407,8 +414,12 @@ static int do_enxnms_count(ener_file_t ef, int* nre)
     if (magic > 0)
     {
         /* Assume this is an old edr format */
-        file_version          = 1;
-        *nre                  = magic;
+        file_version = 1;
+        *nre         = magic;
+        if (bRead && !fitsInFile(ef, *nre, 4))
+        {
+            gmx_fatal(FARGS, "Invalid number of energy names (%d)", *nre);
+        }
         ef->eo.bOldFileOpen   = TRUE;
         ef->eo.bReadFirstStep = FALSE;
         srenew(ef->eo.ener_prev, *nre);
@@ -432,6 +443,10 @@ static int do_enxnms_count(ener_file_t ef, int* nre)
                       enx_version);
         }
         xdr_int(xdr, nre);
+        if (bRead && !fitsInFile(ef, *nre, 8))
+        {
+            gmx_fatal(FARGS, "Invalid number of energy names (%d)", *nre);
+        }
     }
     if (file_version != enx_version)
     {
@@ -451,6 +466,7 @@ std::vector<gmx_enxnm_t> readEnxNames(ener_file_t ef)
     int nre = 0;
 
     const int file_version = do_enxnms_count(ef, &nre);
+    ef->numTerms           = nre;
 
     std::vector<gmx_enxnm_t> names(nre);
     edr_strings(gmx_fio_getxdr(ef->fio), bRead, file_version, names);
@@ -529,7 +545,9 @@ static gmx_bool do_eheader(ener_file_t ef,
     {
         if (!gmx_fio_do_int(ef->fio, magic))
         {
+            // The end of the file, not a wrong number
             *bOK = FALSE;
+            return FALSE;
         }
         if (magic != -7777777)
         {
@@ -541,6 +559,7 @@ static gmx_bool do_eheader(ener_file_t ef,
         if (!gmx_fio_do_int(ef->fio, *file_version))
         {
             *bOK = FALSE;
+            return FALSE;
         }
         if (*bOK && *file_version > enx_version)
         {
@@ -622,10 +641,6 @@ static gmx_bool do_eheader(ener_file_t ef,
     {
         *bOK = FALSE;
     }
-    if (fr->nblock < 0)
-    {
-        *bOK = FALSE;
-    }
 
     if (ndisre != 0)
     {
@@ -635,7 +650,6 @@ static gmx_bool do_eheader(ener_file_t ef,
             *bOK = FALSE;
             return FALSE;
         }
-        fr->nblock += 1;
     }
 
 
@@ -662,9 +676,39 @@ static gmx_bool do_eheader(ener_file_t ef,
     }
 
 
-    if (*bOK && bRead)
+    // A damaged count, or a file that is read with the wrong precision
+    const auto rejectCount = [&](const char* name, int count) -> gmx_bool
     {
-        add_blocks_enxframe(fr, fr->nblock);
+        if (nre_test >= 0 && bWrongPrecision)
+        {
+            *bWrongPrecision = TRUE;
+            return *bOK;
+        }
+        enx_warning(gmx::formatString("Invalid number of %s (%d) in energy frame", name, count).c_str());
+        *bOK = FALSE;
+        return FALSE;
+    };
+
+    if (bRead)
+    {
+        if (!*bOK)
+        {
+            return FALSE;
+        }
+        // The callers use the names to index the terms
+        if (fr->nre != 0 && fr->nre != ef->numTerms)
+        {
+            return rejectCount("energy terms", fr->nre);
+        }
+        if (!fitsInFile(ef, ndisre, 4))
+        {
+            return rejectCount("distance restraints", ndisre);
+        }
+        if (!fitsInFile(ef, fr->nblock, 4))
+        {
+            return rejectCount("blocks", fr->nblock);
+        }
+        add_blocks_enxframe(fr, fr->nblock + (ndisre != 0 ? 1 : 0));
     }
 
     startb = 0;
@@ -709,6 +753,11 @@ static gmx_bool do_eheader(ener_file_t ef,
             if (!gmx_fio_do_int(ef->fio, nrint))
             {
                 *bOK = FALSE;
+                return FALSE;
+            }
+            if (bRead && !fitsInFile(ef, nrint, 4))
+            {
+                return rejectCount("values", nrint);
             }
             fr->block[b].id          = b - startb;
             fr->block[b].sub[0].nr   = nrint;
@@ -722,6 +771,14 @@ static gmx_bool do_eheader(ener_file_t ef,
             int nsub = fr->block[b].nsub;
             *bOK     = *bOK && gmx_fio_do_int(ef->fio, fr->block[b].id);
             *bOK     = *bOK && gmx_fio_do_int(ef->fio, nsub);
+            if (!*bOK)
+            {
+                return FALSE;
+            }
+            if (bRead && !fitsInFile(ef, nsub, 8))
+            {
+                return rejectCount("subblocks", nsub);
+            }
 
             fr->block[b].nsub = nsub;
             if (bRead)
@@ -737,6 +794,14 @@ static gmx_bool do_eheader(ener_file_t ef,
 
                 *bOK = *bOK && gmx_fio_do_int(ef->fio, typenr);
                 *bOK = *bOK && gmx_fio_do_int(ef->fio, sub->nr);
+                if (!*bOK)
+                {
+                    return FALSE;
+                }
+                if (bRead && !fitsInFile(ef, sub->nr, 1))
+                {
+                    return rejectCount("values", sub->nr);
+                }
 
                 sub->type = static_cast<XdrDataType>(typenr);
             }
@@ -867,8 +932,9 @@ ener_file_t open_enx(const std::filesystem::path& fn, const char* mode)
                 gmx_file("Cannot write energy file header; maybe you are out of disk space?");
             }
 
-            if (((fr->e_size && (fr->nre == nre)
-                  && (nre * 4 * static_cast<long int>(sizeof(double)) == fr->e_size))))
+            if (!bWrongPrecision
+                && ((fr->e_size && (fr->nre == nre)
+                     && (nre * 4 * static_cast<long int>(sizeof(double)) == fr->e_size))))
             {
                 fprintf(stderr, "Opened %s as double precision energy file\n", fn.string().c_str());
             }

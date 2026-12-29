@@ -54,6 +54,8 @@
 #include <stdexcept>
 #include <string>
 
+#include <sys/resource.h>
+
 #include "gromacs/utility/fatalerror.h"
 
 namespace gmx
@@ -80,6 +82,11 @@ inline const std::string& writeFuzzFile(const uint8_t* data, size_t size, const 
     static const bool        s_isSetUp  = []()
     {
         gmx_set_error_handler(throwOnFatalError);
+        // A reader that stops with a fatal error leaves its file open
+        rlimit limit;
+        getrlimit(RLIMIT_NOFILE, &limit);
+        limit.rlim_cur = limit.rlim_max;
+        setrlimit(RLIMIT_NOFILE, &limit);
         return std::atexit([]() { std::remove(s_fileName.c_str()); }) == 0;
     }();
     FILE* file = std::fopen(s_fileName.c_str(), "wb");
