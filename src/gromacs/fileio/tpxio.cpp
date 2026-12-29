@@ -48,6 +48,7 @@
 /* This file is completely threadsafe - keep it that way! */
 
 #include <cinttypes>
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -89,6 +90,7 @@
 #include "gromacs/utility/arraysize.h"
 #include "gromacs/utility/baseversion.h"
 #include "gromacs/utility/cstringutil.h"
+#include "gromacs/utility/exceptions.h"
 #include "gromacs/utility/fatalerror.h"
 #include "gromacs/utility/futil.h"
 #include "gromacs/utility/gmxassert.h"
@@ -321,16 +323,37 @@ static const t_ftupd ftupd[] = {
  * Now the higer level routines that do io of the structures and arrays
  *
  **************************************************************/
+
+//! Stops the reading of a file with an impossible value
+static void checkInput(bool isValid, const char* description)
+{
+    if (!isValid)
+    {
+        GMX_THROW(gmx::InvalidInputError(
+                gmx::formatString("Invalid %s, the run input file is corrupted", description)));
+    }
+}
+
+/*! \brief Serializes a count, on reading checks that the data can hold that many items
+ *
+ * Use this for each count that determines how much memory is allocated.
+ */
+static void doCount(gmx::ISerializer* serializer, int* count, int bytesPerItem)
+{
+    serializer->doInt(count);
+    checkInput(serializer->canHold(*count, bytesPerItem), "number of values");
+}
+
 static void do_pullgrp_tpx_pre95(gmx::ISerializer* serializer, t_pull_group* pgrp, t_pull_coord* pcrd)
 {
     gmx::RVec tmp;
 
     int numAtoms = pgrp->ind.size();
-    serializer->doInt(&numAtoms);
+    doCount(serializer, &numAtoms, 4);
     pgrp->ind.resize(numAtoms);
     serializer->doIntArray(pgrp->ind.data(), numAtoms);
     int numWeights = pgrp->weight.size();
-    serializer->doInt(&numWeights);
+    doCount(serializer, &numWeights, 4);
     pgrp->weight.resize(numWeights);
     serializer->doRealArray(pgrp->weight.data(), numWeights);
     serializer->doInt(&pgrp->pbcatom);
@@ -346,11 +369,11 @@ static void do_pullgrp_tpx_pre95(gmx::ISerializer* serializer, t_pull_group* pgr
 static void do_pull_group(gmx::ISerializer* serializer, t_pull_group* pgrp)
 {
     int numAtoms = pgrp->ind.size();
-    serializer->doInt(&numAtoms);
+    doCount(serializer, &numAtoms, 4);
     pgrp->ind.resize(numAtoms);
     serializer->doIntArray(pgrp->ind.data(), numAtoms);
     int numWeights = pgrp->weight.size();
-    serializer->doInt(&numWeights);
+    doCount(serializer, &numWeights, 4);
     pgrp->weight.resize(numWeights);
     serializer->doRealArray(pgrp->weight.data(), numWeights);
     serializer->doInt(&pgrp->pbcatom);
@@ -389,7 +412,7 @@ static void do_pull_coord(gmx::ISerializer* serializer,
          * geometry string and a check and fatal_error in init_pull.
          */
         serializer->doEnumAsInt(&pcrd->eGeom);
-        serializer->doInt(&pcrd->ngroup);
+        doCount(serializer, &pcrd->ngroup, 4);
         if (pcrd->ngroup <= c_pullCoordNgroupMax)
         {
             serializer->doIntArray(pcrd->group.data(), pcrd->ngroup);
@@ -545,7 +568,7 @@ static void do_simtempvals(gmx::ISerializer* serializer, t_simtemp* simtemp, int
 
 static void do_imd(gmx::ISerializer* serializer, t_IMD* imd)
 {
-    serializer->doInt(&imd->nat);
+    doCount(serializer, &imd->nat, 4);
     if (serializer->reading())
     {
         snew(imd->ind, imd->nat);
@@ -578,9 +601,10 @@ static void do_fepvals(gmx::ISerializer* serializer, t_lambda* fepvals, int file
         serializer->doReal(&rdum);
         fepvals->delta_lambda = rdum;
     }
+    checkInput(!std::isnan(fepvals->init_lambda_without_states), "initial lambda");
     if (file_version >= tpxv_Pre96Version79)
     {
-        serializer->doInt(&fepvals->n_lambda);
+        doCount(serializer, &fepvals->n_lambda, 8);
         for (auto g : keysOf(fepvals->all_lambda))
         {
             if (fepvals->n_lambda > 0)
@@ -597,7 +621,7 @@ static void do_fepvals(gmx::ISerializer* serializer, t_lambda* fepvals, int file
     }
     else if (file_version >= tpxv_Pre96Version64)
     {
-        serializer->doInt(&fepvals->n_lambda);
+        doCount(serializer, &fepvals->n_lambda, 8);
         if (serializer->reading())
         {
             /* still allocate the all_lambda array's contents. */
@@ -735,16 +759,11 @@ static void do_fepvals(gmx::ISerializer* serializer, t_lambda* fepvals, int file
         if (fepvals->lambda_neighbors >= 0 && fepvals->init_fep_state >= 0
             && fepvals->init_lambda_without_states < 0)
         {
-            fepvals->lambda_start_n = (fepvals->init_fep_state - fepvals->lambda_neighbors);
-            fepvals->lambda_stop_n  = (fepvals->init_fep_state + fepvals->lambda_neighbors + 1);
-            if (fepvals->lambda_start_n < 0)
-            {
-                fepvals->lambda_start_n = 0;
-            }
-            if (fepvals->lambda_stop_n >= fepvals->n_lambda)
-            {
-                fepvals->lambda_stop_n = fepvals->n_lambda;
-            }
+            fepvals->lambda_start_n = std::max(0, fepvals->init_fep_state - fepvals->lambda_neighbors);
+            // With 64 bits, because the sum can be too large for an int
+            const int64_t stop =
+                    static_cast<int64_t>(fepvals->init_fep_state) + fepvals->lambda_neighbors + 1;
+            fepvals->lambda_stop_n = static_cast<int>(std::min<int64_t>(stop, fepvals->n_lambda));
         }
         else
         {
@@ -767,9 +786,9 @@ static void do_pull(gmx::ISerializer* serializer, pull_params_t* pull, int file_
 
     if (file_version >= tpxv_Pre96Version95)
     {
-        serializer->doInt(&pull->ngroup);
+        doCount(serializer, &pull->ngroup, 4);
     }
-    serializer->doInt(&pull->ncoord);
+    doCount(serializer, &pull->ncoord, 4);
     if (file_version < tpxv_Pre96Version95)
     {
         pull->ngroup = pull->ncoord + 1;
@@ -839,10 +858,11 @@ static void do_pull(gmx::ISerializer* serializer, pull_params_t* pull, int file_
                 case (PullGroupGeometry::Dihedral): eGeomOld = PullGroupGeometry::Angle; break;
                 case (PullGroupGeometry::AngleAxis): eGeomOld = PullGroupGeometry::Dihedral; break;
                 case (PullGroupGeometry::Count): eGeomOld = PullGroupGeometry::AngleAxis; break;
-                default: GMX_RELEASE_ASSERT(false, "Unhandled old pull type");
+                default: checkInput(false, "pull geometry");
             }
         }
 
+        checkInput(pull->ncoord > 0, "number of pull coordinates");
         for (g = 0; g < pull->ngroup; g++)
         {
             /* We read and ignore a pull coordinate for group 0 */
@@ -899,7 +919,7 @@ static void do_rotgrp(gmx::ISerializer* serializer, t_rotgrp* rotg)
         int temp = static_cast<int>(rotg->bMassW);
         serializer->doInt(&temp);
     }
-    serializer->doInt(&rotg->nat);
+    doCount(serializer, &rotg->nat, 4);
     if (serializer->reading())
     {
         snew(rotg->ind, rotg->nat);
@@ -929,7 +949,7 @@ static void do_rot(gmx::ISerializer* serializer, t_rot* rot)
 {
     int numGroups = rot->grp.size();
 
-    serializer->doInt(&numGroups);
+    doCount(serializer, &numGroups, 4);
     serializer->doInt(&rot->nstrout);
     serializer->doInt(&rot->nstsout);
     if (serializer->reading())
@@ -961,7 +981,7 @@ static void do_swapgroup(gmx::ISerializer* serializer, t_swapGroup* g)
 
     /* Number of atoms in the group */
     int numAtoms = g->ind.size();
-    serializer->doInt(&numAtoms);
+    doCount(serializer, &numAtoms, 4);
 
     /* The group's atom indices */
     if (serializer->reading())
@@ -995,7 +1015,7 @@ static void do_swapcoords_tpx(gmx::ISerializer* serializer, t_swapcoords* swap, 
          * (split0, split1, solvent), and the user-defined groups (2+ types of ions)
          */
         int numGroups = swap->groups.size();
-        serializer->doInt(&numGroups);
+        doCount(serializer, &numGroups, 4);
         if (serializer->reading())
         {
             swap->groups.resize(numGroups);
@@ -1030,14 +1050,14 @@ static void do_swapcoords_tpx(gmx::ISerializer* serializer, t_swapcoords* swap, 
         swap->groups[4].molname = "cations"; // group 4: cations
 
         int numAtoms;
-        serializer->doInt(&numAtoms);
+        doCount(serializer, &numAtoms, 4);
         swap->groups[3].ind.resize(numAtoms);
-        serializer->doInt(&numAtoms);
+        doCount(serializer, &numAtoms, 4);
         swap->requiredGroup(SwapGroupSplittingType::Solvent).ind.resize(numAtoms);
-        serializer->doInt(&numAtoms);
+        doCount(serializer, &numAtoms, 4);
         swap->requiredGroup(SwapGroupSplittingType::Split0).ind.resize(numAtoms);
         serializer->doBool(&swap->massw_split[eChannel0]);
-        serializer->doInt(&numAtoms);
+        doCount(serializer, &numAtoms, 4);
         swap->requiredGroup(SwapGroupSplittingType::Split1).ind.resize(numAtoms);
         serializer->doBool(&swap->massw_split[eChannel1]);
         serializer->doInt(&swap->nstswap);
@@ -1086,9 +1106,9 @@ static void do_legacy_efield(gmx::ISerializer* serializer, gmx::KeyValueTreeObje
     for (int j = 0; j < DIM; ++j)
     {
         int n, nt;
-        serializer->doInt(&n);
-        serializer->doInt(&nt);
-        std::vector<real> aa(n + 1), phi(nt + 1), at(nt + 1), phit(nt + 1);
+        doCount(serializer, &n, 8);
+        doCount(serializer, &nt, 8);
+        std::vector<real> aa(n + 1), phi(n + 1), at(nt + 1), phit(nt + 1);
         serializer->doRealArray(aa.data(), n);
         serializer->doRealArray(phi.data(), n);
         serializer->doRealArray(at.data(), nt);
@@ -1182,7 +1202,7 @@ static void do_inputrec(gmx::ISerializer* serializer, t_inputrec* ir, int file_v
         int numLevels = ir->mtsLevels.size();
         if (ir->useMts)
         {
-            serializer->doInt(&numLevels);
+            doCount(serializer, &numLevels, 8);
         }
         ir->mtsLevels.resize(numLevels);
         for (auto& mtsLevel : ir->mtsLevels)
@@ -1248,7 +1268,7 @@ static void do_inputrec(gmx::ISerializer* serializer, t_inputrec* ir, int file_v
             {
                 case (CutoffScheme::Group): ir->cutoff_scheme = CutoffScheme::Verlet; break;
                 case (CutoffScheme::Verlet): ir->cutoff_scheme = CutoffScheme::Group; break;
-                default: GMX_RELEASE_ASSERT(false, "Unhandled cutoff scheme type");
+                default: checkInput(false, "cutoff scheme");
             }
         }
     }
@@ -1490,7 +1510,7 @@ static void do_inputrec(gmx::ISerializer* serializer, t_inputrec* ir, int file_v
     auto numPosresComGroups = static_cast<int>(ir->posresCom.size());
     if (file_version >= tpxv_RefScaleMultipleCOMs)
     {
-        serializer->doInt(&numPosresComGroups);
+        doCount(serializer, &numPosresComGroups, 12);
     }
     else
     {
@@ -1625,9 +1645,9 @@ static void do_inputrec(gmx::ISerializer* serializer, t_inputrec* ir, int file_v
             serializer->doInt(&iDumAdress);
             serializer->doInt(&iDumAdress);
             serializer->doRvec(&rvecdum);
-            serializer->doInt(&numThermoForceGroups);
+            doCount(serializer, &numThermoForceGroups, 4);
             serializer->doReal(&rDumAdress);
-            serializer->doInt(&numEnergyGroups);
+            doCount(serializer, &numEnergyGroups, 4);
             serializer->doInt(&iDumAdress);
 
             if (numThermoForceGroups > 0)
@@ -1677,7 +1697,7 @@ static void do_inputrec(gmx::ISerializer* serializer, t_inputrec* ir, int file_v
                     ePullOld = PullingAlgorithm::FlatBottomHigh;
                     break;
                 case (PullingAlgorithm::Count): ePullOld = PullingAlgorithm::External; break;
-                default: GMX_RELEASE_ASSERT(false, "Unhandled old pull algorithm");
+                default: checkInput(false, "pull type");
             }
         }
         if (ir->bPull)
@@ -1753,7 +1773,7 @@ static void do_inputrec(gmx::ISerializer* serializer, t_inputrec* ir, int file_v
     }
 
     /* grpopts stuff */
-    serializer->doInt(&ir->opts.ngtc);
+    doCount(serializer, &ir->opts.ngtc, 20);
     if (file_version >= tpxv_Pre96Version69)
     {
         serializer->doInt(&ir->opts.nhchainlength);
@@ -1770,14 +1790,22 @@ static void do_inputrec(gmx::ISerializer* serializer, t_inputrec* ir, int file_v
     else
     {
         int numAccelerationGroups = ir->opts.acceleration.size();
-        serializer->doInt(&numAccelerationGroups);
+        doCount(serializer, &numAccelerationGroups, 12);
         if (serializer->reading())
         {
             ir->opts.acceleration.resize(numAccelerationGroups);
         }
     }
-    serializer->doInt(&ir->opts.ngfrz);
-    serializer->doInt(&ir->opts.ngener);
+    doCount(serializer, &ir->opts.ngfrz, 12);
+    doCount(serializer, &ir->opts.ngener, 4);
+
+    const int64_t numEnergyGroupPairs = static_cast<int64_t>(ir->opts.ngener) * ir->opts.ngener;
+    checkInput(serializer->canHold(numEnergyGroupPairs, 4), "number of energy groups");
+    // The file does not have the chains, so this is just far more than is useful
+    constexpr int64_t c_maxNumChainVariables = 10'000'000;
+    checkInput(ir->opts.nhchainlength >= 0
+                       && static_cast<int64_t>(ir->opts.nhchainlength) * ir->opts.ngtc <= c_maxNumChainVariables,
+               "length of the Nose-Hoover chains");
 
     if (serializer->reading())
     {
@@ -1820,6 +1848,7 @@ static void do_inputrec(gmx::ISerializer* serializer, t_inputrec* ir, int file_v
     for (j = 0; j < (ir->opts.ngtc); j++)
     {
         k = ir->opts.anneal_npoints[j];
+        checkInput(serializer->canHold(k, 8), "number of annealing points");
         if (serializer->reading())
         {
             snew(ir->opts.anneal_time[j], k);
@@ -1874,6 +1903,7 @@ static void do_inputrec(gmx::ISerializer* serializer, t_inputrec* ir, int file_v
         serializer->doInt(&ir->opts.ngQM);
         if (ir->opts.ngQM > 0 && ir->bQMMM)
         {
+            checkInput(serializer->canHold(ir->opts.ngQM, 16), "number of QM groups");
             /* We leave in dummy i/o for removed parameters to avoid
              * changing the tpr format.
              */
@@ -1953,6 +1983,7 @@ static void do_inputrec(gmx::ISerializer* serializer, t_inputrec* ir, int file_v
 
         if (ir->ensembleTemperatureSetting == EnsembleTemperatureSetting::Constant)
         {
+            checkInput(ir->opts.ngtc > 0, "number of temperature coupling groups");
             ir->ensembleTemperature = ir->opts.ref_t[0];
         }
         else
@@ -2327,7 +2358,7 @@ static void do_iparams(gmx::ISerializer* serializer, InteractionFunction ftype, 
 static void do_ilist(gmx::ISerializer* serializer, InteractionList* ilist)
 {
     int nr = ilist->size();
-    serializer->doInt(&nr);
+    doCount(serializer, &nr, 4);
     if (serializer->reading())
     {
         ilist->iatoms.resize(nr);
@@ -2339,7 +2370,7 @@ static void do_ffparams(gmx::ISerializer* serializer, gmx_ffparams_t* ffparams, 
 {
     serializer->doInt(&ffparams->atnr);
     int numTypes = ffparams->numTypes();
-    serializer->doInt(&numTypes);
+    doCount(serializer, &numTypes, 4);
     std::vector<int> serializableFuncType(numTypes);
     if (!serializer->reading())
     {
@@ -2377,6 +2408,12 @@ static void do_ffparams(gmx::ISerializer* serializer, gmx_ffparams_t* ffparams, 
      */
     for (int i = 0; i < ffparams->numTypes(); i++)
     {
+        const auto isValidType = [&]()
+        {
+            return ffparams->functype[i] >= InteractionFunction(0)
+                   && ffparams->functype[i] < InteractionFunction::Count;
+        };
+        checkInput(isValidType(), "function type");
         if (serializer->reading())
         {
             /* Loop over file versions */
@@ -2391,6 +2428,8 @@ static void do_ffparams(gmx::ISerializer* serializer, gmx_ffparams_t* ffparams, 
             }
         }
 
+        // The update can move it past the last type
+        checkInput(isValidType(), "function type");
         do_iparams(serializer, ffparams->functype[i], &ffparams->iparams[i], file_version);
     }
 }
@@ -2448,7 +2487,7 @@ static void do_ilists(gmx::ISerializer* serializer, InteractionLists* ilists, in
 
 static void do_block(gmx::ISerializer* serializer, t_block* block)
 {
-    serializer->doInt(&block->nr);
+    doCount(serializer, &block->nr, 4);
     if (serializer->reading())
     {
         if ((block->nalloc_index > 0) && (nullptr != block->index))
@@ -2464,13 +2503,16 @@ static void do_block(gmx::ISerializer* serializer, t_block* block)
 static void doListOfLists(gmx::ISerializer* serializer, gmx::ListOfLists<int>* listOfLists)
 {
     int numLists = listOfLists->ssize();
-    serializer->doInt(&numLists);
+    doCount(serializer, &numLists, 4);
     int numElements = listOfLists->elementsView().ssize();
-    serializer->doInt(&numElements);
+    doCount(serializer, &numElements, 4);
     if (serializer->reading())
     {
         std::vector<int> listRanges(numLists + 1);
         serializer->doIntArray(listRanges.data(), numLists + 1);
+        checkInput(listRanges.front() == 0 && listRanges.back() == numElements
+                           && std::is_sorted(listRanges.begin(), listRanges.end()),
+                   "list of exclusions");
         std::vector<int> elements(numElements);
         serializer->doIntArray(elements.data(), numElements);
         *listOfLists = gmx::ListOfLists<int>(std::move(listRanges), std::move(elements));
@@ -2549,7 +2591,7 @@ static void do_grps(gmx::ISerializer* serializer, gmx::ArrayRef<AtomGroupIndices
     for (auto& group : grps)
     {
         int size = group.size();
-        serializer->doInt(&size);
+        doCount(serializer, &size, 4);
         if (serializer->reading())
         {
             group.resize(size);
@@ -2565,6 +2607,7 @@ static void do_symstr(gmx::ISerializer* serializer, char*** nm, t_symtab* symtab
     if (serializer->reading())
     {
         serializer->doInt(&ls);
+        checkInput(ls >= 0 && ls < symtab->nr, "index of a name");
         *nm = get_symtab_handle(symtab, ls);
     }
     else
@@ -2608,8 +2651,8 @@ static void do_atoms(gmx::ISerializer* serializer, t_atoms* atoms, t_symtab* sym
 {
     int i;
 
-    serializer->doInt(&atoms->nr);
-    serializer->doInt(&atoms->nres);
+    doCount(serializer, &atoms->nr, 4);
+    doCount(serializer, &atoms->nres, 4);
     if (serializer->reading())
     {
         /* Since we have always written all t_atom properties in the tpr file
@@ -2650,7 +2693,7 @@ static void do_groups(gmx::ISerializer* serializer, SimulationGroups* groups, t_
 {
     do_grps(serializer, groups->groups);
     int numberOfGroupNames = groups->groupNames.size();
-    serializer->doInt(&numberOfGroupNames);
+    doCount(serializer, &numberOfGroupNames, 4);
     if (serializer->reading())
     {
         groups->groupNames.resize(numberOfGroupNames);
@@ -2659,7 +2702,7 @@ static void do_groups(gmx::ISerializer* serializer, SimulationGroups* groups, t_
     for (auto group : gmx::keysOf(groups->groupNumbers))
     {
         int numberOfGroupNumbers = groups->numberOfGroupNumbers(group);
-        serializer->doInt(&numberOfGroupNumbers);
+        doCount(serializer, &numberOfGroupNumbers, 1);
         if (numberOfGroupNumbers != 0)
         {
             if (serializer->reading())
@@ -2673,8 +2716,8 @@ static void do_groups(gmx::ISerializer* serializer, SimulationGroups* groups, t_
 
 static void do_atomtypes(gmx::ISerializer* serializer, int file_version)
 {
-    int nr;
-    serializer->doInt(&nr);
+    int nr = 0;
+    doCount(serializer, &nr, 4);
     if (serializer->reading() && file_version < tpxv_RemoveImplicitSolvation)
     {
         std::vector<real> dummy(nr, 0);
@@ -2699,11 +2742,12 @@ static void do_symtab(gmx::ISerializer* serializer, t_symtab* symtab)
     int       i, nr;
     t_symbuf* symbuf;
 
-    serializer->doInt(&symtab->nr);
     nr = symtab->nr;
+    doCount(serializer, &nr, 4);
     if (serializer->reading())
     {
         snew(symtab->symbuf, 1);
+        symtab->nr      = nr;
         symbuf          = symtab->symbuf;
         symbuf->bufsize = nr;
         snew(symbuf->buf, nr);
@@ -2738,9 +2782,15 @@ static void do_cmap(gmx::ISerializer* serializer, CmapGrids* cmapGrids)
 {
 
     int ngrid = cmapGrids->size();
-    serializer->doInt(&ngrid);
+    doCount(serializer, &ngrid, 1);
     int gridExtent = cmapGrids->empty() ? 0 : (*cmapGrids)[0].extent(0);
-    serializer->doInt(&gridExtent);
+    doCount(serializer, &gridExtent, 16);
+
+    // A grid point has four values
+    const int64_t numPointsPerGrid = static_cast<int64_t>(gridExtent) * gridExtent;
+    checkInput(serializer->canHold(numPointsPerGrid, 16)
+                       && serializer->canHold(ngrid * numPointsPerGrid, 16),
+               "size of the CMAP grids");
 
     if (serializer->reading())
     {
@@ -2800,7 +2850,7 @@ static void do_molblock(gmx::ISerializer* serializer, gmx_molblock_t* molb, int 
     serializer->doInt(&numAtomsPerMolecule);
     /* Position restraint coordinates */
     int numPosres_xA = molb->posres_xA.size();
-    serializer->doInt(&numPosres_xA);
+    doCount(serializer, &numPosres_xA, 12);
     if (numPosres_xA > 0)
     {
         if (serializer->reading())
@@ -2810,7 +2860,7 @@ static void do_molblock(gmx::ISerializer* serializer, gmx_molblock_t* molb, int 
         serializer->doRvecArray(molb->posres_xA);
     }
     int numPosres_xB = molb->posres_xB.size();
-    serializer->doInt(&numPosres_xB);
+    doCount(serializer, &numPosres_xB, 12);
     if (numPosres_xB > 0)
     {
         if (serializer->reading())
@@ -2835,6 +2885,10 @@ static void set_disres_npair(gmx_mtop_t* mtop)
             int                      npair = 0;
             for (int i = 0; i < il.size(); i += 3)
             {
+                const int nextType = (i + 3 < il.size()) ? a[i + 3] : a[i];
+                checkInput(il.size() % 3 == 0 && a[i] >= 0 && a[i] < gmx::ssize(ip) && nextType >= 0
+                                   && nextType < gmx::ssize(ip),
+                           "distance restraint");
                 npair++;
                 if (i + 3 == il.size() || ip[a[i]].disres.label != ip[a[i + 3]].disres.label)
                 {
@@ -2855,7 +2909,7 @@ static void do_mtop(gmx::ISerializer* serializer, gmx_mtop_t* mtop, int file_ver
     do_ffparams(serializer, &mtop->ffparams, file_version);
 
     int nmoltype = mtop->moltype.size();
-    serializer->doInt(&nmoltype);
+    doCount(serializer, &nmoltype, 4);
     if (serializer->reading())
     {
         mtop->moltype.resize(nmoltype);
@@ -2866,17 +2920,22 @@ static void do_mtop(gmx::ISerializer* serializer, gmx_mtop_t* mtop, int file_ver
     }
 
     int nmolblock = mtop->molblock.size();
-    serializer->doInt(&nmolblock);
+    doCount(serializer, &nmolblock, 4);
     if (serializer->reading())
     {
         mtop->molblock.resize(nmolblock);
     }
+    int64_t numAtoms = 0;
     for (gmx_molblock_t& molblock : mtop->molblock)
     {
         int numAtomsPerMolecule = (serializer->reading() ? 0 : mtop->moltype[molblock.type].atoms.nr);
         do_molblock(serializer, &molblock, numAtomsPerMolecule);
+        checkInput(molblock.type >= 0 && molblock.type < gmx::ssize(mtop->moltype) && molblock.nmol >= 0,
+                   "molecule block");
+        numAtoms += static_cast<int64_t>(molblock.nmol) * mtop->moltype[molblock.type].atoms.nr;
     }
     serializer->doInt(&mtop->natoms);
+    checkInput(numAtoms == mtop->natoms, "number of atoms");
 
     if (file_version >= tpxv_IntermolecularBondeds)
     {
@@ -2918,9 +2977,8 @@ static void do_mtop(gmx::ISerializer* serializer, gmx_mtop_t* mtop, int file_ver
     {
         std::int64_t intermolecularExclusionGroupSize = gmx::ssize(mtop->intermolecularExclusionGroup);
         serializer->doInt64(&intermolecularExclusionGroupSize);
-        GMX_RELEASE_ASSERT(intermolecularExclusionGroupSize >= 0,
-                           "Number of atoms with excluded intermolecular non-bonded interactions "
-                           "is negative.");
+        checkInput(serializer->canHold(intermolecularExclusionGroupSize, 4),
+                   "number of atoms with excluded intermolecular non-bonded interactions");
         mtop->intermolecularExclusionGroup.resize(intermolecularExclusionGroupSize); // no effect when writing
         serializer->doIntArray(mtop->intermolecularExclusionGroup.data(),
                                mtop->intermolecularExclusionGroup.size());
@@ -3068,7 +3126,8 @@ static void do_tpxheader(gmx::XdrSerializer*          serializer,
     }
 
     serializer->doInt(&tpx->natoms);
-    serializer->doInt(&tpx->ngtc);
+    checkInput(tpx->natoms >= 0, "number of atoms");
+    doCount(serializer, &tpx->ngtc, 4);
 
     if (tpx->fileVersion < tpxv_Pre96Version62)
     {
@@ -3096,7 +3155,11 @@ static void do_tpxheader(gmx::XdrSerializer*          serializer,
                                "Not possible to write new file with zero TPR body size");
         }
         serializer->doInt64(&tpx->sizeOfTprBody);
+        checkInput(serializer->canHold(tpx->sizeOfTprBody, 1), "size, or incomplete data");
     }
+
+    checkInput(!(tpx->bX || tpx->bV || tpx->bF) || serializer->canHold(tpx->natoms, 12),
+               "number of atoms");
 
     if ((tpx->fileGeneration > tpx_generation))
     {
@@ -3383,6 +3446,7 @@ static void do_tpx_finalize(TpxFileHeader* tpx, t_inputrec* ir, t_state* state, 
         {
             if (tpx->fileVersion < tpxv_Pre96Version57)
             {
+                checkInput(!mtop->moltype.empty(), "number of molecule types");
                 ir->eDisre = !mtop->moltype[0].ilist[InteractionFunction::DistanceRestraints].empty()
                                      ? DistanceRestraintRefinement::Simple
                                      : DistanceRestraintRefinement::None;

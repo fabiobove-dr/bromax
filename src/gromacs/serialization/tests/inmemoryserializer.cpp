@@ -54,7 +54,10 @@
 
 #include "gromacs/serialization/iserializer.h"
 #include "gromacs/utility/arrayref.h"
+#include "gromacs/utility/exceptions.h"
 #include "gromacs/utility/real.h"
+
+#include "testutils/testasserts.h"
 
 namespace gmx
 {
@@ -251,6 +254,26 @@ TEST_F(InMemorySerializerTest, DeserializerExplicitEndianessSwap)
 
     SerializerValues deserialisedValues = deserialize(&deserializerWithSwap);
     checkSerializerValuesforEquality(endianessSwappedValues_, deserialisedValues);
+}
+
+TEST(InMemoryDeserializerTest, ThrowsAtTheEndOfTheData)
+{
+    InMemorySerializer serializer;
+    int64_t            size = 100;
+    serializer.doInt64(&size);
+    const std::vector<char> buffer = serializer.finishAndGetBuffer();
+
+    InMemoryDeserializer deserializer(buffer, false);
+    EXPECT_TRUE(deserializer.canHold(2, 4));
+    EXPECT_FALSE(deserializer.canHold(3, 4));
+    EXPECT_FALSE(deserializer.canHold(-1, 4));
+    // The size of the string is all there is
+    std::string string;
+    EXPECT_THROW_GMX(deserializer.doString(&string), InvalidInputError);
+    EXPECT_FALSE(deserializer.canHold(1, 1));
+    char character = 'a';
+    EXPECT_THROW_GMX(deserializer.doChar(&character), InvalidInputError);
+    EXPECT_THROW_GMX(deserializer.doOpaque(&character, 1), InvalidInputError);
 }
 
 TEST_F(InMemorySerializerTest, SizeIsCorrect)
