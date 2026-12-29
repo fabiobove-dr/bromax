@@ -897,45 +897,6 @@ static bool pullGroupObeysPbcRestrictions(const pull_group_work_t& group,
     return true;
 }
 
-int pullCheckPbcWithinGroups(const pull_t& pull, ArrayRef<const RVec> x, const t_pbc& pbc, real pbcMargin)
-{
-    if (pbc.pbcType == PbcType::No)
-    {
-        return -1;
-    }
-
-    /* Determine what dimensions are used for each group by pull coordinates */
-    std::vector<BoolVec> dimUsed(pull.group.size(), { false, false, false });
-    for (const pull_coord_work_t& pcrd : pull.coord)
-    {
-        const t_pull_coord& coordParams = pcrd.params_;
-        for (int groupIndex = 0; groupIndex < coordParams.ngroup; groupIndex++)
-        {
-            for (int d = 0; d < DIM; d++)
-            {
-                if (coordParams.dim[d]
-                    && !(coordParams.eGeom == PullGroupGeometry::Cylinder && groupIndex == 0))
-                {
-                    dimUsed[coordParams.group[groupIndex]][d] = true;
-                }
-            }
-        }
-    }
-
-    /* Check PBC for every group that uses a PBC reference atom treatment */
-    for (size_t g = 0; g < pull.group.size(); g++)
-    {
-        const pull_group_work_t& group = pull.group[g];
-        if ((group.epgrppbc == epgrppbcREFAT || group.epgrppbc == epgrppbcPREVSTEPCOM)
-            && !pullGroupObeysPbcRestrictions(group, dimUsed[g], x, pbc, pull.comm.pbcAtomBuffer[g], pbcMargin))
-        {
-            return g;
-        }
-    }
-
-    return -1;
-}
-
 bool pullCheckPbcWithinGroup(const pull_t& pull, ArrayRef<const RVec> x, const t_pbc& pbc, int groupNr, real pbcMargin)
 {
     if (pbc.pbcType == PbcType::No)

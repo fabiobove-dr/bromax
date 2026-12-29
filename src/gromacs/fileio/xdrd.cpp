@@ -36,62 +36,6 @@
 #include <cstdint>
 
 #include "gromacs/fileio/xdrf.h"
-#include "gromacs/utility/fatalerror.h"
-#include "gromacs/utility/real.h"
-#include "gromacs/utility/smalloc.h"
-#include "gromacs/utility/vectypes.h"
-
-int xdr_real(XDR* xdrs, real* r)
-{
-#if GMX_DOUBLE
-    float f;
-    int   ret;
-
-    f   = *r;
-    ret = xdr_float(xdrs, &f);
-    *r  = f;
-
-    return ret;
-#else
-    return xdr_float(xdrs, static_cast<float*>(r));
-#endif
-}
-
-int xdr3drcoord(XDR* xdrs, real* fp, int* size, real* precision, int magic_number)
-{
-#if GMX_DOUBLE
-    float* ffp;
-    float  fprec;
-    int    i, ret, isize;
-
-    isize = *size * DIM;
-    if (isize <= 0)
-    {
-        gmx_fatal(FARGS, "Don't know what to malloc for ffp, isize = %d", isize);
-    }
-
-    snew(ffp, isize);
-
-    for (i = 0; (i < isize); i++)
-    {
-        ffp[i] = fp[i];
-    }
-    fprec = *precision;
-    ret   = xdr3dfcoord(xdrs, ffp, size, &fprec, magic_number);
-
-    *precision = fprec;
-    for (i = 0; (i < isize); i++)
-    {
-        fp[i] = ffp[i];
-    }
-
-    sfree(ffp);
-    return ret;
-#else
-    return xdr3dfcoord(
-            xdrs, reinterpret_cast<float*>(fp), size, reinterpret_cast<float*>(precision), magic_number);
-#endif
-}
 
 int xdr_int32(XDR* xdrs, int32_t* i)
 {
