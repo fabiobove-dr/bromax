@@ -42,6 +42,8 @@
 
 #include "nonbonded_bench.h"
 
+#include "config.h"
+
 #include <memory>
 #include <vector>
 
@@ -56,6 +58,7 @@
 #include "gromacs/utility/arrayref.h"
 #include "gromacs/utility/arraysize.h"
 #include "gromacs/utility/enumerationhelpers.h"
+#include "gromacs/utility/exceptions.h"
 #include "gromacs/utility/real.h"
 
 namespace gmx
@@ -235,6 +238,12 @@ void NonbondedBenchmark::initOptions(IOptionsContainer* options, ICommandLineOpt
 
 void NonbondedBenchmark::optionsFinished()
 {
+    if (benchmarkOptions_.numThreads < 1 || (!GMX_OPENMP && benchmarkOptions_.numThreads > 1))
+    {
+        GMX_THROW(InconsistentInputError(
+                GMX_OPENMP ? "The number of threads (-nt) should be at least 1" : "This build has no OpenMP support, the number of threads (-nt) should be 1"));
+    }
+
     // We compute the Ewald coefficient here to avoid a dependency of the Nbnxm on the Ewald module
     const real ewald_rtol = 1e-5;
     benchmarkOptions_.ewaldcoeff_q = calc_ewaldcoeff_q(benchmarkOptions_.pairlistCutoff, ewald_rtol);
