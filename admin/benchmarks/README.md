@@ -48,7 +48,7 @@ Both builds of a pair must report the same configuration and load
 identical external libraries. Libraries opened at run time with `dlopen` and
 changes to ignored files are not detected. There is no mode that accepts a
 modified source tree: commit the change on a branch and build that commit.
-A GPU build is always refused. The paired benchmark needs mixed precision and
+A GPU build is refused without `--cuda`. The paired benchmark needs mixed precision and
 thread-MPI; the reproducibility check also accepts double precision and an
 external MPI library, whose launcher is then recorded with its SHA256.
 
@@ -116,9 +116,22 @@ partial pairs explicitly incomplete. GitHub uploads results/build/test logs on
 success or failure and retains artifacts for 30 days. Historical comparisons
 must download/retain the artifacts before expiry.
 
-A separately approved GPU runner can extend the workflow's runner/backend/GPU
-matrix without replacing its paired build/test/report/artifact phases. First
-qualify GPU cases and tolerances in the corpus, then extend CPU-only build
-validation and the centralized launch arguments/metadata in `paired.py`.
-Trustworthy multi-stream stage timings require #25; do not send untrusted PR
-code to self-hosted runners. V1 makes no GPU-performance claim.
+## CUDA builds
+
+`--cuda` compares two CUDA builds on the GPU of this machine:
+
+- Nonbonded work runs on the GPU. PME does too where `mdrun` supports it for the
+  case, otherwise on the CPU. The update stays on the CPU. The log of every run has
+  to state the GPU work, and both builds of a pair have to place it alike.
+- After the pairs, each build runs each case once more with
+  `GMX_ENABLE_GPU_TIMING`. `results.json` gets count, seconds and milliseconds per
+  call of each stage under `gpu_stages`, `summary.md` a table. These runs are not
+  part of the comparison, because recording the times costs time.
+- `overlap` is true when the stages ran in several GPU streams. A stage then
+  includes waiting for other streams, so the times must not be added up. Update,
+  constraints and halo exchange have no timers; use a profiler for them.
+
+The corpus systems have up to 2700 atoms, far less than a GPU is made for. The
+result shows whether something changed on them, not the performance of a real system.
+Hosted CI has no GPU and does not run this mode. Do not send untrusted PR code to a
+machine with a GPU.

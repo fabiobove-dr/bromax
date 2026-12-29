@@ -51,6 +51,10 @@ from paired import (
     environment_record,
     main,
     comparison,
+    gpu_placement,
+    gpu_stages,
+    gpu_table,
+    launch,
     performance,
     scientific_text,
     selections,
@@ -237,6 +241,70 @@ class BenchmarkTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "nonbonded kernel"):
             selections("Using 1 MPI thread\n")
 
+    # Shortened from a log of mdrun
+    GPU_LOG = """PP tasks will do non-perturbed short-ranged interactions on the GPU
+PP task will update and constrain coordinates on the CPU
+PME tasks will do all aspects on the GPU
+
+ GPU timings
+------------------------------------------------------------------
+ Computing:                         Count  Wall t (s)      ms/step       %
+------------------------------------------------------------------
+ Pair list H2D                          3       0.002        0.640     2.0
+ Nonbonded F+ene+prune k.               3       0.002        0.551     1.7
+ PME 3D-FFT r2c                       201       0.040        0.199    40.1
+------------------------------------------------------------------
+ Total                                          0.097        0.481   100.0
+------------------------------------------------------------------
+ The stages ran in more than one GPU stream and can overlap. The time of a stage
+ includes waiting for work of other streams, and the total is not elapsed time.
+------------------------------------------------------------------
+ *Dynamic pruning                      98       0.006        0.065     6.6
+------------------------------------------------------------------
+
+Performance:       43.146        0.556        4.005           20.410
+"""
+
+    def test_gpu_stages_are_read_and_never_summed(self):
+        timed = gpu_stages(self.GPU_LOG)
+        self.assertTrue(timed["overlap"])
+        self.assertEqual(
+            list(timed["stages"]),
+            [
+                "Pair list H2D",
+                "Nonbonded F+ene+prune k.",
+                "PME 3D-FFT r2c",
+                "*Dynamic pruning",
+            ],
+        )
+        self.assertEqual(
+            timed["stages"]["PME 3D-FFT r2c"],
+            {"count": 201, "seconds": 0.040, "ms_per_call": 0.199},
+        )
+        with self.assertRaisesRegex(ValueError, "no GPU stage times"):
+            gpu_stages("Performance: 1 1 1 1\n")
+        fewer = {"stages": {"Pair list H2D": timed["stages"]["Pair list H2D"]}}
+        table = gpu_table(
+            {"name": "c", "gpu_stages": {"baseline": timed, "candidate": fewer}}
+        )
+        self.assertIn("| Pair list H2D | 0.640 | 0.640 |", table)
+        self.assertIn("| PME 3D-FFT r2c | 0.199 | - |", table)
+
+    def test_gpu_runs_have_to_use_the_gpu(self):
+        self.assertEqual(
+            gpu_placement(self.GPU_LOG),
+            [
+                "PP tasks will do non-perturbed short-ranged interactions on the GPU",
+                "PME tasks will do all aspects on the GPU",
+            ],
+        )
+        with self.assertRaisesRegex(ValueError, "nonbonded work on the GPU"):
+            gpu_placement("PME tasks will do all aspects on the GPU\n")
+        case = {"benchmark": {"warmup_steps": 1000}}
+        for cuda, nonbonded in ((True, "gpu"), (False, "cpu")):
+            args = launch("gmx", Path("case"), case, cuda)
+            self.assertEqual(args[args.index("-nb") + 1], nonbonded)
+
     def test_builds_with_different_flags_or_libraries_do_not_compare(self):
         def build(**version):
             return {
@@ -296,6 +364,14 @@ class BenchmarkTests(unittest.TestCase):
                 root / "command.log",
             )
             self.assertEqual((root / "command.log").read_text().strip(), "unset")
+            command(
+                [sys.executable, "-c", "import os; print(os.environ['ADDED'])"],
+                root,
+                root / "command.log",
+                {"ADDED": "yes"},
+            )
+            self.assertEqual((root / "command.log").read_text().strip(), "yes")
+            self.assertNotIn("ADDED", os.environ)
             self.assertEqual(os.environ["OMP_NUM_THREADS"], "99")
 
     def test_real_counter_format_and_invalid_values(self):
