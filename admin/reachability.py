@@ -57,10 +57,18 @@ the same for the host code of CUDA sources (CMAKE_CUDA_FLAGS_RELEASE).
 usage:
     reachability.py scan <build-dir> <result.json>
     reachability.py summary <result.json>...
+    reachability.py baseline <commit> <result.json>...
+    reachability.py compare <result.json>...
     reachability.py selftest
 
-scan needs ninja and nm. The results are candidates, not proof: see
-docs/dev-manual/bromax-reachability.md for what the builds cannot see.
+baseline prints the content of admin/reachability-baseline.json.
+
+compare prints the unreachable functions that are not in the baseline, with a
+class for each. The name of a result file is the name of its configuration. One
+configuration is enough: it is compared with the same one in the baseline.
+
+scan needs ninja and nm, compare needs c++filt. The results are candidates, not
+proof: see docs/dev-manual/bromax-reachability.md for what the builds cannot see.
 """
 
 import collections
@@ -69,6 +77,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import tempfile
 
 
 def run(*args):
@@ -77,9 +86,27 @@ def run(*args):
     ).stdout.splitlines()
 
 
+def objects(build, library):
+    """Yields (source, {global function: bytes}) for the objects of a library"""
+    query = run("ninja", "-C", build, "-t", "query", library.relative_to(build))
+    inputs = query[next(i for i, line in enumerate(query) if "input:" in line) :]
+    found = [line.strip() for line in inputs if line.strip().endswith(".o")]
+    if not found:
+        sys.exit(f"no objects found for {library}")
+    for obj in found:
+        fields = map(str.split, run("nm", "--defined-only", "-S", build / obj))
+        source = re.sub(r"CMakeFiles/[^/]+\.dir/", "", obj)[:-2]
+        yield source.replace("src/gromacs/__/external/", "src/external/"), {
+            f[3]: int(f[1], 16) for f in fields if len(f) == 4 and f[2] == "T"
+        }
+
+
 def scan(build):
     """Returns {source: {bytes, dead, test_only, used}} for the libgromacs objects."""
     build = Path(build)
+    archives = sorted((build / "lib").glob("libgromacs*.a"))
+    if not archives:
+        return scan_clients(build)
     by_any, by_gmx = set(), set()
     for exe in sorted((build / "bin").iterdir()):
         if exe.is_file():
@@ -89,22 +116,53 @@ def scan(build):
             # The name carries the build suffix: gmx, gmx_d, gmx_mpi, ...
             if exe.name == "gmx" or exe.name.startswith("gmx_"):
                 by_gmx = symbols
-    archive = next((build / "lib").glob("libgromacs*.a")).relative_to(build)
-    query = run("ninja", "-C", build, "-t", "query", archive)
-    inputs = query[next(i for i, line in enumerate(query) if "input:" in line) :]
-    result = {}
-    for obj in (line.strip() for line in inputs if line.strip().endswith(".o")):
-        fields = map(str.split, run("nm", "--defined-only", "-S", build / obj))
-        sizes = {f[3]: int(f[1], 16) for f in fields if len(f) == 4 and f[2] == "T"}
-        source = re.sub(r"CMakeFiles/[^/]+\.dir/", "", obj)[:-2]
-        source = source.replace("src/gromacs/__/external/", "src/external/")
-        result[source] = {
+    return {
+        source: {
             "bytes": sum(sizes.values()),
             "dead": {f: s for f, s in sizes.items() if f not in by_any},
             "test_only": sorted(f for f in sizes if f in by_any and f not in by_gmx),
             "used": sorted(f for f in sizes if f in by_gmx),
         }
-    return result
+        for source, sizes in objects(build, archives[0])
+    }
+
+
+def scan_clients(build):
+    """Returns the same for a shared build, with only what other libraries need.
+
+    A shared libgromacs keeps all functions, so nothing is reported as dead. It
+    is linked again with only the imported functions exported, so that garbage
+    collection keeps these and everything they call.
+    """
+    build = build.resolve()
+    imported = set()
+    for library in (build / "lib").glob("*.so"):
+        if not library.name.startswith("libgromacs"):
+            fields = map(str.split, run("nm", "-D", "--undefined-only", library))
+            imported |= {f[-1].split("@")[0] for f in fields if f}
+    # Ninja knows the versioned file, not the links to it
+    library = next((build / "lib").glob("libgromacs*.so")).resolve()
+    target = str(library.relative_to(build))
+    link = run("ninja", "-C", build, "-t", "commands", "-s", target)[-1]
+    if link.count(f" -o {target} ") != 1:
+        sys.exit(f"cannot read the link command of {target}")
+    with tempfile.TemporaryDirectory() as folder:
+        exports, output = Path(folder, "exports"), Path(folder, "library.so")
+        exports.write_text(f"{{global: {'; '.join(sorted(imported))}; local: *;}};")
+        options = f"-Wl,--gc-sections -Wl,--version-script={exports} -o {output}"
+        link = link.replace(f"-o {target}", options)
+        subprocess.run(link, shell=True, cwd=build, check=True)
+        fields = map(str.split, run("nm", "--defined-only", output))
+        kept = {f[2] for f in fields if len(f) == 3}
+    return {
+        source: {
+            "bytes": 0,
+            "dead": {},
+            "test_only": [],
+            "used": sorted(f for f in sizes if f in kept),
+        }
+        for source, sizes in objects(build, library)
+    }
 
 
 def intersect(configs):
@@ -137,6 +195,110 @@ def intersect(configs):
         elif idle:
             partial[source] = idle
     return functions, whole, partial
+
+
+def states(configs):
+    """Returns {source: {function: state per configuration}} for what is dead somewhere.
+
+    The state is d for unreachable, u for reachable and - for not defined.
+    """
+    result = {}
+    for source in sorted(set().union(*configs.values())):
+        rows = [c.get(source, {}) for c in configs.values()]
+        for name in sorted(set().union(*(r.get("dead", ()) for r in rows))):
+            result.setdefault(source, {})[name] = "".join(
+                (
+                    "d"
+                    if name in r.get("dead", ())
+                    else (
+                        "u"
+                        if name in r.get("used", ()) or name in r.get("test_only", ())
+                        else "-"
+                    )
+                )
+                for r in rows
+            )
+    return result
+
+
+def candidates(functions, columns):
+    """The (source, function) pairs that are dead and never used in these columns"""
+    return {
+        (source, name)
+        for source, names in functions.items()
+        for name, state in names.items()
+        if {state[i] for i in columns} - {"-"} == {"d"}
+    }
+
+
+def base_name(demangled):
+    """The unqualified name of a function, or None for one that has no name to search"""
+    if "operator" in demangled:
+        return None
+    # Remove template arguments and parameters, innermost first
+    previous = None
+    while previous != demangled:
+        previous = demangled
+        demangled = re.sub(r"<[^<>]*>|\([^()]*\)|\[[^][]*\]", "", demangled)
+    parts = re.sub(r"\s*const$", "", demangled).split()[-1].split("::")
+    if parts[-1].startswith("~") or parts[-1] in parts[:-1]:
+        return None
+    return parts[-1]
+
+
+OPTIONAL = re.compile(r"h5md|qmmm|colvars|nnpot|nvshmem|plumed|mimic|_stub|_impl\.cpp")
+
+
+def classify(source, name, files):
+    """Sorts a candidate by what has to be checked before it can be removed.
+
+    files is {path: set of words} for the maintained sources.
+    """
+    if source.startswith("src/external/"):
+        return "vendored"
+    if source.endswith(("scanner.cpp", "parser.cpp")):
+        return "generated"
+    if name is None:
+        return "special member or operator"
+    users = {f for f, words in files.items() if name in words and f != source}
+    if any(not f.startswith("src/") for f in users):
+        return "public API"
+    if OPTIONAL.search(source):
+        return "optional feature"
+    if any(not f.endswith(".h") for f in users):
+        return "named in other sources"
+    return "no caller found"
+
+
+def compare(baseline, configs, root):
+    unknown = set(configs) - set(baseline["configs"])
+    if unknown:
+        sys.exit(f"not in the baseline: {', '.join(sorted(unknown))}")
+    before = candidates(
+        baseline["functions"], [baseline["configs"].index(c) for c in configs]
+    )
+    now = candidates(states(configs), range(len(configs)))
+    new = sorted(now - before)
+    print(f"configurations: {', '.join(configs)}")
+    print(f"baseline {baseline['commit']}: {len(before)} unreachable functions")
+    print(f"now: {len(now)}, of these {len(new)} new; {len(before - now)} are gone")
+    paths = run(
+        "git", "-C", root, "ls-files", "src", "api", "python_packaging", "share"
+    )
+    files = {
+        p: set(re.findall(r"\w+", (root / p).read_text(errors="replace")))
+        for p in paths
+        if re.search(r"\.(c|h|cpp|cu|cuh|cl|clh|hip|py|pyx)$", p)
+        and not p.startswith("src/external/")
+    }
+    names = run("c++filt", *(name for _, name in new)) if new else []
+    classes = collections.defaultdict(list)
+    for (source, _), name in zip(new, names):
+        classes[classify(source, base_name(name), files)].append((source, name))
+    for kind, found in sorted(classes.items()):
+        print(f"\n{kind}: {len(found)}")
+        for source, name in found:
+            print(f"  {source}  {name}")
 
 
 def module(source):
@@ -199,6 +361,27 @@ def selftest():
     assert whole == ["b.cpp"], whole
     assert partial == {"c.cpp": ["single"]}, partial
     assert module("src/gromacs/mdlib/sim_util.cpp") == "src/gromacs/mdlib"
+
+    table = states(configs)
+    assert table["a.cpp"] == {"f": "dd-", "g": "du-", "pd": "-d-", "pf": "d--"}, table
+    found = candidates(table, range(3))
+    assert found == {(s, f) for s, names in functions.items() for f in names}, found
+    assert ("a.cpp", "g") in candidates(table, [0])
+    assert ("a.cpp", "g") not in candidates(table, [0, 1])
+
+    assert base_name("gmx::A<int>::run(std::pair<int, int> const&) const") == "run"
+    assert base_name("free_it(void (*)(int))") == "free_it"
+    assert base_name("gmx::A::~A()") is None and base_name("gmx::A::A(int)") is None
+    assert base_name("operator==(A, A)") is None
+    files = {"api/x.cpp": {"p"}, "src/b.cpp": {"q"}, "src/a.h": {"p", "q", "r"}}
+    for name, kind in (
+        ("p", "public API"),
+        ("q", "named in other sources"),
+        ("r", "no caller found"),
+        (None, "special member or operator"),
+    ):
+        assert classify("src/a.cpp", name, files) == kind, name
+    assert classify("src/external/a.cpp", "r", files) == "vendored"
     print("ok")
 
 
@@ -210,6 +393,22 @@ if __name__ == "__main__":
         print(f"{len(scanned)} objects, {dead_count} unreachable global functions")
     elif sys.argv[1:2] == ["summary"] and len(sys.argv) > 2:
         summary(sys.argv[2:])
+    elif sys.argv[1:2] == ["baseline"] and len(sys.argv) > 3:
+        results = {Path(p).stem: json.load(open(p)) for p in sys.argv[3:]}
+        content = {
+            "commit": sys.argv[2],
+            "configs": list(results),
+            "functions": states(results),
+        }
+        json.dump(content, sys.stdout, indent=0, sort_keys=True)
+        print()
+    elif sys.argv[1:2] == ["compare"] and len(sys.argv) > 2:
+        repository = Path(__file__).resolve().parent.parent
+        compare(
+            json.load(open(repository / "admin/reachability-baseline.json")),
+            {Path(p).stem: json.load(open(p)) for p in sys.argv[2:]},
+            repository,
+        )
     elif sys.argv[1:] == ["selftest"]:
         selftest()
     else:

@@ -1,0 +1,1511 @@
+{
+"commit": "10073e1686",
+"configs": [
+"cpu",
+"double",
+"mpi",
+"serial",
+"fftpack",
+"cuda",
+"cudampi",
+"api"
+],
+"functions": {
+"src/external/colvars/colvar.cpp": {
+"_ZN6colvar13get_cvc_paramERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE": "ddddddd-",
+"_ZN6colvar13set_cvc_paramERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEEPKv": "ddddddd-",
+"_ZN6colvar16cvc_param_existsERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE": "ddddddd-",
+"_ZN6colvar17get_cvc_param_ptrERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE": "ddddddd-",
+"_ZN6colvar18get_cvc_param_gradERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE": "ddddddd-",
+"_ZN6colvar20init_custom_functionERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE": "ddddddd-",
+"_ZN6colvar9read_trajERSi": "ddddddd-",
+"_ZNK6colvar11dist2_rgradERK11colvarvalueS2_": "ddddddd-"
+},
+"src/external/colvars/colvar_neuralnetworkcompute.cpp": {
+"_ZN15neuralnetworkCV10denseLayer21setActivationFunctionERKSt8functionIFddEES5_": "ddddddd-",
+"_ZN15neuralnetworkCV20neuralNetworkComputeC1ERKSt6vectorINS_10denseLayerESaIS2_EE": "ddddddd-",
+"_ZN15neuralnetworkCV20neuralNetworkComputeC2ERKSt6vectorINS_10denseLayerESaIS2_EE": "ddddddd-"
+},
+"src/external/colvars/colvaratoms.cpp": {
+"_ZN12colvarmodule10atom_group13atom_modifier11remove_atomEN9__gnu_cxx17__normal_iteratorIPNS0_11simple_atomESt6vectorIS4_SaIS4_EEEE": "ddddddd-",
+"_ZN12colvarmodule10atom_group15read_velocitiesEv": "ddddddd-",
+"_ZNK12colvarmodule10atom_group10velocitiesEv": "ddddddd-",
+"_ZNK12colvarmodule10atom_group12total_forcesEv": "ddddddd-",
+"_ZNK12colvarmodule10atom_group9positionsEv": "ddddddd-"
+},
+"src/external/colvars/colvarbias.cpp": {
+"_ZN10colvarbiasC1EPKc": "ddddddd-",
+"_ZN10colvarbiasC1Ev": "ddddddd-",
+"_ZN10colvarbiasC2Ev": "ddddddd-",
+"_ZN10colvarbiasD0Ev": "ddddddd-",
+"_ZN10colvarbiasD1Ev": "ddddddd-",
+"_ZN13colvarbias_tiC1EPKc": "ddddddd-",
+"_ZN13colvarbias_tiD0Ev": "ddddddd-",
+"_ZN13colvarbias_tiD1Ev": "ddddddd-",
+"_ZTv0_n200_N13colvarbias_tiD0Ev": "ddddddd-",
+"_ZTv0_n200_N13colvarbias_tiD1Ev": "ddddddd-",
+"_ZTv0_n24_N10colvarbiasD0Ev": "ddddddd-",
+"_ZTv0_n24_N10colvarbiasD1Ev": "ddddddd-",
+"_ZTv0_n24_N13colvarbias_tiD0Ev": "ddddddd-",
+"_ZTv0_n24_N13colvarbias_tiD1Ev": "ddddddd-",
+"_ZTv0_n72_N10colvarbiasD0Ev": "ddddddd-",
+"_ZTv0_n72_N10colvarbiasD1Ev": "ddddddd-",
+"_ZTv0_n72_N13colvarbias_tiD0Ev": "ddddddd-",
+"_ZTv0_n72_N13colvarbias_tiD1Ev": "ddddddd-"
+},
+"src/external/colvars/colvarbias_abf.cpp": {
+"_ZN14colvarbias_abfC2EPKc": "ddddddd-",
+"_ZN14colvarbias_abfD2Ev": "ddddddd-"
+},
+"src/external/colvars/colvarbias_abmd.cpp": {
+"_ZN15colvarbias_abmdC2EPKc": "ddddddd-"
+},
+"src/external/colvars/colvarbias_alb.cpp": {
+"_ZN14colvarbias_albC2EPKc": "ddddddd-",
+"_ZN14colvarbias_albD2Ev": "ddddddd-"
+},
+"src/external/colvars/colvarbias_histogram_reweight_amd.cpp": {
+"_ZN22colvarbias_reweightaMDC2EPKc": "ddddddd-",
+"_ZN22colvarbias_reweightaMDD2Ev": "ddddddd-"
+},
+"src/external/colvars/colvarbias_meta.cpp": {
+"_ZN15colvarbias_meta11delete_hillERSt14_List_iteratorINS_4hillEE": "ddddddd-",
+"_ZN15colvarbias_meta4hillaSERKS0_": "ddddddd-",
+"_ZN15colvarbias_metaC2EPKc": "ddddddd-",
+"_ZN15colvarbias_metaD2Ev": "ddddddd-"
+},
+"src/external/colvars/colvarbias_opes.cpp": {
+"_ZN15colvarbias_opesC2EPKc": "ddddddd-"
+},
+"src/external/colvars/colvarbias_restraint.cpp": {
+"_ZN20colvarbias_restraintC1EPKc": "ddddddd-",
+"_ZN20colvarbias_restraintD0Ev": "ddddddd-",
+"_ZN20colvarbias_restraintD1Ev": "ddddddd-",
+"_ZN22colvarbias_restraint_kC1EPKc": "ddddddd-",
+"_ZN27colvarbias_restraint_linearC2EPKc": "ddddddd-",
+"_ZN28colvarbias_restraint_centersC1EPKc": "ddddddd-",
+"_ZN29colvarbias_restraint_harmonicC2EPKc": "ddddddd-",
+"_ZN29colvarbias_restraint_k_movingC1EPKc": "ddddddd-",
+"_ZN30colvarbias_restraint_histogramC2EPKc": "ddddddd-",
+"_ZN30colvarbias_restraint_histogramD2Ev": "ddddddd-",
+"_ZN35colvarbias_restraint_centers_movingC1EPKc": "ddddddd-",
+"_ZN35colvarbias_restraint_harmonic_wallsC2EPKc": "ddddddd-",
+"_ZTv0_n104_N27colvarbias_restraint_linear10write_trajERSo": "ddddddd-",
+"_ZTv0_n104_N29colvarbias_restraint_harmonic10write_trajERSo": "ddddddd-",
+"_ZTv0_n104_N35colvarbias_restraint_centers_moving10write_trajERSo": "ddddddd-",
+"_ZTv0_n104_N35colvarbias_restraint_harmonic_walls10write_trajERSo": "ddddddd-",
+"_ZTv0_n128_NK27colvarbias_restraint_linear19restraint_potentialEm": "ddddddd-",
+"_ZTv0_n128_NK29colvarbias_restraint_harmonic19restraint_potentialEm": "ddddddd-",
+"_ZTv0_n128_NK35colvarbias_restraint_harmonic_walls19restraint_potentialEm": "ddddddd-",
+"_ZTv0_n136_NK27colvarbias_restraint_linear15restraint_forceEm": "ddddddd-",
+"_ZTv0_n136_NK29colvarbias_restraint_harmonic15restraint_forceEm": "ddddddd-",
+"_ZTv0_n136_NK35colvarbias_restraint_harmonic_walls15restraint_forceEm": "ddddddd-",
+"_ZTv0_n144_NK27colvarbias_restraint_linear24d_restraint_potential_dkEm": "ddddddd-",
+"_ZTv0_n144_NK29colvarbias_restraint_harmonic24d_restraint_potential_dkEm": "ddddddd-",
+"_ZTv0_n144_NK35colvarbias_restraint_harmonic_walls24d_restraint_potential_dkEm": "ddddddd-",
+"_ZTv0_n200_N20colvarbias_restraintD0Ev": "ddddddd-",
+"_ZTv0_n200_N20colvarbias_restraintD1Ev": "ddddddd-",
+"_ZTv0_n24_N20colvarbias_restraintD0Ev": "ddddddd-",
+"_ZTv0_n24_N20colvarbias_restraintD1Ev": "ddddddd-",
+"_ZTv0_n48_N20colvarbias_restraintD0Ev": "ddddddd-",
+"_ZTv0_n48_N20colvarbias_restraintD1Ev": "ddddddd-",
+"_ZTv0_n72_N20colvarbias_restraintD0Ev": "ddddddd-",
+"_ZTv0_n72_N20colvarbias_restraintD1Ev": "ddddddd-",
+"_ZTv0_n72_N27colvarbias_restraint_linear17energy_differenceERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE": "ddddddd-",
+"_ZTv0_n72_N29colvarbias_restraint_harmonic17energy_differenceERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE": "ddddddd-",
+"_ZTv0_n96_N27colvarbias_restraint_linear16write_traj_labelERSo": "ddddddd-",
+"_ZTv0_n96_N29colvarbias_restraint_harmonic16write_traj_labelERSo": "ddddddd-",
+"_ZTv0_n96_N35colvarbias_restraint_centers_moving16write_traj_labelERSo": "ddddddd-",
+"_ZTv0_n96_N35colvarbias_restraint_harmonic_walls16write_traj_labelERSo": "ddddddd-"
+},
+"src/external/colvars/colvarcomp.cpp": {
+"_ZN6colvar3cvcD0Ev": "ddddddd-",
+"_ZThn320_N6colvar3cvcD0Ev": "ddddddd-",
+"_ZThn320_N6colvar3cvcD1Ev": "ddddddd-"
+},
+"src/external/colvars/colvarcomp_combination.cpp": {
+"_ZN6colvar12customColvar10calc_valueEv": "ddddddd-",
+"_ZN6colvar12customColvar11apply_forceERK11colvarvalue": "ddddddd-",
+"_ZN6colvar12customColvar14calc_gradientsEv": "ddddddd-",
+"_ZN6colvar12customColvar4initERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE": "ddddddd-",
+"_ZN6colvar12customColvarC1Ev": "ddddddd-",
+"_ZN6colvar12customColvarC2Ev": "ddddddd-",
+"_ZN6colvar12customColvarD0Ev": "ddddddd-",
+"_ZN6colvar12customColvarD1Ev": "ddddddd-",
+"_ZN6colvar12customColvarD2Ev": "ddddddd-",
+"_ZThn320_N6colvar12customColvarD0Ev": "ddddddd-",
+"_ZThn320_N6colvar12customColvarD1Ev": "ddddddd-"
+},
+"src/external/colvars/colvarcomp_gpath.cpp": {
+"_ZN6colvar11CVBasedPathD0Ev": "ddddddd-",
+"_ZN6colvar18CartesianBasedPathD0Ev": "ddddddd-",
+"_ZThn320_N6colvar11CVBasedPathD0Ev": "ddddddd-",
+"_ZThn320_N6colvar11CVBasedPathD1Ev": "ddddddd-",
+"_ZThn320_N6colvar18CartesianBasedPathD0Ev": "ddddddd-",
+"_ZThn320_N6colvar18CartesianBasedPathD1Ev": "ddddddd-"
+},
+"src/external/colvars/colvardeps.cpp": {
+"_ZN10colvardeps12remove_childEPS_": "ddddddd-",
+"_ZN10colvardeps19require_feature_altEiiii": "ddddddd-",
+"_ZN10colvardepsD0Ev": "ddddddd-"
+},
+"src/external/colvars/colvargrid.cpp": {
+"_ZN17colvar_grid_count12parse_paramsERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEEN11colvarparse10Parse_ModeE": "ddddddd-",
+"_ZN17colvar_grid_count12read_restartERN12colvarmodule13memory_streamE": "ddddddd-",
+"_ZN17colvar_grid_count12read_restartERSi": "ddddddd-",
+"_ZN17colvar_grid_count13read_multicolERSib": "ddddddd-",
+"_ZN17colvar_grid_count13write_restartERN12colvarmodule13memory_streamE": "ddddddd-",
+"_ZN17colvar_grid_count13write_restartERSo": "ddddddd-",
+"_ZN17colvar_grid_countC1Ev": "ddddddd-",
+"_ZN17colvar_grid_countC2Ev": "ddddddd-",
+"_ZN18colvar_grid_scalar13read_multicolERSib": "ddddddd-",
+"_ZN18colvar_grid_scalarC1ERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE": "ddddddd-",
+"_ZN18colvar_grid_scalarC2ERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE": "ddddddd-",
+"_ZN20colvar_grid_gradient12parse_paramsERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEEN11colvarparse10Parse_ModeE": "ddddddd-",
+"_ZN20colvar_grid_gradient13read_multicolERSib": "ddddddd-",
+"_ZN20colvar_grid_gradientC1ERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE": "ddddddd-",
+"_ZN20colvar_grid_gradientC1Ev": "ddddddd-",
+"_ZN20colvar_grid_gradientC2ERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE": "ddddddd-",
+"_ZN20colvar_grid_gradientC2Ev": "ddddddd-",
+"_ZNK17colvar_grid_count12write_opendxERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEES5_": "ddddddd-",
+"_ZNK17colvar_grid_count16get_state_paramsB5cxx11Ev": "ddddddd-",
+"_ZNK20colvar_grid_gradient12write_opendxERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEES5_": "ddddddd-",
+"_ZNK20colvar_grid_gradient16get_state_paramsB5cxx11Ev": "ddddddd-"
+},
+"src/external/colvars/colvargrid_integrate.cpp": {
+"_ZN20colvargrid_integrateC1ESt10shared_ptrI20colvar_grid_gradientE": "ddddddd-",
+"_ZN20colvargrid_integrateC2ESt10shared_ptrI20colvar_grid_gradientE": "ddddddd-"
+},
+"src/external/colvars/colvarmodule.cpp": {
+"_ZN12colvarmodule11read_colvarERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE": "ddddddd-",
+"_ZN12colvarmodule13get_error_bitEi": "ddddddd-",
+"_ZN12colvarmodule16set_initial_stepEx": "ddddddd-",
+"_ZN12colvarmodule17energy_differenceERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEES7_": "ddddddd-",
+"_ZN12colvarmodule20change_configurationERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEES7_": "ddddddd-",
+"_ZN12colvarmodule22set_input_state_bufferEmPh": "ddddddd-",
+"_ZN12colvarmodule31unregister_named_atom_group_soaEPNS_10atom_groupE": "ddddddd-",
+"_ZN12colvarmodule6to_strB5cxx11EPKc": "ddddddd-",
+"_ZN12colvarmodule6to_strB5cxx11ERKNS_8vector1dIdEEmm": "ddddddd-",
+"_ZN12colvarmodule6to_strB5cxx11ERKSt6vectorINS_10quaternionESaIS1_EEmm": "ddddddd-",
+"_ZN12colvarmodule6to_strB5cxx11ERKSt6vectorIlSaIlEEmm": "ddddddd-",
+"_ZN12colvarmodule9read_trajEPKcll": "ddddddd-",
+"_ZNK12colvarmodule13num_variablesEv": "ddddddd-",
+"_ZNK12colvarmodule14version_numberEv": "ddddddd-",
+"_ZNK12colvarmodule15num_biases_typeERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE": "ddddddd-",
+"_ZNK12colvarmodule21num_variables_featureEi": "ddddddd-"
+},
+"src/external/colvars/colvarparams.cpp": {
+"_ZN12colvarparams19register_param_gradERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEEP11colvarvalue": "ddddddd-"
+},
+"src/external/colvars/colvarparse.cpp": {
+"_ZN11colvarparse10get_keyvalERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEEPKcRSt6vectorIN12colvarmodule10quaternionESaISC_EERKSE_NS_10Parse_ModeE": "ddddddd-",
+"_ZN11colvarparse10get_keyvalERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEEPKcRSt6vectorIlSaIlEERKSC_NS_10Parse_ModeE": "ddddddd-",
+"_ZN11colvarparse10get_keyvalERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEEPKcRSt6vectorImSaImEERKSC_NS_10Parse_ModeE": "ddddddd-",
+"_ZN11colvarparse10get_keyvalERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEEPKcRlRKlNS_10Parse_ModeE": "ddddddd-",
+"_ZN11colvarparseC1ERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE": "ddddddd-",
+"_ZN11colvarparseC2ERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE": "ddddddd-"
+},
+"src/external/colvars/colvarproxy.cpp": {
+"_ZN11colvarproxy13add_error_msgERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE": "ddddddd-",
+"_ZN11colvarproxy14get_error_msgsB5cxx11Ev": "ddddddd-",
+"_ZN11colvarproxy23print_input_atomic_dataEv": "ddddddd-",
+"_ZN11colvarproxy24print_output_atomic_dataEv": "ddddddd-",
+"_ZN23colvarproxy_atom_groups19add_atom_group_slotEi": "ddddddd-"
+},
+"src/external/colvars/colvarproxy_system.cpp": {
+"_ZN18colvarproxy_system18update_pbc_latticeEv": "ddddddd-"
+},
+"src/external/colvars/colvarproxy_tcl.cpp": {
+"_ZN15colvarproxy_tcl11tcl_get_strEPv": "ddddddd-",
+"_ZN15colvarproxy_tcl12tcl_run_fileERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE": "ddddddd-",
+"_ZN15colvarproxy_tcl14tcl_run_scriptERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE": "ddddddd-",
+"_ZN15colvarproxy_tcl22tcl_run_force_callbackEv": "ddddddd-",
+"_ZN15colvarproxy_tcl23tcl_run_colvar_callbackERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEERKSt6vectorIPK11colvarvalueSaISB_EERS9_": "ddddddd-",
+"_ZN15colvarproxy_tcl32tcl_run_colvar_gradient_callbackERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEERKSt6vectorIPK11colvarvalueSaISB_EERS8_IN12colvarmodule8matrix2dIdEESaISI_EE": "ddddddd-"
+},
+"src/external/colvars/colvarproxy_volmaps.cpp": {
+"_ZN19colvarproxy_volmaps15add_volmap_slotEi": "ddddddd-"
+},
+"src/external/colvars/colvars_memstream.cpp": {
+"_ZN12colvarmodule13memory_stream11read_objectI11colvarvalueEEvRT_": "ddddddd-",
+"_ZN12colvarmodule13memory_stream11read_objectINS_8vector1dIdEEEEvRT_": "ddddddd-",
+"_ZN12colvarmodule13memory_stream12write_objectI11colvarvalueEEvRKT_": "ddddddd-",
+"_ZN12colvarmodule13memory_stream12write_objectINS_8vector1dIdEEEEvRKT_": "ddddddd-"
+},
+"src/external/colvars/colvarscript.cpp": {
+"_ZN12colvarscript14unsupported_opEv": "ddddddd-",
+"_ZN12colvarscript15set_result_textISt6vectorI11colvarvalueSaIS2_EEEEiRKT_Ph": "ddddddd-",
+"_ZN12colvarscript15set_result_textISt6vectorIlSaIlEEEEiRKT_Ph": "ddddddd-",
+"_ZN12colvarscript16get_command_helpEPKc": "ddddddd-",
+"_ZN12colvarscript18set_result_rvectorERKN12colvarmodule7rvectorEPh": "ddddddd-",
+"_ZN12colvarscript19get_command_arghelpEPKci": "ddddddd-",
+"_ZN12colvarscript19get_command_rethelpEPKc": "ddddddd-",
+"_ZN12colvarscript22get_command_n_args_maxEPKc": "ddddddd-",
+"_ZN12colvarscript22get_command_n_args_minEPKc": "ddddddd-",
+"_ZN12colvarscript23set_result_long_int_vecERKSt6vectorIlSaIlEEPh": "ddddddd-",
+"_ZN12colvarscript26set_result_colvarvalue_vecERKSt6vectorI11colvarvalueSaIS1_EEPh": "ddddddd-",
+"_ZN12colvarscript3runEiPKPh": "ddddddd-",
+"get_colvarscript_result": "ddddddd-",
+"run_colvarscript_command": "ddddddd-"
+},
+"src/external/colvars/colvarscript_commands.cpp": {
+"cvscript_command_arghelp": "ddddddd-",
+"cvscript_command_full_help": "ddddddd-",
+"cvscript_command_help": "ddddddd-",
+"cvscript_command_n_args_max": "ddddddd-",
+"cvscript_command_n_args_min": "ddddddd-",
+"cvscript_command_rethelp": "ddddddd-"
+},
+"src/external/colvars/colvartypes.cpp": {
+"_ZN12colvarmodule8rotationC1EdRKNS_7rvectorE": "ddddddd-",
+"_ZN12colvarmodule8rotationC2EdRKNS_7rvectorE": "ddddddd-"
+},
+"src/external/colvars/colvarvalue.cpp": {
+"_ZN11colvarvalue8add_elemERKS_": "ddddddd-",
+"_ZN11colvarvalue9inner_optERKS_RN9__gnu_cxx17__normal_iteratorIPS_St6vectorIS_SaIS_EEEERKS8_RNS3_IPdS5_IdSaIdEEEE": "ddddddd-",
+"_ZN11colvarvalue9p2leg_optERKS_RN9__gnu_cxx17__normal_iteratorIPS_St6vectorIS_SaIS_EEEERKS8_RNS3_IPdS5_IdSaIdEEEE": "ddddddd-",
+"_ZlsRSoRKSt6vectorI11colvarvalueSaIS1_EE": "ddddddd-"
+},
+"src/external/rpc_xdr/xdr.cpp": {
+"_Z10xdr_netobjP3XDRP6netobj": "ddddddd-",
+"_Z10xdr_u_longP3XDRPm": "ddddddd-",
+"_Z14xdr_wrapstringP3XDRPPc": "ddddddd-",
+"_Z8xdr_boolP3XDRPi": "ddddddd-",
+"_Z8xdr_enumP3XDRPi": "ddddddd-",
+"_Z8xdr_freePFiP3XDRPvzEPc": "ddddddd-",
+"_Z8xdr_longP3XDRPl": "ddddddd-",
+"_Z8xdr_voidv": "ddddddd-",
+"_Z9xdr_bytesP3XDRPPcPjj": "ddddddd-",
+"_Z9xdr_shortP3XDRPs": "ddddddd-",
+"_Z9xdr_unionP3XDRPiPcPK11xdr_discrimPFiS0_PvzE": "ddddddd-"
+},
+"src/external/rpc_xdr/xdr_array.cpp": {
+"_Z9xdr_arrayP3XDRPPcPjjjPFiS0_PvzE": "ddddddd-"
+},
+"src/external/thread_mpi/src/comm.cpp": {
+"_Z16tMPI_Comm_createP10tmpi_comm_P11tmpi_group_PS0_": "dd--dd--"
+},
+"src/external/thread_mpi/src/errhandler.cpp": {
+"_Z10tMPI_ErrorP10tmpi_comm_i": "uudduudu",
+"_Z17tMPI_Error_stringiPcPi": "uudduudu",
+"_Z20tMPI_Errhandler_freePP16tmpi_errhandler_": "ddddddd-",
+"_Z21tmpi_errors_return_fnPP10tmpi_comm_Pi": "ddddddd-",
+"_Z22tMPI_Create_errhandlerPPFvPP10tmpi_comm_PiEPP16tmpi_errhandler_": "ddddddd-",
+"_Z24tMPI_Comm_get_errhandlerP10tmpi_comm_PP16tmpi_errhandler_": "ddddddd-",
+"_Z24tMPI_Comm_set_errhandlerP10tmpi_comm_P16tmpi_errhandler_": "ddddddd-",
+"_Z24tmpi_errors_are_fatal_fnPP10tmpi_comm_Pi": "uudduudu"
+},
+"src/external/thread_mpi/src/group.cpp": {
+"_Z13tMPI_In_groupP11tmpi_group_": "dd--dd--",
+"_Z15tMPI_Comm_groupP10tmpi_comm_PP11tmpi_group_": "dd--dd--",
+"_Z15tMPI_Group_inclP11tmpi_group_iPKiPS0_": "dd--dd--"
+},
+"src/external/thread_mpi/src/list.cpp": {
+"_Z14tMPI_Stack_popP10tMPI_Stack": "dd--dd--",
+"_Z15tMPI_Stack_initP10tMPI_Stack": "dd--dd--",
+"_Z15tMPI_Stack_pushP10tMPI_StackP18tMPI_Stack_element": "dd--dd--",
+"_Z17tMPI_Stack_detachP10tMPI_Stack": "dd--dd--",
+"_Z18tMPI_Stack_destroyP10tMPI_Stack": "dd--dd--"
+},
+"src/external/thread_mpi/src/lock.cpp": {
+"_Z14tMPI_Lock_initP9tMPI_Lock": "uudduud-",
+"_Z14tMPI_Lock_lockP9tMPI_Lock": "uudduud-",
+"_Z16tMPI_Lock_unlockP9tMPI_Lock": "uudduud-",
+"_Z17tMPI_Lock_trylockP9tMPI_Lock": "ddddddd-",
+"_Z18tMPI_Lock_islockedP9tMPI_Lock": "ddddddd-"
+},
+"src/external/thread_mpi/src/numa_malloc.cpp": {
+"_Z14tMPI_Free_numaPv": "dd--dd--",
+"_Z17tMPI_Calloc_localmm": "dd--dd--",
+"_Z17tMPI_Malloc_localm": "dd--dd--",
+"_Z18tMPI_Realloc_localPvm": "dd--dd--"
+},
+"src/external/thread_mpi/src/once.cpp": {
+"_Z13tMPI_ShmallocP10tmpi_comm_m": "dd--dd--",
+"_Z14tMPI_Once_waitP10tmpi_comm_PFPvS1_ES1_Pi": "dd--dd--"
+},
+"src/external/thread_mpi/src/p2p_wait.cpp": {
+"_Z12tMPI_TestalliPP9tmpi_req_PiP12tmpi_status_": "dd--dd--",
+"_Z12tMPI_TestanyiPP9tmpi_req_PiS2_P12tmpi_status_": "dd--dd--",
+"_Z13tMPI_TestsomeiPP9tmpi_req_PiS2_P12tmpi_status_": "dd--dd--",
+"_Z13tMPI_WaitsomeiPP9tmpi_req_PiS2_P12tmpi_status_": "dd--dd--",
+"_Z9tMPI_TestPP9tmpi_req_PiP12tmpi_status_": "dd--dd--"
+},
+"src/external/thread_mpi/src/pthreads.cpp": {
+"_Z16tMPI_Thread_exitPv": "uudduudu",
+"_Z16tMPI_Thread_joinP11tMPI_ThreadPPv": "uudduudu",
+"_Z16tMPI_Thread_onceP18tMPI_Thread_once_tPFvvE": "ddddddd-",
+"_Z17tMPI_Thread_equalP11tMPI_ThreadS0_": "ddddddd-",
+"_Z18tMPI_Thread_cancelP11tMPI_Thread": "ddddddd-",
+"_Z18tMPI_Thread_createPP11tMPI_ThreadPFPvS2_ES2_": "uudduudu",
+"_Z19tMPI_Thread_supportv": "ddddddd-",
+"_Z21tMPI_Thread_cond_initP18tMPI_Thread_cond_t": "uudduudu",
+"_Z21tMPI_Thread_cond_waitP18tMPI_Thread_cond_tP19tMPI_Thread_mutex_t": "uudduudu",
+"_Z22tMPI_Thread_key_createP17tMPI_Thread_key_tPFvPvE": "uudduudu",
+"_Z22tMPI_Thread_key_delete17tMPI_Thread_key_t": "uudduudu",
+"_Z22tMPI_Thread_mutex_initP19tMPI_Thread_mutex_t": "uudduudu",
+"_Z22tMPI_Thread_mutex_lockP19tMPI_Thread_mutex_t": "uudduudu",
+"_Z23tMPI_Thread_cond_signalP18tMPI_Thread_cond_t": "uudduudu",
+"_Z23tMPI_Thread_getspecific17tMPI_Thread_key_t": "uudduudu",
+"_Z23tMPI_Thread_setspecific17tMPI_Thread_key_tPv": "uudduudu",
+"_Z24tMPI_Thread_barrier_initP21tMPI_Thread_barrier_ti": "uudduudu",
+"_Z24tMPI_Thread_barrier_waitP21tMPI_Thread_barrier_t": "uudduudu",
+"_Z24tMPI_Thread_cond_destroyP18tMPI_Thread_cond_t": "uudduudu",
+"_Z24tMPI_Thread_mutex_unlockP19tMPI_Thread_mutex_t": "uudduudu",
+"_Z25tMPI_Thread_get_hw_numberv": "uudduudu",
+"_Z25tMPI_Thread_mutex_destroyP19tMPI_Thread_mutex_t": "uudduudu",
+"_Z25tMPI_Thread_mutex_trylockP19tMPI_Thread_mutex_t": "ddddddd-",
+"_Z26tMPI_Thread_cond_broadcastP18tMPI_Thread_cond_t": "uudduudu",
+"_Z27tMPI_Thread_barrier_destroyP21tMPI_Thread_barrier_t": "uudduudu"
+},
+"src/external/thread_mpi/src/reduce_fast.cpp": {
+"_Z21tMPI_Reduce_req_allocP10tmpi_comm_": "dd--dd--"
+},
+"src/external/thread_mpi/src/tmpi_init.cpp": {
+"_Z10tMPI_AbortP10tmpi_comm_i": "dd--dd--",
+"_Z10tMPI_Wtickv": "dd--dd--",
+"_Z10tMPI_Wtimev": "dd--dd--",
+"_Z14tMPI_FinalizedPi": "dd--dd--",
+"_Z14tMPI_Get_countPK12tmpi_status_P14tmpi_datatype_Pi": "dd--dd--",
+"_Z18tMPI_Get_comm_selfv": "dd--dd--",
+"_Z23tMPI_Get_processor_namePcPi": "dd--dd--"
+},
+"src/external/thread_mpi/src/tmpi_malloc.cpp": {
+"_Z11tMPI_Mallocm": "uudduudu",
+"_Z12tMPI_ReallocPvm": "uudduudu",
+"_Z9tMPI_FreePv": "uudduudu"
+},
+"src/external/thread_mpi/src/topology.cpp": {
+"_Z13tMPI_Cart_getP10tmpi_comm_iPiS1_S1_": "dd--dd--",
+"_Z14tMPI_Topo_testP10tmpi_comm_Pi": "dd--dd--",
+"_Z16tMPI_Cartdim_getP10tmpi_comm_Pi": "dd--dd--"
+},
+"src/external/tng_io/external/zlib/adler32.c": {
+"adler32_combine": "ddudddu-",
+"adler32_combine64": "ddudddu-"
+},
+"src/external/tng_io/external/zlib/crc32.c": {
+"crc32_combine": "ddudddu-",
+"crc32_combine64": "ddudddu-",
+"get_crc_table": "ddudddu-"
+},
+"src/external/tng_io/external/zlib/deflate.c": {
+"deflateBound": "ddudddu-",
+"deflateCopy": "ddudddu-",
+"deflateParams": "ddudddu-",
+"deflatePending": "ddudddu-",
+"deflatePrime": "ddudddu-",
+"deflateSetDictionary": "ddudddu-",
+"deflateSetHeader": "ddudddu-",
+"deflateTune": "ddudddu-"
+},
+"src/external/tng_io/external/zlib/inflate.c": {
+"inflateCopy": "ddudddu-",
+"inflateGetDictionary": "ddudddu-",
+"inflateGetHeader": "ddudddu-",
+"inflateMark": "ddudddu-",
+"inflatePrime": "ddudddu-",
+"inflateSetDictionary": "ddudddu-",
+"inflateSync": "ddudddu-",
+"inflateSyncPoint": "ddudddu-",
+"inflateUndermine": "ddudddu-"
+},
+"src/external/tng_io/external/zlib/trees.c": {
+"_tr_tally": "ddddddd-"
+},
+"src/external/tng_io/external/zlib/zutil.c": {
+"zError": "ddudddu-",
+"zlibVersion": "ddudddu-"
+},
+"src/external/tng_io/src/compression/bwlzh.c": {
+"bwlzh_compress_no_lz77_verbose": "ddddddd-",
+"bwlzh_compress_verbose": "ddddddd-",
+"bwlzh_decompress_verbose": "ddddddd-"
+},
+"src/external/tng_io/src/compression/dict.c": {
+"Ptngc_comp_canonical_dict": "ddddddd-"
+},
+"src/external/tng_io/src/compression/fixpoint.c": {
+"Ptngc_d_to_fix_t": "ddddddd-",
+"Ptngc_fix_t_to_d": "ddddddd-"
+},
+"src/external/tng_io/src/compression/huffmem.c": {
+"Ptngc_comp_huff_compress": "ddddddd-"
+},
+"src/external/tng_io/src/compression/mtf.c": {
+"Ptngc_comp_conv_from_mtf": "ddddddd-",
+"Ptngc_comp_conv_from_mtf_partial": "ddddddd-",
+"Ptngc_comp_conv_to_mtf": "ddddddd-",
+"Ptngc_comp_conv_to_mtf_partial": "ddddddd-"
+},
+"src/external/tng_io/src/compression/tng_compress.c": {
+"tng_compress_initial_pos_algo": "ddddddd-",
+"tng_compress_initial_vel_algo": "ddddddd-",
+"tng_compress_inquire": "ddddddd-",
+"tng_compress_int_to_double": "ddddddd-",
+"tng_compress_int_to_float": "ddddddd-",
+"tng_compress_pos_algo": "ddddddd-",
+"tng_compress_pos_find_algo": "ddddddd-",
+"tng_compress_pos_float_find_algo": "ddddddd-",
+"tng_compress_pos_int_find_algo": "ddddddd-",
+"tng_compress_uncompress_int": "ddddddd-",
+"tng_compress_vel_algo": "ddddddd-",
+"tng_compress_vel_find_algo": "ddddddd-",
+"tng_compress_vel_float_find_algo": "ddddddd-",
+"tng_compress_vel_int_find_algo": "ddddddd-"
+},
+"src/external/tng_io/src/lib/tng_io.c": {
+"tng_atom_residue_get": "ddddddd-",
+"tng_chain_name_of_particle_nr_get": "ddddddd-",
+"tng_current_frame_set_get": "ddddddd-",
+"tng_data_get": "ddddddd-",
+"tng_data_interval_get": "ddddddd-",
+"tng_data_values_free": "ddddddd-",
+"tng_data_vector_get": "ddddddd-",
+"tng_data_vector_interval_get": "ddddddd-",
+"tng_distance_unit_exponential_set": "ddddddd-",
+"tng_first_computer_name_get": "ddddddd-",
+"tng_first_program_name_get": "ddddddd-",
+"tng_first_signature_get": "ddddddd-",
+"tng_first_signature_set": "ddddddd-",
+"tng_first_user_name_get": "ddddddd-",
+"tng_forcefield_name_get": "ddddddd-",
+"tng_forcefield_name_set": "ddddddd-",
+"tng_frame_data_write": "ddddddd-",
+"tng_frame_particle_data_write": "ddddddd-",
+"tng_frame_set_frame_range_get": "ddddddd-",
+"tng_frame_set_n_frames_of_data_block_get": "ddddddd-",
+"tng_frame_set_next_frame_set_file_pos_get": "ddddddd-",
+"tng_frame_set_nr_find": "ddddddd-",
+"tng_frame_set_prev_frame_set_file_pos_get": "ddddddd-",
+"tng_frame_set_read_next": "ddddddd-",
+"tng_frame_set_with_time_new": "ddddddd-",
+"tng_global_residue_id_of_particle_nr_get": "ddddddd-",
+"tng_input_file_get": "ddddddd-",
+"tng_input_file_len_get": "ddddddd-",
+"tng_last_computer_name_get": "ddddddd-",
+"tng_last_program_name_get": "ddddddd-",
+"tng_last_signature_get": "ddddddd-",
+"tng_last_signature_set": "ddddddd-",
+"tng_last_user_name_get": "ddddddd-",
+"tng_long_stride_length_get": "ddddddd-",
+"tng_long_stride_length_set": "ddddddd-",
+"tng_medium_stride_length_get": "ddddddd-",
+"tng_medium_stride_length_set": "ddddddd-",
+"tng_molecule_atom_find": "ddddddd-",
+"tng_molecule_chain_find": "ddddddd-",
+"tng_molecule_free": "ddddddd-",
+"tng_molecule_id_of_particle_nr_get": "ddddddd-",
+"tng_molecule_name_of_particle_nr_get": "ddddddd-",
+"tng_molsystem_bonds_get": "ddddddd-",
+"tng_num_molecules_get": "ddddddd-",
+"tng_output_file_endianness_get": "ddddddd-",
+"tng_output_file_endianness_set": "ddddddd-",
+"tng_output_file_get": "ddddddd-",
+"tng_particle_data_get": "ddddddd-",
+"tng_particle_data_interval_get": "ddddddd-",
+"tng_particle_data_values_free": "ddddddd-",
+"tng_particle_data_vector_interval_get": "ddddddd-",
+"tng_particle_mapping_add": "ddddddd-",
+"tng_residue_id_of_particle_nr_get": "ddddddd-",
+"tng_time_get_str": "ddddddd-",
+"tng_trajectory_init_from_src": "ddddddd-",
+"tng_util_box_shape_double_write": "ddddddd-",
+"tng_util_box_shape_read": "ddddddd-",
+"tng_util_box_shape_read_range": "ddddddd-",
+"tng_util_box_shape_with_time_double_write": "ddddddd-",
+"tng_util_box_shape_with_time_write": "ddddddd-",
+"tng_util_box_shape_write": "ddddddd-",
+"tng_util_box_shape_write_frequency_set": "ddddddd-",
+"tng_util_box_shape_write_interval_double_set": "ddddddd-",
+"tng_util_box_shape_write_interval_set": "ddddddd-",
+"tng_util_force_double_write": "ddddddd-",
+"tng_util_force_read": "ddddddd-",
+"tng_util_force_read_range": "ddddddd-",
+"tng_util_force_with_time_double_write": "ddddddd-",
+"tng_util_force_with_time_write": "ddddddd-",
+"tng_util_force_write": "ddddddd-",
+"tng_util_force_write_frequency_set": "ddddddd-",
+"tng_util_force_write_interval_double_set": "ddddddd-",
+"tng_util_force_write_interval_set": "ddddddd-",
+"tng_util_generic_double_write": "duddddd-",
+"tng_util_generic_with_time_double_write": "duddddd-",
+"tng_util_generic_with_time_write": "uduuuuuu",
+"tng_util_generic_write": "uduuuuuu",
+"tng_util_generic_write_frequency_set": "ddddddd-",
+"tng_util_generic_write_interval_double_set": "duddddd-",
+"tng_util_generic_write_interval_set": "uduuuuuu",
+"tng_util_molecule_particles_get": "ddddddd-",
+"tng_util_molecule_particles_set": "ddddddd-",
+"tng_util_num_frames_with_data_of_block_id_get": "ddddddd-",
+"tng_util_pos_double_write": "ddddddd-",
+"tng_util_pos_read": "ddddddd-",
+"tng_util_pos_read_range": "ddddddd-",
+"tng_util_pos_with_time_double_write": "ddddddd-",
+"tng_util_pos_with_time_write": "ddddddd-",
+"tng_util_pos_write": "ddddddd-",
+"tng_util_pos_write_frequency_set": "ddddddd-",
+"tng_util_pos_write_interval_double_set": "ddddddd-",
+"tng_util_pos_write_interval_set": "ddddddd-",
+"tng_util_prepare_append_after_frame": "ddddddd-",
+"tng_util_vel_double_write": "ddddddd-",
+"tng_util_vel_read": "ddddddd-",
+"tng_util_vel_read_range": "ddddddd-",
+"tng_util_vel_with_time_double_write": "ddddddd-",
+"tng_util_vel_with_time_write": "ddddddd-",
+"tng_util_vel_write": "ddddddd-",
+"tng_util_vel_write_frequency_set": "ddddddd-",
+"tng_util_vel_write_interval_double_set": "ddddddd-",
+"tng_util_vel_write_interval_set": "ddddddd-",
+"tng_version": "ddddddd-",
+"tng_version_major": "ddddddd-",
+"tng_version_minor": "ddddddd-",
+"tng_version_patchlevel": "ddddddd-"
+},
+"src/gromacs/analysisdata/abstractdata.cpp": {
+"_ZN3gmx20AbstractAnalysisData11applyModuleEPNS_19IAnalysisDataModuleE": "ddddddd-",
+"_ZN3gmx20AbstractAnalysisDataD0Ev": "ddddddd-",
+"_ZNK3gmx20AbstractAnalysisData13moduleManagerEv": "ddddddd-"
+},
+"src/gromacs/analysisdata/dataframe.cpp": {
+"_ZN3gmx23AnalysisDataPointSetRefC1ERKNS_23AnalysisDataFrameHeaderERKSt6vectorINS_17AnalysisDataValueESaIS5_EE": "ddddddd-",
+"_ZN3gmx23AnalysisDataPointSetRefC2ERKNS_23AnalysisDataFrameHeaderERKSt6vectorINS_17AnalysisDataValueESaIS5_EE": "ddddddd-"
+},
+"src/gromacs/analysisdata/datamodulemanager.cpp": {
+"_ZN3gmx25AnalysisDataModuleManager11applyModuleEPNS_20AbstractAnalysisDataEPNS_19IAnalysisDataModuleE": "ddddddd-"
+},
+"src/gromacs/analysisdata/modules/displacement.cpp": {
+"_ZN3gmx30AnalysisDataDisplacementModule10setMaxTimeEd": "-d------",
+"_ZN3gmx30AnalysisDataDisplacementModule10setMaxTimeEf": "d-ddddd-",
+"_ZN3gmx30AnalysisDataDisplacementModule11dataStartedEPNS_20AbstractAnalysisDataE": "ddddddd-",
+"_ZN3gmx30AnalysisDataDisplacementModule11pointsAddedERKNS_23AnalysisDataPointSetRefE": "ddddddd-",
+"_ZN3gmx30AnalysisDataDisplacementModule12dataFinishedEv": "ddddddd-",
+"_ZN3gmx30AnalysisDataDisplacementModule12frameStartedERKNS_23AnalysisDataFrameHeaderE": "ddddddd-",
+"_ZN3gmx30AnalysisDataDisplacementModule13frameFinishedERKNS_23AnalysisDataFrameHeaderE": "ddddddd-",
+"_ZN3gmx30AnalysisDataDisplacementModule15setMSDHistogramERKSt10shared_ptrINS_28AnalysisDataBinAverageModuleEE": "ddddddd-",
+"_ZN3gmx30AnalysisDataDisplacementModule22requestStorageInternalEm": "ddddddd-",
+"_ZN3gmx30AnalysisDataDisplacementModule4ImplC1Ev": "ddddddd-",
+"_ZN3gmx30AnalysisDataDisplacementModule4ImplC2Ev": "ddddddd-",
+"_ZN3gmx30AnalysisDataDisplacementModule4ImplD1Ev": "ddddddd-",
+"_ZN3gmx30AnalysisDataDisplacementModule4ImplD2Ev": "ddddddd-",
+"_ZN3gmx30AnalysisDataDisplacementModuleC1Ev": "ddddddd-",
+"_ZN3gmx30AnalysisDataDisplacementModuleC2Ev": "ddddddd-",
+"_ZN3gmx30AnalysisDataDisplacementModuleD0Ev": "ddddddd-",
+"_ZN3gmx30AnalysisDataDisplacementModuleD1Ev": "ddddddd-",
+"_ZN3gmx30AnalysisDataDisplacementModuleD2Ev": "ddddddd-",
+"_ZNK3gmx30AnalysisDataDisplacementModule23tryGetDataFrameInternalEm": "ddddddd-",
+"_ZNK3gmx30AnalysisDataDisplacementModule5flagsEv": "ddddddd-",
+"_ZThn16_N3gmx30AnalysisDataDisplacementModule11dataStartedEPNS_20AbstractAnalysisDataE": "ddddddd-",
+"_ZThn16_N3gmx30AnalysisDataDisplacementModule11pointsAddedERKNS_23AnalysisDataPointSetRefE": "ddddddd-",
+"_ZThn16_N3gmx30AnalysisDataDisplacementModule12dataFinishedEv": "ddddddd-",
+"_ZThn16_N3gmx30AnalysisDataDisplacementModule12frameStartedERKNS_23AnalysisDataFrameHeaderE": "ddddddd-",
+"_ZThn16_N3gmx30AnalysisDataDisplacementModule13frameFinishedERKNS_23AnalysisDataFrameHeaderE": "ddddddd-",
+"_ZThn16_N3gmx30AnalysisDataDisplacementModuleD0Ev": "ddddddd-",
+"_ZThn16_N3gmx30AnalysisDataDisplacementModuleD1Ev": "ddddddd-",
+"_ZThn16_NK3gmx30AnalysisDataDisplacementModule5flagsEv": "ddddddd-"
+},
+"src/gromacs/analysisdata/modules/histogram.cpp": {
+"_ZN3gmx28AnalysisDataBinAverageModule4initERKNS_25AnalysisHistogramSettingsE": "ddddddd-",
+"_ZN3gmx28AnalysisDataBinAverageModuleC1Ev": "ddddddd-",
+"_ZN3gmx28AnalysisDataBinAverageModuleC2Ev": "ddddddd-",
+"_ZN3gmx35AnalysisDataWeightedHistogramModule4initERKNS_25AnalysisHistogramSettingsE": "ddddddd-",
+"_ZN3gmx35AnalysisDataWeightedHistogramModuleC1Ev": "ddddddd-",
+"_ZN3gmx35AnalysisDataWeightedHistogramModuleC2Ev": "ddddddd-"
+},
+"src/gromacs/analysisdata/modules/plot.cpp": {
+"_ZN3gmx18AbstractPlotModule11setSubtitleEPKc": "ddddddd-",
+"_ZN3gmx18AbstractPlotModule8setOmitXEb": "ddddddd-",
+"_ZN3gmx18AbstractPlotModule8setTitleERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE": "ddddddd-",
+"_ZN3gmx18AbstractPlotModule9setLegendEiPKPKc": "ddddddd-",
+"_ZN3gmx18AbstractPlotModuleD0Ev": "ddddddd-",
+"_ZN3gmx24AnalysisDataPlotSettings22setSelectionCollectionEPKNS_19SelectionCollectionE": "ddddddd-",
+"_ZN3gmx28AnalysisDataVectorPlotModule12setWriteNormEb": "ddddddd-",
+"_ZN3gmx28AnalysisDataVectorPlotModule9setWriteXEb": "ddddddd-",
+"_ZN3gmx28AnalysisDataVectorPlotModule9setWriteYEb": "ddddddd-",
+"_ZN3gmx28AnalysisDataVectorPlotModule9setWriteZEb": "ddddddd-",
+"_ZN3gmx28AnalysisDataVectorPlotModuleC1Ev": "ddddddd-",
+"_ZN3gmx28AnalysisDataVectorPlotModuleC2Ev": "ddddddd-"
+},
+"src/gromacs/applied_forces/awh/coordstate.cpp": {
+"_ZN3gmx10CoordState31setUmbrellaGridpointToGridpointEv": "ddddddd-"
+},
+"src/gromacs/applied_forces/awh/correlationtensor.cpp": {
+"_ZNK3gmx17CorrelationTensor16getVolumeElementEd": "uudduud-"
+},
+"src/gromacs/applied_forces/colvars/colvarsoptions.cpp": {
+"_ZNK3gmx14ColvarsOptions15colvarsFileNameB5cxx11Ev": "ddddddd-"
+},
+"src/gromacs/applied_forces/densityfitting/densityfittingamplitudelookup.cpp": {
+"_ZN3gmx29DensityFittingAmplitudeLookupaSEOS0_": "ddddddd-",
+"_ZN3gmx29DensityFittingAmplitudeLookupaSERKS0_": "ddddddd-"
+},
+"src/gromacs/applied_forces/nnpot/nnpotoptions.cpp": {
+"_ZNK3gmx12NNPotOptions16getModelFileNameB5cxx11Ev": "ddddddd-"
+},
+"src/gromacs/applied_forces/qmmm/qmmmforceprovider_stub.cpp": {
+"_ZN3gmx17QMMMForceProvider24initCP2KForceEnvironmentERKNS_7MpiCommE": "ddddddd-",
+"_ZN3gmx17QMMMForceProvider8isQMAtomEl": "ddddddd-",
+"_ZN3gmx17QMMMForceProvider9appendLogERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE": "ddddddd-"
+},
+"src/gromacs/applied_forces/qmmm/qmmmoptions.cpp": {
+"_ZN3gmx11QMMMOptions9appendLogERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE": "ddddddd-"
+},
+"src/gromacs/commandline/cmdlinehelpcontext.cpp": {
+"_ZN3gmx22CommandLineHelpContextC1EOS0_": "ddddddd-",
+"_ZN3gmx22CommandLineHelpContextC2EOS0_": "ddddddd-",
+"_ZN3gmx22CommandLineHelpContextaSEOS0_": "ddddddd-"
+},
+"src/gromacs/commandline/cmdlineinit.cpp": {
+"_Z13gmx_run_cmainiPPcPFiiS0_E": "ddddddd-",
+"_ZN3gmx20runCommandLineModuleEiPPcPKcS3_St8functionIFSt10unique_ptrINS_25ICommandLineOptionsModuleESt14default_deleteIS6_EEvEE": "ddddddd-",
+"_ZN3gmx20runCommandLineModuleEiPPcPNS_18ICommandLineModuleE": "ddddddd-"
+},
+"src/gromacs/commandline/cmdlinemodulemanager.cpp": {
+"_ZN3gmx24CommandLineModuleManager14runAsMainCMainEiPPcPFiiS2_E": "ddddddd-",
+"_ZN3gmx24CommandLineModuleManager21runAsMainSingleModuleEiPPcPNS_18ICommandLineModuleE": "ddddddd-",
+"_ZN3gmx24CommandLineModuleManager26runAsMainCMainWithSettingsEiPPcPFiiS2_EPFvPNS_25CommandLineModuleSettingsEE": "ddddddd-"
+},
+"src/gromacs/commandline/cmdlinemodulesettings.cpp": {
+"_ZN3gmx25CommandLineModuleSettingsC1EOS0_": "ddddddd-",
+"_ZN3gmx25CommandLineModuleSettingsC2EOS0_": "ddddddd-",
+"_ZN3gmx25CommandLineModuleSettingsaSEOS0_": "ddddddd-"
+},
+"src/gromacs/commandline/cmdlineoptionsmodule.cpp": {
+"_ZN3gmx25ICommandLineOptionsModule9runAsMainEiPPcPKcS4_St8functionIFSt10unique_ptrIS0_St14default_deleteIS0_EEvEE": "ddddddd-",
+"_ZN3gmx25ICommandLineOptionsModuleD0Ev": "ddddddd-",
+"_ZN3gmx33ICommandLineOptionsModuleSettingsD0Ev": "ddddddd-"
+},
+"src/gromacs/commandline/cmdlineprogramcontext.cpp": {
+"_ZN3gmx25CommandLineProgramContext4ImplC1Ev": "ddddddd-",
+"_ZN3gmx25CommandLineProgramContext4ImplC2Ev": "ddddddd-",
+"_ZN3gmx25CommandLineProgramContextC1EPKc": "ddddddd-",
+"_ZN3gmx25CommandLineProgramContextC1Ev": "ddddddd-",
+"_ZN3gmx25CommandLineProgramContextC2EPKc": "ddddddd-",
+"_ZN3gmx25CommandLineProgramContextC2Ev": "ddddddd-"
+},
+"src/gromacs/domdec/domdec.cpp": {
+"_Z15get_pme_ddranksRK12gmx_domdec_ti": "uuuduuuu"
+},
+"src/gromacs/domdec/gpuhaloexchange_impl.cpp": {
+"_ZN3gmx15GpuHaloExchangeC1EOS0_": "ddddd---",
+"_ZN3gmx15GpuHaloExchangeC2EOS0_": "ddddd---",
+"_ZN3gmx15GpuHaloExchangeaSEOS0_": "ddddd---",
+"_ZN3gmx28GpuHaloExchangeNvshmemHelper25allocateAndInitSignalBufsEi": "ddddd---",
+"_ZNK3gmx28GpuHaloExchangeNvshmemHelper13getSyncBufferEv": "ddddd---",
+"_ZNK3gmx28GpuHaloExchangeNvshmemHelper18totalPulsesAndDimsEv": "ddddd---"
+},
+"src/gromacs/domdec/localtopologychecker.cpp": {
+"_ZN3gmx20LocalTopologyCheckerC1EOS0_": "ddddddd-",
+"_ZN3gmx20LocalTopologyCheckerC2EOS0_": "ddddddd-",
+"_ZN3gmx20LocalTopologyCheckeraSEOS0_": "ddddddd-"
+},
+"src/gromacs/ewald/pme_coordinate_receiver_gpu_impl.cpp": {
+"_ZN3gmx24PmeCoordinateReceiverGpu12ppCommStreamEi": "ddddd---",
+"_ZN3gmx24PmeCoordinateReceiverGpu15ppCommAtomRangeEi": "ddddd---",
+"_ZN3gmx24PmeCoordinateReceiverGpu24reinitCoordinateReceiverEPv": "uuudu--u",
+"_ZN3gmx24PmeCoordinateReceiverGpu28insertAsDependencyIntoStreamEiRK12DeviceStream": "ddddd---",
+"_ZN3gmx24PmeCoordinateReceiverGpu28receivePpCoordinateSendEventEi": "ddddd---",
+"_ZN3gmx24PmeCoordinateReceiverGpu30ppCommNumRanksSendingParticlesEv": "ddddd---",
+"_ZN3gmx24PmeCoordinateReceiverGpu31waitForCoordinatesFromAnyPpRankEv": "ddddd---",
+"_ZN3gmx24PmeCoordinateReceiverGpu41launchReceiveCoordinatesFromPpGpuAwareMpiEPviiii": "ddudd---",
+"_ZN3gmx24PmeCoordinateReceiverGpu46receiveCoordinatesSynchronizerFromPpPeerToPeerEi": "uuddu--u"
+},
+"src/gromacs/ewald/pme_force_sender_gpu_impl.cpp": {
+"_ZN3gmx17PmeForceSenderGpu18setForceSendBufferEPv": "uuudu--u",
+"_ZN3gmx17PmeForceSenderGpu19sendFToPpPeerToPeerEiib": "uuddu--u",
+"_ZN3gmx17PmeForceSenderGpu20sendFToPpGpuAwareMpiEPviiiPP23GmxNoMpiDummyMpiRequest": "---d----"
+},
+"src/gromacs/ewald/pme_gpu_program.cpp": {
+"_ZNK13PmeGpuProgram8warpSizeEv": "ddddduu-"
+},
+"src/gromacs/ewald/pme_pp_comm_gpu_impl.cpp": {
+"_ZN3gmx12PmePpCommGpu26getForcesReadySynchronizerEv": "uuddu--u"
+},
+"src/gromacs/fft/fft.cpp": {
+"_Z20gmx_fft_transpose_2dP9t_complexS0_ii": "ddddudd-"
+},
+"src/gromacs/fft/fft5d.cpp": {
+"_Z9MPI_Wtimev": "---d----"
+},
+"src/gromacs/fileio/filetypes.cpp": {
+"_Z15ftp2ext_generici": "ddddddd-"
+},
+"src/gromacs/fileio/gmxfio.cpp": {
+"_Z16gmx_fio_fp_closeP8t_fileio": "ddddddd-"
+},
+"src/gromacs/fileio/gmxfio_xdr.cpp": {
+"_Z17gmx_fio_is_doubleP8t_fileio": "duddddd-"
+},
+"src/gromacs/fileio/h5md/h5md.cpp": {
+"_ZN3gmx4H5md18setupMetadataGroupEv": "ddddddd-",
+"_ZN3gmx4H5md20setupGromacsTopologyERK10gmx_mtop_t": "ddddddd-",
+"_ZN3gmx4H5md21setupBondConnectivityERK10gmx_mtop_t": "ddddddd-",
+"_ZN3gmx4H5md26setupParticleBlockForGroupERK10gmx_mtop_tNS_8ArrayRefIKiEERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEERK10t_inputrec": "ddddddd-",
+"_ZN3gmx4H5md42setupParticleBlockForGroupFromExistingFileERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEESt8optionalIlESA_": "ddddddd-",
+"_ZNK3gmx4H5md6fileidEv": "ddddddd-"
+},
+"src/gromacs/fileio/matio.cpp": {
+"_Z10write_xpm3P8_IO_FILEjRKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEES8_S8_S8_N3gmx8ArrayRefIdEESB_NS9_12basic_mdspanIdNS9_7extentsIJLln1ELln1EEEENS9_12layout_rightENS9_14accessor_basicIdEEEEddd5t_rgbSJ_SJ_Pi": "-d------",
+"_Z10write_xpm3P8_IO_FILEjRKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEES8_S8_S8_N3gmx8ArrayRefIfEESB_NS9_12basic_mdspanIfNS9_7extentsIJLln1ELln1EEEENS9_12layout_rightENS9_14accessor_basicIfEEEEfff5t_rgbSJ_SJ_Pi": "d-ddddd-",
+"_Z15write_xpm_splitP8_IO_FILEjRKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEES8_S8_S8_N3gmx8ArrayRefIdEESB_NS9_12basic_mdspanIdNS9_7extentsIJLln1ELln1EEEENS9_12layout_rightENS9_14accessor_basicIdEEEEddPi5t_rgbSK_ddSJ_bSK_SK_": "-d------",
+"_Z15write_xpm_splitP8_IO_FILEjRKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEES8_S8_S8_N3gmx8ArrayRefIfEESB_NS9_12basic_mdspanIfNS9_7extentsIJLln1ELln1EEEENS9_12layout_rightENS9_14accessor_basicIfEEEEffPi5t_rgbSK_ffSJ_bSK_SK_": "d-ddddd-",
+"_Z9write_xpmP8_IO_FILEjRKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEES8_S8_S8_N3gmx8ArrayRefIKdEESC_NS9_12basic_mdspanISB_NS9_7extentsIJLln1ELln1EEEENS9_12layout_rightENS9_14accessor_basicISB_EEEEdd5t_rgbSK_Pi": "-d------",
+"_Z9write_xpmP8_IO_FILEjRKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEES8_S8_S8_N3gmx8ArrayRefIKfEESC_NS9_12basic_mdspanISB_NS9_7extentsIJLln1ELln1EEEENS9_12layout_rightENS9_14accessor_basicISB_EEEEff5t_rgbSK_Pi": "d-ddddd-"
+},
+"src/gromacs/fileio/oenv.cpp": {
+"_Z24output_env_get_verbosityPK16gmx_output_env_t": "ddddddd-"
+},
+"src/gromacs/fileio/pdbio.cpp": {
+"_Z15gmx_conect_doneP12gmx_conect_t": "ddddddd-",
+"_Z15gmx_conect_dumpP8_IO_FILEP12gmx_conect_t": "ddddddd-"
+},
+"src/gromacs/fileio/readinp.cpp": {
+"_Z10get_eeenumPSt6vectorI9t_inpfileSaIS0_EERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEEPKPKcP14WarningHandler": "ddddddd-",
+"_Z10get_eint64PSt6vectorI9t_inpfileSaIS0_EERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEElP14WarningHandler": "ddddddd-"
+},
+"src/gromacs/fileio/trxio.cpp": {
+"_Z10rewind_trjP11t_trxstatus": "ddddddd-",
+"_Z9ndec2preci": "ddddddd-",
+"_Z9prec2ndecd": "-d------",
+"_Z9prec2ndecf": "d-ddddd-"
+},
+"src/gromacs/fileio/warninp.cpp": {
+"_ZNK14WarningHandler11getFileNameB5cxx11Ev": "ddddddd-"
+},
+"src/gromacs/fileio/xdrd.cpp": {
+"_Z11xdr3drcoordP3XDRPdPiS1_i": "-d------",
+"_Z11xdr3drcoordP3XDRPfPiS1_i": "d-ddddd-",
+"_Z8xdr_realP3XDRPd": "-d------",
+"_Z8xdr_realP3XDRPf": "d-ddddd-"
+},
+"src/gromacs/gmxana/dens_filter.cpp": {
+"_Z11convolutioniPdiPKd": "-d------",
+"_Z11convolutioniPfiPKf": "d-ddddd-"
+},
+"src/gromacs/gmxpreprocess/gpp_atomtype.cpp": {
+"_ZN3gmx22PreprocessingAtomTypesC1EOS0_": "ddddddd-",
+"_ZN3gmx22PreprocessingAtomTypesC2EOS0_": "ddddddd-",
+"_ZN3gmx22PreprocessingAtomTypesaSEOS0_": "ddddddd-"
+},
+"src/gromacs/gpu_utils/device_stream.cpp": {
+"_Z20issueClFlushInStreamRK12DeviceStream": "ddddd---"
+},
+"src/gromacs/gpu_utils/device_stream_manager.cpp": {
+"_ZNK3gmx19DeviceStreamManager10deviceInfoEv": "ddddduu-"
+},
+"src/gromacs/gpu_utils/gpu_utils.cpp": {
+"_Z17enumValueToString18GpuApiCallBehavior": "ddddduu-"
+},
+"src/gromacs/gpu_utils/gpu_utils_impl.cpp": {
+"_Z16startGpuProfilerv": "ddddd---"
+},
+"src/gromacs/gpu_utils/gpueventsynchronizer_helpers.cpp": {
+"_ZN3gmx8internal34disableGpuEventConsumptionCountingEv": "ddddduu-"
+},
+"src/gromacs/gpu_utils/pmalloc.cpp": {
+"_Z32pmallocClearDefaultDeviceContextv": "ddddd---"
+},
+"src/gromacs/hardware/cpuinfo.cpp": {
+"_ZN3gmx15cpuIsX86NehalemERKNS_7CpuInfoE": "uudduudu"
+},
+"src/gromacs/hardware/detecthardware.cpp": {
+"_ZN3gmx28logHardwareDetectionWarningsERKNS_8MDLoggerERK13gmx_hw_info_t": "ddddduu-"
+},
+"src/gromacs/hardware/device_management.cpp": {
+"_Z13releaseDevicev": "ddddd---",
+"_Z15maximumGridSizeRK17DeviceInformation": "ddddd---",
+"_Z30doubleCheckGpuAwareMpiWillWorkRK17DeviceInformation": "ddudd---"
+},
+"src/gromacs/hardware/device_management_common.cpp": {
+"_Z15getDeviceVendorPKc": "ddddduu-",
+"_Z26getDeviceComputeUnitFactorRK17DeviceInformation": "ddddduu-"
+},
+"src/gromacs/hardware/hardwaretopology.cpp": {
+"_ZN3gmx16HardwareTopologyC1ERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEENS_8ArrayRefIKiEESB_": "uuuduuu-",
+"_ZN3gmx16HardwareTopologyC2ERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEENS_8ArrayRefIKiEESB_": "uuuduuu-"
+},
+"src/gromacs/linearalgebra/gmx_arpack.cpp": {
+"_Z7dsaupd_PiPKcS_S1_S_PdS2_S_S2_S_S_S_S2_S_S2_S_S_": "duddddd-",
+"_Z7dseupd_PiPKcS_PdS2_S_S2_S1_S_S1_S_S2_S2_S_S2_S_S_S_S2_S2_S_S_": "duddddd-",
+"_Z7ssaupd_PiPKcS_S1_S_PfS2_S_S2_S_S_S_S2_S_S2_S_S_": "uduuuuu-",
+"_Z7sseupd_PiPKcS_PfS2_S_S2_S1_S_S1_S_S2_S2_S_S2_S_S_S_S2_S2_S_S_": "uduuuuu-"
+},
+"src/gromacs/linearalgebra/gmx_blas/dasum.cpp": {
+"dasum_": "duddddd-"
+},
+"src/gromacs/linearalgebra/gmx_blas/daxpy.cpp": {
+"daxpy_": "duddddd-"
+},
+"src/gromacs/linearalgebra/gmx_blas/dcopy.cpp": {
+"dcopy_": "duddddd-"
+},
+"src/gromacs/linearalgebra/gmx_blas/ddot.cpp": {
+"ddot_": "duddddd-"
+},
+"src/gromacs/linearalgebra/gmx_blas/dnrm2.cpp": {
+"dnrm2_": "duddddd-"
+},
+"src/gromacs/linearalgebra/gmx_blas/dsymv.cpp": {
+"dsymv_": "duddddd-"
+},
+"src/gromacs/linearalgebra/gmx_blas/dsyr2.cpp": {
+"dsyr2_": "duddddd-"
+},
+"src/gromacs/linearalgebra/gmx_blas/dsyr2k.cpp": {
+"dsyr2k_": "duddddd-"
+},
+"src/gromacs/linearalgebra/gmx_blas/isamax.cpp": {
+"isamax_": "uduuuuu-"
+},
+"src/gromacs/linearalgebra/gmx_blas/sasum.cpp": {
+"sasum_": "uduuuuu-"
+},
+"src/gromacs/linearalgebra/gmx_blas/saxpy.cpp": {
+"saxpy_": "uduuuuu-"
+},
+"src/gromacs/linearalgebra/gmx_blas/scopy.cpp": {
+"scopy_": "uduuuuu-"
+},
+"src/gromacs/linearalgebra/gmx_blas/sdot.cpp": {
+"sdot_": "uduuuuu-"
+},
+"src/gromacs/linearalgebra/gmx_blas/sgemm.cpp": {
+"sgemm_": "uduuuuu-"
+},
+"src/gromacs/linearalgebra/gmx_blas/sgemv.cpp": {
+"sgemv_": "uduuuuu-"
+},
+"src/gromacs/linearalgebra/gmx_blas/sger.cpp": {
+"sger_": "uduuuuu-"
+},
+"src/gromacs/linearalgebra/gmx_blas/snrm2.cpp": {
+"snrm2_": "uduuuuu-"
+},
+"src/gromacs/linearalgebra/gmx_blas/sscal.cpp": {
+"sscal_": "uduuuuu-"
+},
+"src/gromacs/linearalgebra/gmx_blas/sswap.cpp": {
+"sswap_": "uduuuuu-"
+},
+"src/gromacs/linearalgebra/gmx_blas/ssymv.cpp": {
+"ssymv_": "uduuuuu-"
+},
+"src/gromacs/linearalgebra/gmx_blas/ssyr2.cpp": {
+"ssyr2_": "uduuuuu-"
+},
+"src/gromacs/linearalgebra/gmx_blas/ssyr2k.cpp": {
+"ssyr2k_": "uduuuuu-"
+},
+"src/gromacs/linearalgebra/gmx_blas/strmm.cpp": {
+"strmm_": "uduuuuu-"
+},
+"src/gromacs/linearalgebra/gmx_blas/strmv.cpp": {
+"strmv_": "uduuuuu-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/dgeqr2.cpp": {
+"dgeqr2_": "duddddd-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/dlacpy.cpp": {
+"dlacpy_": "duddddd-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/dlae2.cpp": {
+"dlae2_": "duddddd-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/dlaev2.cpp": {
+"dlaev2_": "duddddd-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/dlagtf.cpp": {
+"dlagtf_": "duddddd-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/dlagts.cpp": {
+"dlagts_": "duddddd-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/dlanst.cpp": {
+"dlanst_": "duddddd-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/dlansy.cpp": {
+"dlansy_": "duddddd-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/dlapy2.cpp": {
+"dlapy2_": "duddddd-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/dlar1vx.cpp": {
+"dlar1vx_": "duddddd-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/dlarf.cpp": {
+"dlarf_": "duddddd-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/dlarfb.cpp": {
+"dlarfb_": "duddddd-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/dlarfg.cpp": {
+"dlarfg_": "duddddd-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/dlarft.cpp": {
+"dlarft_": "duddddd-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/dlarnv.cpp": {
+"dlarnv_": "duddddd-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/dlarrbx.cpp": {
+"dlarrbx_": "duddddd-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/dlarrex.cpp": {
+"dlarrex_": "duddddd-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/dlarrfx.cpp": {
+"dlarrfx_": "duddddd-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/dlarrvx.cpp": {
+"dlarrvx_": "duddddd-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/dlartg.cpp": {
+"dlartg_": "duddddd-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/dlaruv.cpp": {
+"dlaruv_": "duddddd-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/dlascl.cpp": {
+"dlascl_": "duddddd-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/dlaset.cpp": {
+"dlaset_": "duddddd-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/dlasq2.cpp": {
+"dlasq2_": "duddddd-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/dlasq3.cpp": {
+"dlasq3_": "duddddd-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/dlasq4.cpp": {
+"dlasq4_": "duddddd-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/dlasq5.cpp": {
+"dlasq5_": "duddddd-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/dlasq6.cpp": {
+"dlasq6_": "duddddd-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/dlasr.cpp": {
+"dlasr_": "duddddd-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/dlasrt.cpp": {
+"dlasrt_": "duddddd-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/dlasrt2.cpp": {
+"dlasrt2_": "duddddd-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/dlassq.cpp": {
+"dlassq_": "duddddd-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/dlatrd.cpp": {
+"dlatrd_": "duddddd-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/dorm2l.cpp": {
+"dorm2l_": "duddddd-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/dorm2r.cpp": {
+"dorm2r_": "duddddd-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/dormql.cpp": {
+"dormql_": "duddddd-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/dormqr.cpp": {
+"dormqr_": "duddddd-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/dormtr.cpp": {
+"dormtr_": "duddddd-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/dstegr.cpp": {
+"dstegr_": "duddddd-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/dstein.cpp": {
+"dstein_": "duddddd-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/dsteqr.cpp": {
+"dsteqr_": "duddddd-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/dsyevr.cpp": {
+"dsyevr_": "duddddd-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/dsytd2.cpp": {
+"dsytd2_": "duddddd-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/dsytrd.cpp": {
+"dsytrd_": "duddddd-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/sgeqr2.cpp": {
+"sgeqr2_": "uduuuuu-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/slacpy.cpp": {
+"slacpy_": "uduuuuu-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/slae2.cpp": {
+"slae2_": "uduuuuu-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/slaev2.cpp": {
+"slaev2_": "uduuuuu-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/slagtf.cpp": {
+"slagtf_": "uduuuuu-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/slagts.cpp": {
+"slagts_": "uduuuuu-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/slanst.cpp": {
+"slanst_": "uduuuuu-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/slansy.cpp": {
+"slansy_": "uduuuuu-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/slapy2.cpp": {
+"slapy2_": "uduuuuu-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/slar1vx.cpp": {
+"slar1vx_": "uduuuuu-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/slarf.cpp": {
+"slarf_": "uduuuuu-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/slarfb.cpp": {
+"slarfb_": "uduuuuu-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/slarfg.cpp": {
+"slarfg_": "uduuuuu-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/slarft.cpp": {
+"slarft_": "uduuuuu-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/slarnv.cpp": {
+"slarnv_": "uduuuuu-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/slarrbx.cpp": {
+"slarrbx_": "uduuuuu-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/slarrex.cpp": {
+"slarrex_": "uduuuuu-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/slarrfx.cpp": {
+"slarrfx_": "uduuuuu-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/slarrvx.cpp": {
+"slarrvx_": "uduuuuu-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/slartg.cpp": {
+"slartg_": "uduuuuu-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/slaruv.cpp": {
+"slaruv_": "uduuuuu-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/slascl.cpp": {
+"slascl_": "uduuuuu-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/slaset.cpp": {
+"slaset_": "uduuuuu-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/slasq2.cpp": {
+"slasq2_": "uduuuuu-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/slasq3.cpp": {
+"slasq3_": "uduuuuu-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/slasq4.cpp": {
+"slasq4_": "uduuuuu-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/slasq5.cpp": {
+"slasq5_": "uduuuuu-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/slasq6.cpp": {
+"slasq6_": "uduuuuu-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/slasr.cpp": {
+"slasr_": "uduuuuu-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/slasrt.cpp": {
+"slasrt_": "uduuuuu-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/slasrt2.cpp": {
+"slasrt2_": "uduuuuu-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/slassq.cpp": {
+"slassq_": "uduuuuu-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/slatrd.cpp": {
+"slatrd_": "uduuuuu-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/sorm2l.cpp": {
+"sorm2l_": "uduuuuu-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/sorm2r.cpp": {
+"sorm2r_": "uduuuuu-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/sormql.cpp": {
+"sormql_": "uduuuuu-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/sormqr.cpp": {
+"sormqr_": "uduuuuu-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/sormtr.cpp": {
+"sormtr_": "uduuuuu-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/sstegr.cpp": {
+"sstegr_": "uduuuuu-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/sstein.cpp": {
+"sstein_": "uduuuuu-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/ssteqr.cpp": {
+"ssteqr_": "uduuuuu-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/ssyevr.cpp": {
+"ssyevr_": "uduuuuu-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/ssytd2.cpp": {
+"ssytd2_": "uduuuuu-"
+},
+"src/gromacs/linearalgebra/gmx_lapack/ssytrd.cpp": {
+"ssytrd_": "uduuuuu-"
+},
+"src/gromacs/listed_forces/listed_forces_gpu_impl.cpp": {
+"_ZN3gmx15ListedForcesGpu12launchKernelERKNS_12StepWorkloadE": "ddddd---",
+"_ZN3gmx15ListedForcesGpu6setPbcE7PbcTypePA3_Kdb": "-d------",
+"_ZN3gmx15ListedForcesGpu6setPbcE7PbcTypePA3_Kfb": "d-ddd---"
+},
+"src/gromacs/math/coordinatetransformation.cpp": {
+"_ZN3gmx16ScaleCoordinatesC1EOS0_": "ddddddd-",
+"_ZN3gmx16ScaleCoordinatesC1ERKS0_": "ddddddd-",
+"_ZN3gmx16ScaleCoordinatesC2EOS0_": "ddddddd-",
+"_ZN3gmx16ScaleCoordinatesC2ERKS0_": "ddddddd-",
+"_ZN3gmx16ScaleCoordinatesaSEOS0_": "ddddddd-",
+"_ZN3gmx16ScaleCoordinatesaSERKS0_": "ddddddd-",
+"_ZN3gmx17TranslateAndScaleaSEOS0_": "ddddddd-",
+"_ZN3gmx17TranslateAndScaleaSERKS0_": "ddddddd-"
+},
+"src/gromacs/math/densityfit.cpp": {
+"_ZN3gmx24DensitySimilarityMeasureC1EOS0_": "ddddddd-",
+"_ZN3gmx24DensitySimilarityMeasureC2EOS0_": "ddddddd-",
+"_ZN3gmx24DensitySimilarityMeasureaSEOS0_": "ddddddd-",
+"_ZN3gmx24DensitySimilarityMeasureaSERKS0_": "ddddddd-",
+"_ZN3gmx28DensitySimilarityMeasureImplD0Ev": "ddddddd-"
+},
+"src/gromacs/math/densityfittingforce.cpp": {
+"_ZN3gmx19DensityFittingForceC1EOS0_": "ddddddd-",
+"_ZN3gmx19DensityFittingForceC1ERKS0_": "ddddddd-",
+"_ZN3gmx19DensityFittingForceC2EOS0_": "ddddddd-",
+"_ZN3gmx19DensityFittingForceC2ERKS0_": "ddddddd-",
+"_ZN3gmx19DensityFittingForceaSEOS0_": "ddddddd-",
+"_ZN3gmx19DensityFittingForceaSERKS0_": "ddddddd-"
+},
+"src/gromacs/math/functions.cpp": {
+"_ZN3gmx5log2IEl": "ddddddd-"
+},
+"src/gromacs/math/gausstransform.cpp": {
+"_ZN3gmx16GaussTransform3DC1EOS0_": "ddddddd-",
+"_ZN3gmx16GaussTransform3DC1ERKS0_": "ddddddd-",
+"_ZN3gmx16GaussTransform3DC2EOS0_": "ddddddd-",
+"_ZN3gmx16GaussTransform3DC2ERKS0_": "ddddddd-",
+"_ZN3gmx16GaussTransform3DaSEOS0_": "ddddddd-",
+"_ZN3gmx16GaussTransform3DaSERKS0_": "ddddddd-",
+"_ZN3gmx19GaussianOn1DLatticeC1EOS0_": "ddddddd-",
+"_ZN3gmx19GaussianOn1DLatticeC1ERKS0_": "ddddddd-",
+"_ZN3gmx19GaussianOn1DLatticeC2EOS0_": "ddddddd-",
+"_ZN3gmx19GaussianOn1DLatticeC2ERKS0_": "ddddddd-",
+"_ZN3gmx19GaussianOn1DLatticeaSEOS0_": "ddddddd-",
+"_ZN3gmx19GaussianOn1DLatticeaSERKS0_": "ddddddd-"
+},
+"src/gromacs/mdlib/constraint_gpu_helpers.cpp": {
+"_Z12countCouplediN3gmx8ArrayRefIiEERKNS_11ListOfListsI25AtomsAdjacencyListElementEE": "ddddduu-",
+"_Z16localSettleAtomsRK22InteractionDefinitions": "ddddduu-",
+"_Z17computeNumSettlesRK22InteractionDefinitions": "ddddduu-",
+"_Z22computeTotalNumSettlesRK10gmx_mtop_t": "ddddduu-",
+"_Z26countNumCoupledConstraintsN3gmx8ArrayRefIKiEERKNS_11ListOfListsI25AtomsAdjacencyListElementEE": "ddddduu-",
+"_Z27constructAtomsAdjacencyListiN3gmx8ArrayRefIKiEE": "ddddduu-",
+"_Z32isNumCoupledConstraintsSupportedRK10gmx_mtop_ti": "ddddduu-"
+},
+"src/gromacs/mdlib/sighandler.cpp": {
+"_Z17enumValueToString13StopCondition": "ddddddd-",
+"_Z24gmx_reset_stop_conditionv": "dddddddu"
+},
+"src/gromacs/mdrun/membedholder.cpp": {
+"_ZN3gmx12MembedHolderaSEOS0_": "ddddddd-"
+},
+"src/gromacs/mdrun/runner.cpp": {
+"_ZN3gmx15MdrunnerBuilder21addStopHandlerBuilderESt10unique_ptrINS_18StopHandlerBuilderESt14default_deleteIS2_EE": "dddddddu",
+"_ZN3gmx15MdrunnerBuilderC1EOS0_": "ddddddd-",
+"_ZN3gmx15MdrunnerBuilderC2EOS0_": "ddddddd-",
+"_ZN3gmx15MdrunnerBuilderaSEOS0_": "ddddddd-",
+"_ZN3gmx8Mdrunner12addPotentialESt10shared_ptrINS_19IRestraintPotentialEERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE": "dddddddu",
+"_ZN3gmx8Mdrunner12spawnThreadsEi": "uudduudu",
+"_ZN3gmx8Mdrunner21BuilderImplementation21addStopHandlerBuilderESt10unique_ptrINS_18StopHandlerBuilderESt14default_deleteIS3_EE": "dddddddu",
+"_ZN3gmx8MdrunnerC1EOS0_": "dddddddu",
+"_ZN3gmx8MdrunnerC2EOS0_": "dddddddu",
+"_ZN3gmx8MdrunneraSEOS0_": "ddddddd-",
+"_ZNK3gmx8Mdrunner20cloneOnSpawnedThreadEv": "uudduudu"
+},
+"src/gromacs/mdrun/simulationinputhandle.cpp": {
+"_ZN3gmx21SimulationInputHandleC1ERKS0_": "dddddddu",
+"_ZN3gmx21SimulationInputHandleC2ERKS0_": "dddddddu",
+"_ZN3gmx21SimulationInputHandleaSERKS0_": "uudduudu",
+"_ZN3gmx6detail32SimulationInputHandleImplDeleterC1ERKS1_": "ddddddd-",
+"_ZN3gmx6detail32SimulationInputHandleImplDeleterC2ERKS1_": "ddddddd-",
+"_ZN3gmx6detail32SimulationInputHandleImplDeleteraSERKS1_": "ddddddd-"
+},
+"src/gromacs/mdrunutility/multisim.cpp": {
+"_Z12gmx_sumd_simiPdPK14gmx_multisim_t": "duddddd-",
+"_Z12gmx_sumf_simiPfPK14gmx_multisim_t": "uduuuuuu"
+},
+"src/gromacs/mdtypes/inputrec.cpp": {
+"_Z18haveFreeEnergyTypeRK10t_inputreci": "ddddddd-",
+"_Z24ir_vdw_is_zero_at_cutoffPK10t_inputrec": "ddddddd-",
+"_Z30ir_vdw_might_be_zero_at_cutoffPK10t_inputrec": "ddddddd-"
+},
+"src/gromacs/mdtypes/md_enums.cpp": {
+"_Z17enumValueToString12SolventModel": "ddddddd-",
+"_Z17enumValueToString15NbkernelVdwType": "ddddddd-",
+"_Z17enumValueToString16NbkernelElecType": "ddddddd-",
+"_Z17enumValueToString18KernelSoftcoreType": "ddddddd-",
+"_Z9enum_nameiiPKPKc": "ddddddd-"
+},
+"src/gromacs/mdtypes/observablesreducer.cpp": {
+"_ZN3gmx25ObservablesReducerBuilderaSEOS0_": "ddddddd-"
+},
+"src/gromacs/mdtypes/state_propagator_data_gpu_impl.cpp": {
+"_ZN3gmx22StatePropagatorDataGpu15getUpdateStreamEv": "ddddd---",
+"_ZN3gmx22StatePropagatorDataGpuC1EOS0_": "ddddd---",
+"_ZN3gmx22StatePropagatorDataGpuC2EOS0_": "ddddd---",
+"_ZN3gmx22StatePropagatorDataGpuaSEOS0_": "ddddd---",
+"_ZNK3gmx22StatePropagatorDataGpu11numAtomsAllEv": "ddddd---",
+"_ZNK3gmx22StatePropagatorDataGpu13numAtomsLocalEv": "ddddd---",
+"_ZNK3gmx22StatePropagatorDataGpu29getAtomRangesFromAtomLocalityENS_12AtomLocalityE": "ddddd---"
+},
+"src/gromacs/modularsimulator/freeenergyperturbationdata.cpp": {
+"_ZN3gmx26FreeEnergyPerturbationData7Element21getElementPointerImplEPNS_19LegacySimulatorDataEPNS_38ModularSimulatorAlgorithmBuilderHelperEPNS_19StatePropagatorDataEPNS_10EnergyDataEPS0_PNS_25GlobalCommunicationHelperE": "ddddddd-"
+},
+"src/gromacs/modularsimulator/parrinellorahmanbarostat.cpp": {
+"_ZNK3gmx24ParrinelloRahmanBarostat13boxVelocitiesEv": "ddddddd-"
+},
+"src/gromacs/modularsimulator/referencetemperaturemanager.cpp": {
+"_ZN3gmx27ReferenceTemperatureManager23setReferenceTemperatureENS_8ArrayRefIKdEENS_35ReferenceTemperatureChangeAlgorithmE": "-d------",
+"_ZN3gmx27ReferenceTemperatureManager23setReferenceTemperatureENS_8ArrayRefIKfEENS_35ReferenceTemperatureChangeAlgorithmE": "d-ddddd-"
+},
+"src/gromacs/modularsimulator/simulatoralgorithm.cpp": {
+"_ZN3gmx38ModularSimulatorAlgorithmBuilderHelper25registerPreStepSchedulingESt8functionIFvldRKS1_IFvS1_IFvvEEEEEE": "ddddddd-",
+"_ZN3gmx38ModularSimulatorAlgorithmBuilderHelper34changeReferenceTemperatureCallbackEv": "ddddddd-",
+"_ZNK3gmx38ModularSimulatorAlgorithmBuilderHelper15elementIsStoredEPKNS_17ISimulatorElementE": "ddddddd-"
+},
+"src/gromacs/modularsimulator/statepropagatordata.cpp": {
+"_ZN3gmx19StatePropagatorData11previousBoxEv": "ddddddd-",
+"_ZNK3gmx19StatePropagatorData26constPreviousPositionsViewEv": "ddddddd-"
+},
+"src/gromacs/nbnxm/exclusionchecker.cpp": {
+"_ZN3gmx16ExclusionCheckerC1EOS0_": "ddddddd-",
+"_ZN3gmx16ExclusionCheckerC2EOS0_": "ddddddd-",
+"_ZN3gmx16ExclusionCheckeraSEOS0_": "ddddddd-"
+},
+"src/gromacs/nbnxm/pairlist_simd_kernel.cpp": {
+"_ZN3gmx22makeClusterListSimd4xMERKNS_4GridEPNS_16NbnxmPairlistCpuEiiibPKddfPi": "-d------",
+"_ZN3gmx23makeClusterListSimd2xMMERKNS_4GridEPNS_16NbnxmPairlistCpuEiiibPKddfPi": "-d------",
+"_ZN3gmx26setICellCoordinatesSimd4xMEiRKNS_11BasicVectorIdEEiPKdPNS_20NbnxmPairlistCpuWorkE": "-d------",
+"_ZN3gmx27setICellCoordinatesSimd2xMMEiRKNS_11BasicVectorIdEEiPKdPNS_20NbnxmPairlistCpuWorkE": "-d------"
+},
+"src/gromacs/nbnxm/simd_energy_accumulator.cpp": {
+"_ZN3gmx22EnergyGroupsPerCluster15setEnergyGroupsENS_8ArrayRefIKiEE": "uduuuuu-"
+},
+"src/gromacs/onlinehelp/helpformat.cpp": {
+"_ZN3gmx18TextTableFormatter22addColumnHelpTextBlockEiRKNS_17HelpWriterContextERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE": "ddddddd-",
+"_ZNK3gmx18TextTableFormatter9didOutputEv": "ddddddd-"
+},
+"src/gromacs/onlinehelp/helptopic.cpp": {
+"_ZN3gmx26AbstractCompositeHelpTopicD0Ev": "ddddddd-"
+},
+"src/gromacs/onlinehelp/helpwritercontext.cpp": {
+"_ZN3gmx17HelpWriterContextC1EPNS0_4ImplE": "ddddddd-",
+"_ZN3gmx17HelpWriterContextC2EPNS0_4ImplE": "ddddddd-",
+"_ZNK3gmx17HelpWriterContext31substituteMarkupAndWrapToVectorERKNS_23TextLineWrapperSettingsERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE": "ddddddd-"
+},
+"src/gromacs/options/abstractoption.cpp": {
+"_ZN3gmx21AbstractOptionStorageD0Ev": "ddddddd-"
+},
+"src/gromacs/options/basicoptions.cpp": {
+"_ZNK3gmx14EnumOptionInfo13allowedValuesB5cxx11Ev": "ddddddd-",
+"_ZNK3gmx14EnumOptionInfo6optionEv": "ddddddd-"
+},
+"src/gromacs/options/behaviorcollection.cpp": {
+"_ZN3gmx16IOptionsBehaviorD0Ev": "ddddddd-"
+},
+"src/gromacs/options/options.cpp": {
+"_ZN3gmx17IOptionsContainerD0Ev": "ddddddd-",
+"_ZN3gmx21IOptionSectionStorageD0Ev": "ddddddd-",
+"_ZN3gmx29IOptionsContainerWithSectionsD0Ev": "ddddddd-"
+},
+"src/gromacs/options/optionsvisitor.cpp": {
+"_ZN3gmx15OptionsIteratorC1ERKNS_7OptionsE": "ddddddd-",
+"_ZN3gmx15OptionsIteratorC2ERKNS_7OptionsE": "ddddddd-",
+"_ZN3gmx24OptionsModifyingIteratorC1EPNS_7OptionsE": "ddddddd-",
+"_ZN3gmx24OptionsModifyingIteratorC2EPNS_7OptionsE": "ddddddd-"
+},
+"src/gromacs/pbcutil/pbc.cpp": {
+"_Z8dump_pbcP8_IO_FILEP5t_pbc": "ddddddd-"
+},
+"src/gromacs/pbcutil/pbc_simd.cpp": {
+"_Z12set_pbc_simdPK5t_pbcPd": "-d------"
+},
+"src/gromacs/pulling/pullutil.cpp": {
+"_Z24pullCheckPbcWithinGroupsRK6pull_tN3gmx8ArrayRefIKNS2_11BasicVectorIdEEEERK5t_pbcd": "-d------",
+"_Z24pullCheckPbcWithinGroupsRK6pull_tN3gmx8ArrayRefIKNS2_11BasicVectorIfEEEERK5t_pbcf": "d-ddddd-"
+},
+"src/gromacs/selection/scanner.cpp": {
+"_Z17_gmx_sel_yyget_inPv": "ddddddd-",
+"_Z17_gmx_sel_yyset_inP8_IO_FILEPv": "ddddddd-",
+"_Z18_gmx_sel_yyget_outPv": "ddddddd-",
+"_Z18_gmx_sel_yyset_outP8_IO_FILEPv": "ddddddd-",
+"_Z19_gmx_sel_yyget_lengPv": "ddddddd-",
+"_Z19_gmx_sel_yyget_textPv": "ddddddd-",
+"_Z20_gmx_sel_yyget_debugPv": "ddddddd-",
+"_Z20_gmx_sel_yyset_debugiPv": "ddddddd-",
+"_Z21_gmx_sel_yyget_columnPv": "ddddddd-",
+"_Z21_gmx_sel_yyget_linenoPv": "ddddddd-",
+"_Z21_gmx_sel_yyset_columniPv": "ddddddd-",
+"_Z21_gmx_sel_yyset_linenoiPv": "ddddddd-",
+"_Z25_gmx_sel_yylex_init_extraP15gmx_sel_lexer_tPPv": "ddddddd-",
+"_Z28_gmx_sel_yypush_buffer_stateP15yy_buffer_statePv": "ddddddd-"
+},
+"src/gromacs/selection/selection.cpp": {
+"_ZNK3gmx9Selection14printDebugInfoEP8_IO_FILEi": "ddddddd-",
+"_ZNK3gmx9Selection9printInfoEP8_IO_FILE": "ddddddd-"
+},
+"src/gromacs/selection/selectioncollection.cpp": {
+"_ZN3gmx4swapERNS_19SelectionCollectionES1_": "ddddddd-"
+},
+"src/gromacs/selection/selectionoption.cpp": {
+"_ZN3gmx19SelectionOptionInfo12setOnlyAtomsEb": "ddddddd-",
+"_ZN3gmx19SelectionOptionInfo14setDynamicMaskEb": "ddddddd-",
+"_ZN3gmx19SelectionOptionInfo17setEvaluateForcesEb": "ddddddd-",
+"_ZN3gmx19SelectionOptionInfo21setEvaluateVelocitiesEb": "ddddddd-",
+"_ZNK3gmx19SelectionOptionInfo6optionEv": "ddddddd-"
+},
+"src/gromacs/selection/selectionoptionbehavior.cpp": {
+"_ZN3gmx17ITopologyProviderD0Ev": "ddddddd-"
+},
+"src/gromacs/selection/symrec.cpp": {
+"_ZN3gmx29SelectionParserSymbolIteratoraSERKS0_": "ddddddd-"
+},
+"src/gromacs/taskassignment/decidegpuusage.cpp": {
+"_ZN3gmx41decideWhetherToUseGpusForPmeWithThreadMpiEbNS_10TaskTargetES0_iRKSt6vectorIiSaIiEERK10t_inputrecii": "uudduudu",
+"_ZN3gmx47decideWhetherToUseGpusForNonbondedWithThreadMpiENS_10TaskTargetEbRKSt6vectorIiSaIiEENS_19EmulateGpuNonbondedEbbi": "uudduudu"
+},
+"src/gromacs/taskassignment/resourcedivision.cpp": {
+"_ZN3gmx16get_nthreads_mpiEPK13gmx_hw_info_tP12gmx_hw_opt_tibbPK10t_inputrecRK10gmx_mtop_tRKNS_8MDLoggerEb": "uudduudu"
+},
+"src/gromacs/taskassignment/taskassignment.cpp": {
+"_ZN3gmx25GpuTaskAssignmentsBuilderC1Ev": "ddddddd-",
+"_ZN3gmx25GpuTaskAssignmentsBuilderC2Ev": "ddddddd-",
+"_ZN3gmx30setThrowForPerformanceProblemsEb": "uuuduuu-"
+},
+"src/gromacs/timing/wallcycle.cpp": {
+"_Z17wallcycle_sub_getP13gmx_wallcycle19WallCycleSubCounterPiPd": "ddddddd-",
+"_ZN13gmx_wallcycle10checkStartE16WallCycleCounter": "ddddddd-",
+"_ZN13gmx_wallcycle9checkStopE16WallCycleCounter": "ddddddd-"
+},
+"src/gromacs/topology/embedded_system_preprocessing.cpp": {
+"_ZN3gmx16LinkFrontierAtom12setPositionsERKNS_11BasicVectorIdEES4_": "-d------",
+"_ZN3gmx16LinkFrontierAtom12setPositionsERKNS_11BasicVectorIfEES4_": "d-ddddd-",
+"_ZN3gmx16LinkFrontierAtom15setInputIndicesEii": "ddddddd-",
+"_ZNK3gmx16LinkFrontierAtom11spreadForceERKNS_11BasicVectorIdEERK5t_pbc": "-d------",
+"_ZNK3gmx16LinkFrontierAtom11spreadForceERKNS_11BasicVectorIfEERK5t_pbc": "d-ddddd-",
+"_ZNK3gmx16LinkFrontierAtom12linkDistanceEv": "ddddddd-",
+"_ZNK3gmx16LinkFrontierAtom14linkAtomNumberEv": "ddddddd-",
+"_ZNK3gmx16LinkFrontierAtom15getInputIndexMMEv": "ddddddd-",
+"_ZNK3gmx16LinkFrontierAtom15getLinkPositionEv": "ddddddd-",
+"_ZNK3gmx16LinkFrontierAtom16getInputIndexEmbEv": "ddddddd-"
+},
+"src/gromacs/topology/index.cpp": {
+"_Z8rd_indexRKNSt10filesystem7__cxx114pathEiPiPS4_PPc": "ddddddd-"
+},
+"src/gromacs/topology/mtop_atomloops.cpp": {
+"_ZNK9AtomProxy12moleculeTypeEv": "ddddddd-",
+"_ZNK9AtomProxy15atomNumberInMolEv": "ddddddd-"
+},
+"src/gromacs/topology/symtab.cpp": {
+"_Z15duplicateSymtabPK8t_symtab": "ddddddd-"
+},
+"src/gromacs/trajectoryanalysis/analysismodule.cpp": {
+"_ZN3gmx24TrajectoryAnalysisModuleD0Ev": "ddddddd-",
+"_ZN3gmx28TrajectoryAnalysisModuleDataD0Ev": "ddddddd-",
+"_ZNK3gmx24TrajectoryAnalysisModule12datasetCountEv": "ddddddd-",
+"_ZNK3gmx24TrajectoryAnalysisModule16datasetFromIndexEi": "ddddddd-"
+},
+"src/gromacs/trajectoryanalysis/analysissettings.cpp": {
+"_ZN3gmx26TrajectoryAnalysisSettings8setRmPBCEb": "ddddddd-",
+"_ZNK3gmx26TrajectoryAnalysisSettings5flagsEv": "ddddddd-"
+},
+"src/gromacs/trajectoryanalysis/cmdlinerunner.cpp": {
+"_ZN3gmx35TrajectoryAnalysisCommandLineRunner9runAsMainEiPPcRKSt8functionIFSt10unique_ptrINS_24TrajectoryAnalysisModuleESt14default_deleteIS5_EEvEE": "ddddddd-"
+},
+"src/gromacs/trajectoryanalysis/modules/surfacearea.cpp": {
+"_ZN3gmx21SurfaceAreaCalculator18setCalculateVolumeEb": "ddddddd-",
+"_ZN3gmx21SurfaceAreaCalculator20setCalculateAtomAreaEb": "ddddddd-",
+"_ZN3gmx21SurfaceAreaCalculator23setCalculateSurfaceDotsEb": "ddddddd-"
+},
+"src/gromacs/utility/basenetwork.cpp": {
+"_Z19gmx_mpi_initializedv": "uuuduuuu"
+},
+"src/gromacs/utility/baseversion.cpp": {
+"_Z23gmx_is_double_precisionv": "-d------",
+"_Z23gmx_is_single_precisionv": "d-ddddd-"
+},
+"src/gromacs/utility/cstringutil.cpp": {
+"_Z24gmx_string_fullhash_funcPKcj": "ddudddu-"
+},
+"src/gromacs/utility/fileredirector.cpp": {
+"_ZN3gmx20IFileInputRedirectorD0Ev": "ddddddd-",
+"_ZN3gmx21IFileOutputRedirectorD0Ev": "ddddddd-"
+},
+"src/gromacs/utility/filestream.cpp": {
+"_ZN3gmx13TextInputFileC1EP8_IO_FILE": "ddddddd-",
+"_ZN3gmx13TextInputFileC2EP8_IO_FILE": "ddddddd-"
+},
+"src/gromacs/utility/gmxomp.cpp": {
+"_Z21gmx_omp_get_num_procsv": "uuuduuu-"
+},
+"src/gromacs/utility/ikeyvaluetreeerror.cpp": {
+"_ZN3gmx25IKeyValueTreeErrorHandlerD0Ev": "ddddddd-"
+},
+"src/gromacs/utility/keyvaluetreetransform.cpp": {
+"_ZN3gmx24IKeyValueTreeBackMappingD0Ev": "ddddddd-",
+"_ZN3gmx27IKeyValueTreeTransformRulesD0Ev": "ddddddd-",
+"_ZN3gmx32KeyValueTreeTransformRulesScopedC1EOS0_": "ddddddd-",
+"_ZN3gmx32KeyValueTreeTransformRulesScopedC2EOS0_": "ddddddd-",
+"_ZN3gmx32KeyValueTreeTransformRulesScopedaSEOS0_": "ddddddd-"
+},
+"src/gromacs/utility/logger.cpp": {
+"_ZN3gmx10ILogTargetD0Ev": "ddddddd-"
+},
+"src/gromacs/utility/mpicomm.cpp": {
+"_ZN3gmx7MpiComm19HierarchicalReducerC1EP20GmxNoMpiDummyMpiCommS3_i": "---d----",
+"_ZN3gmx7MpiComm19HierarchicalReducerC2EP20GmxNoMpiDummyMpiCommS3_i": "---d----",
+"_ZNK3gmx7MpiComm9sumReduceENS_8ArrayRefIfEE": "ddddddd-"
+},
+"src/gromacs/utility/mpiinfo.cpp": {
+"_ZN3gmx13usingIntelMpiEv": "ddudddu-",
+"_ZN3gmx17enumValueToStringENS_17GpuAwareMpiStatusE": "ddddddu-",
+"_ZN3gmx22checkMpiZEAwareSupportEv": "ddudddu-",
+"_ZN3gmx23checkMpiHipAwareSupportEv": "ddudduu-",
+"_ZN3gmx24checkMpiCudaAwareSupportEv": "ddudduu-"
+},
+"src/gromacs/utility/smalloc.cpp": {
+"_Z11save_mallocPKcS0_im": "ddddddd-"
+},
+"src/gromacs/utility/stringutil.cpp": {
+"_ZN3gmx10countWordsERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE": "ddddddd-",
+"_ZN3gmx11toLowerCaseERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE": "ddddddd-"
+},
+"src/gromacs/utility/textreader.cpp": {
+"_ZN3gmx10TextReaderC1ERKSt10shared_ptrINS_15TextInputStreamEE": "ddddddd-",
+"_ZN3gmx10TextReaderC2ERKSt10shared_ptrINS_15TextInputStreamEE": "ddddddd-"
+},
+"src/gromacs/utility/vecdump.cpp": {
+"_Z8pr_ivecsP8_IO_FILEiPKcPA3_Kiib": "ddddddd-"
+}
+}
+}
