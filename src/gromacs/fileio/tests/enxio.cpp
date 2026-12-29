@@ -75,6 +75,8 @@ void writeFrames(const std::filesystem::path& fileName, int numFrames, bool with
     ener_file_t                    file  = open_enx(fileName, "w");
     writeEnxNames(file, names);
     t_enxframe frame;
+    // Determines the size of a frame, so init_enxframe() has to replace what the memory contains
+    frame.nsum = numFrames;
     init_enxframe(&frame);
     frame.nre     = 2;
     frame.e_alloc = 2;

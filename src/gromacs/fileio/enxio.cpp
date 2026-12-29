@@ -270,15 +270,7 @@ static void enxblock_free(t_enxblock* eb)
 
 void init_enxframe(t_enxframe* fr)
 {
-    fr->e_alloc = 0;
-    fr->ener    = nullptr;
-
-    /*fr->d_alloc=0;*/
-    /*fr->ndisre=0;*/
-
-    fr->nblock       = 0;
-    fr->nblock_alloc = 0;
-    fr->block        = nullptr;
+    *fr = {};
 }
 
 
