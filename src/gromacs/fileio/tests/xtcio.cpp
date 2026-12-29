@@ -42,7 +42,14 @@
 
 #include "gromacs/fileio/xtcio.h"
 
+#include <climits>
+#include <cstdint>
+
 #include <algorithm>
+#include <filesystem>
+#include <fstream>
+#include <string>
+#include <vector>
 
 #include <gtest/gtest.h>
 
@@ -186,6 +193,147 @@ TEST_F(XtcTest, ReadTrajectoryFromSimulationDataBase)
 
     sfree(x);
     close_xtc(fio);
+}
+
+//! Writes one frame with the default precision
+void writeFrame(const std::filesystem::path& fileName, const std::vector<RVec>& x)
+{
+    const matrix box = { { 3, 0, 0 }, { 0, 3, 0 }, { 0, 0, 3 } };
+    t_fileio*    fio = open_xtc(fileName, "w");
+    ASSERT_TRUE(write_xtc(fio, gmx::ssize(x), 0, 0, box, as_rvec_array(x.data()), 1000));
+    close_xtc(fio);
+}
+
+//! Reads the first frame, returns no positions when that fails
+std::vector<RVec> readFrame(const std::filesystem::path& fileName)
+{
+    int               numAtoms;
+    int64_t           step;
+    real              time;
+    real              precision;
+    matrix            box;
+    rvec*             x = nullptr;
+    gmx_bool          isOk;
+    t_fileio*         fio = open_xtc(fileName, "r");
+    std::vector<RVec> result;
+    if (read_first_xtc(fio, &numAtoms, &step, &time, box, &x, &precision, &isOk))
+    {
+        result.assign(x, x + numAtoms);
+    }
+    sfree(x);
+    close_xtc(fio);
+    return result;
+}
+
+//! Positions of water-like groups, which are stored as runs of small differences
+std::vector<RVec> clusteredPositions(int numAtoms)
+{
+    std::vector<RVec> x;
+    x.reserve(numAtoms);
+    for (int i = 0; i < numAtoms; i++)
+    {
+        const int group = i / 3;
+        x.emplace_back(0.3_real * group + 0.1_real * (i % 3), 0.2_real * group, 0.05_real * (i % 3));
+    }
+    return x;
+}
+
+TEST_F(XtcTest, ReadsBackPositionsThatAreFarApart)
+{
+    const std::filesystem::path fileName = fileManager_.getTemporaryFilePath("far.xtc");
+    // With a distance of 2^24 / precision no difference is small, from 2^30 a coordinate takes 32 bits
+    for (const real distance : { 20000.0_real, 120000.0_real })
+    {
+        SCOPED_TRACE(formatString("distance %g", distance));
+        std::vector<RVec> x;
+        x.reserve(12);
+        for (int i = 0; i < 12; i++)
+        {
+            x.emplace_back(distance * i, 0.0_real, 1.0_real);
+        }
+        writeFrame(fileName, x);
+        EXPECT_THAT(readFrame(fileName),
+                    Pointwise(RVecEq(relativeToleranceAsFloatingPoint(1.0, 1e-6)), x));
+    }
+}
+
+//! A 32-bit value of a frame to overwrite
+struct DamagedValue
+{
+    //! What is damaged
+    const char* name;
+    //! Position in the file
+    int offset;
+    //! The new value
+    int32_t value;
+};
+
+//! Overwrites a big-endian value in a file
+void damage(const std::filesystem::path& fileName, const DamagedValue& damagedValue)
+{
+    std::fstream file(fileName, std::ios::in | std::ios::out | std::ios::binary);
+    file.seekp(damagedValue.offset);
+    for (int shift = 24; shift >= 0; shift -= 8)
+    {
+        file.put(static_cast<char>(static_cast<uint32_t>(damagedValue.value) >> shift));
+    }
+    ASSERT_TRUE(file.good());
+}
+
+TEST_F(XtcTest, RejectsDamagedFrames)
+{
+    const std::filesystem::path fileName        = fileManager_.getTemporaryFilePath("damaged.xtc");
+    const DamagedValue          damagedValues[] = {
+        { "more atoms than in the header", 52, 1000 },
+        { "negative number of atoms", 52, -1 },
+        { "empty range of coordinates", 72, -1 },
+        { "negative index of the small size", 84, -1000000 },
+        { "index of the small size without a size", 84, 8 },
+        { "too large index of the small size", 84, 1000000 },
+        { "negative amount of data", 88, -1 },
+        { "more data than the buffer holds", 88, 100000 },
+        { "less data than the atoms need", 88, 4 },
+    };
+    // The buffers for up to 16 atoms are on the stack
+    for (const int numAtoms : { 12, 60 })
+    {
+        for (const DamagedValue& damagedValue : damagedValues)
+        {
+            SCOPED_TRACE(formatString("%d atoms, %s", numAtoms, damagedValue.name));
+            writeFrame(fileName, clusteredPositions(numAtoms));
+            ASSERT_EQ(readFrame(fileName).size(), numAtoms);
+            damage(fileName, damagedValue);
+            EXPECT_TRUE(readFrame(fileName).empty());
+        }
+    }
+}
+
+TEST_F(XtcTest, SurvivesDamagedCoordinates)
+{
+    const std::filesystem::path fileName = fileManager_.getTemporaryFilePath("damaged.xtc");
+    writeFrame(fileName, clusteredPositions(60));
+    const int size = std::filesystem::file_size(fileName);
+    // Runs that are too long and sizes that leave the table: valid or not, only memory errors matter
+    for (int offset = 92; offset + 4 <= size; offset++)
+    {
+        for (const int32_t value : { 0, -1, INT_MAX, 0x55555555 })
+        {
+            writeFrame(fileName, clusteredPositions(60));
+            damage(fileName, { "coordinates", offset, value });
+            EXPECT_LE(readFrame(fileName).size(), 60);
+        }
+    }
+}
+
+TEST_F(XtcTest, StopsOnImpossibleNumberOfAtoms)
+{
+    const std::filesystem::path fileName = fileManager_.getTemporaryFilePath("damaged.xtc");
+    for (const int32_t numAtoms : { -1, INT_MAX })
+    {
+        writeFrame(fileName, clusteredPositions(12));
+        damage(fileName, { "atoms in the header", 4, numAtoms });
+        GMX_EXPECT_DEATH_IF_SUPPORTED(readFrame(fileName), "Invalid number of atoms");
+    }
 }
 
 } // namespace

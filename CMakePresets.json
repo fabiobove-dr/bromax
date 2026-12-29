@@ -49,6 +49,18 @@
       "cacheVariables": { "GMX_THREAD_MPI": "OFF", "GMX_MPI": "ON" }
     },
     {
+      "name": "fuzz",
+      "displayName": "CPU, no SIMD, libFuzzer with address and undefined behavior sanitizers",
+      "inherits": "base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "ASAN",
+        "CMAKE_C_FLAGS": "-fsanitize=fuzzer-no-link,undefined -fno-sanitize=function -fno-sanitize-recover=undefined",
+        "CMAKE_CXX_FLAGS": "-fsanitize=fuzzer-no-link,undefined -fno-sanitize=function -fno-sanitize-recover=undefined",
+        "GMX_BUILD_FUZZERS": "ON",
+        "GMX_OPENMP": "OFF"
+      }
+    },
+    {
       "name": "cuda",
       "displayName": "CUDA, AVX2_256, Release",
       "inherits": "simd",
@@ -61,6 +73,7 @@
     { "name": "simd", "configurePreset": "simd", "targets": ["all", "tests"] },
     { "name": "double", "configurePreset": "double", "targets": ["all", "tests"] },
     { "name": "mpi", "configurePreset": "mpi", "targets": ["all", "tests"] },
+    { "name": "fuzz", "configurePreset": "fuzz", "targets": ["all", "tests"] },
     { "name": "cuda", "configurePreset": "cuda", "targets": ["all", "tests"] }
   ],
   "testPresets": [
@@ -75,6 +88,7 @@
     { "name": "simd", "inherits": "base", "configurePreset": "simd" },
     { "name": "double", "inherits": "base", "configurePreset": "double" },
     { "name": "mpi", "inherits": "base", "configurePreset": "mpi" },
+    { "name": "fuzz", "inherits": "base", "configurePreset": "fuzz" },
     { "name": "cuda", "inherits": "base", "configurePreset": "cuda" }
   ]
 }
