@@ -41,9 +41,11 @@
 #ifndef GMX_MODULARSIMULATOR_CHECKPOINTDATA_H
 #define GMX_MODULARSIMULATOR_CHECKPOINTDATA_H
 
+#include <cstddef>
 #include <cstdint>
 #include <cstdio>
 
+#include <array>
 #include <optional>
 #include <string>
 #include <type_traits>
@@ -258,7 +260,20 @@ public:
     CheckpointData subCheckpointData(const std::string& key) const;
     //!}
 
+    //! Returns the number of values that arrayRef() reads for \p key
+    size_t arraySize(const std::string& key) const;
+
 private:
+    /*! \brief Return an entry as type T
+     *
+     * \throws FileIOError  when it is missing or has another type, because the file is damaged
+     */
+    template<typename T>
+    const T& entry(const std::string& key) const;
+    //! Return the first \p size values of type T of an array, throws as entry()
+    template<typename T, size_t size>
+    static std::array<T, size> firstValues(const KeyValueTreeArray& array, const std::string& key);
+
     //! KV tree read from checkpoint
     const KeyValueTreeObject* inputTree_ = nullptr;
 
@@ -454,22 +469,60 @@ private:
 // Function definitions - here to avoid template-related linker problems
 // doxygen doesn't like these...
 //! \cond
+//! Return a value as type T, throws when it has another type because the file is damaged
+template<typename T>
+const T& checkpointValue(const KeyValueTreeValue& value, const std::string& key)
+{
+    if (!value.isType<T>())
+    {
+        GMX_THROW(FileIOError(formatString("Checkpoint entry '%s' is damaged", key.c_str())));
+    }
+    return value.cast<T>();
+}
+
+template<typename T>
+const T& ReadCheckpointData::entry(const std::string& key) const
+{
+    GMX_RELEASE_ASSERT(inputTree_, "No input checkpoint data available.");
+    if (!inputTree_->keyExists(key))
+    {
+        GMX_THROW(FileIOError(formatString("Checkpoint entry '%s' is missing", key.c_str())));
+    }
+    return checkpointValue<T>((*inputTree_)[key], key);
+}
+
+template<typename T, size_t size>
+std::array<T, size> ReadCheckpointData::firstValues(const KeyValueTreeArray& array, const std::string& key)
+{
+    if (array.values().size() < size)
+    {
+        GMX_THROW(FileIOError(formatString("Checkpoint entry '%s' is too short", key.c_str())));
+    }
+    std::array<T, size> result;
+    for (size_t i = 0; i < size; i++)
+    {
+        result[i] = checkpointValue<T>(array.values()[i], key);
+    }
+    return result;
+}
+
+inline size_t ReadCheckpointData::arraySize(const std::string& key) const
+{
+    return entry<KeyValueTreeArray>(key).values().size();
+}
+
 template<typename T>
 std::enable_if_t<IsSerializableType<T>::value, void> ReadCheckpointData::scalar(const std::string& key,
                                                                                 T* value) const
 {
-    GMX_RELEASE_ASSERT(inputTree_, "No input checkpoint data available.");
-    *value = (*inputTree_)[key].cast<T>();
+    *value = entry<T>(key);
 }
 
 template<typename T>
 std::enable_if_t<IsSerializableEnum<T>::value, void> ReadCheckpointData::enumScalar(const std::string& key,
                                                                                     T* value) const
 {
-    GMX_RELEASE_ASSERT(inputTree_, "No input checkpoint data available.");
-    std::underlying_type_t<T> castValue;
-    castValue = (*inputTree_)[key].cast<std::underlying_type_t<T>>();
-    *value    = static_cast<T>(castValue);
+    *value = static_cast<T>(entry<std::underlying_type_t<T>>(key));
 }
 
 template<typename T>
@@ -493,16 +546,18 @@ template<typename T>
 inline std::enable_if_t<IsSerializableType<T>::value, void>
 ReadCheckpointData::arrayRef(const std::string& key, ArrayRef<T> values) const
 {
-    GMX_RELEASE_ASSERT(inputTree_, "No input checkpoint data available.");
-    GMX_RELEASE_ASSERT(values.size() >= (*inputTree_)[key].asArray().values().size(),
-                       "Read vector does not fit in passed ArrayRef.");
+    const auto& input = entry<KeyValueTreeArray>(key).values();
+    if (values.size() < input.size())
+    {
+        GMX_THROW(FileIOError(formatString("Checkpoint entry '%s' is too long", key.c_str())));
+    }
     auto outputIt  = values.begin();
-    auto inputIt   = (*inputTree_)[key].asArray().values().begin();
+    auto inputIt   = input.begin();
     auto outputEnd = values.end();
-    auto inputEnd  = (*inputTree_)[key].asArray().values().end();
+    auto inputEnd  = input.end();
     for (; outputIt != outputEnd && inputIt != inputEnd; outputIt++, inputIt++)
     {
-        *outputIt = inputIt->cast<T>();
+        *outputIt = checkpointValue<T>(*inputIt, key);
     }
 }
 
@@ -521,16 +576,20 @@ WriteCheckpointData::arrayRef(const std::string& key, ArrayRef<const T> values)
 template<typename T>
 inline void ReadCheckpointData::arrayRef(const std::string& key, ArrayRef<BasicVector<T>> values) const
 {
-    GMX_RELEASE_ASSERT(values.size() >= (*inputTree_)[key].asArray().values().size(),
-                       "Read vector does not fit in passed ArrayRef.");
+    const auto& input = entry<KeyValueTreeArray>(key).values();
+    if (values.size() < input.size())
+    {
+        GMX_THROW(FileIOError(formatString("Checkpoint entry '%s' is too long", key.c_str())));
+    }
     auto outputIt  = values.begin();
-    auto inputIt   = (*inputTree_)[key].asArray().values().begin();
+    auto inputIt   = input.begin();
     auto outputEnd = values.end();
-    auto inputEnd  = (*inputTree_)[key].asArray().values().end();
+    auto inputEnd  = input.end();
     for (; outputIt != outputEnd && inputIt != inputEnd; outputIt++, inputIt++)
     {
-        auto storedRVec = inputIt->asObject()["RVec"].asArray().values();
-        *outputIt = { storedRVec[XX].cast<T>(), storedRVec[YY].cast<T>(), storedRVec[ZZ].cast<T>() };
+        const auto storedRVec = ReadCheckpointData(checkpointValue<KeyValueTreeObject>(*inputIt, key));
+        const auto v = firstValues<T, DIM>(storedRVec.entry<KeyValueTreeArray>("RVec"), key);
+        *outputIt    = { v[XX], v[YY], v[ZZ] };
     }
 }
 
@@ -547,30 +606,30 @@ inline void WriteCheckpointData::arrayRef(const std::string& key, ArrayRef<const
 
 inline void ReadCheckpointData::matrix3x3(const std::string& key, gmx::Matrix3x3& values) const
 {
-    auto array     = (*inputTree_)[key].asArray().values();
-    values[XX][XX] = array[0].cast<real>();
-    values[XX][YY] = array[1].cast<real>();
-    values[XX][ZZ] = array[2].cast<real>();
-    values[YY][XX] = array[3].cast<real>();
-    values[YY][YY] = array[4].cast<real>();
-    values[YY][ZZ] = array[5].cast<real>();
-    values[ZZ][XX] = array[6].cast<real>();
-    values[ZZ][YY] = array[7].cast<real>();
-    values[ZZ][ZZ] = array[8].cast<real>();
+    const auto array = firstValues<real, DIM * DIM>(entry<KeyValueTreeArray>(key), key);
+    values[XX][XX]   = array[0];
+    values[XX][YY]   = array[1];
+    values[XX][ZZ]   = array[2];
+    values[YY][XX]   = array[3];
+    values[YY][YY]   = array[4];
+    values[YY][ZZ]   = array[5];
+    values[ZZ][XX]   = array[6];
+    values[ZZ][YY]   = array[7];
+    values[ZZ][ZZ]   = array[8];
 }
 
 inline void ReadCheckpointData::tensor(const std::string& key, ::tensor values) const
 {
-    auto array     = (*inputTree_)[key].asArray().values();
-    values[XX][XX] = array[0].cast<real>();
-    values[XX][YY] = array[1].cast<real>();
-    values[XX][ZZ] = array[2].cast<real>();
-    values[YY][XX] = array[3].cast<real>();
-    values[YY][YY] = array[4].cast<real>();
-    values[YY][ZZ] = array[5].cast<real>();
-    values[ZZ][XX] = array[6].cast<real>();
-    values[ZZ][YY] = array[7].cast<real>();
-    values[ZZ][ZZ] = array[8].cast<real>();
+    const auto array = firstValues<real, DIM * DIM>(entry<KeyValueTreeArray>(key), key);
+    values[XX][XX]   = array[0];
+    values[XX][YY]   = array[1];
+    values[XX][ZZ]   = array[2];
+    values[YY][XX]   = array[3];
+    values[YY][YY]   = array[4];
+    values[YY][ZZ]   = array[5];
+    values[ZZ][XX]   = array[6];
+    values[ZZ][YY]   = array[7];
+    values[ZZ][ZZ]   = array[8];
 }
 
 inline void WriteCheckpointData::matrix3x3(const std::string& key, const gmx::Matrix3x3& values)
@@ -603,7 +662,7 @@ inline void WriteCheckpointData::tensor(const std::string& key, const ::tensor v
 
 inline ReadCheckpointData ReadCheckpointData::subCheckpointData(const std::string& key) const
 {
-    return CheckpointData((*inputTree_)[key].asObject());
+    return CheckpointData(entry<KeyValueTreeObject>(key));
 }
 
 inline WriteCheckpointData WriteCheckpointData::subCheckpointData(const std::string& key)

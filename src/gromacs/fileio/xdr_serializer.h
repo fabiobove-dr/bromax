@@ -36,7 +36,10 @@
 
 #include "config.h"
 
+#include <cstdint>
+
 #include <filesystem>
+#include <limits>
 #include <string>
 
 #include "gromacs/serialization/iserializer.h"
@@ -117,6 +120,12 @@ public:
 
     //! Temporary getter while XDR serialization still uses legacy interfaces
     XDR* xdr();
+    /*! \brief Returns whether the file can hold \p count items of \p bytesPerItem bytes
+     *
+     * To check a count from the file before memory is allocated for it. False for a
+     * negative count. Without a limit when writing or when the file is not a regular file.
+     */
+    bool canHold(int64_t count, int bytesPerItem) const;
 
 private:
     //! File handle opened during construction
@@ -128,6 +137,8 @@ private:
     XDR xdr_;
     //! Whether the file is reading or writing
     bool reading_ = false;
+    //! Size of the file that is read, the maximum when it is not known
+    std::uintmax_t fileSize_ = std::numeric_limits<std::uintmax_t>::max();
     //! Whether the build that wrote (or is writing) this file was double precision
     bool doublePrecision_ = false;
 };

@@ -57,7 +57,7 @@ target_link_libraries(fileio-test PRIVATE fileio legacy_api math)
 
 if (GMX_BUILD_FUZZERS)
     # The library has to be instrumented as well, see the preset "fuzz"
-    foreach(format edr trr xtc)
+    foreach(format cpt edr trr xtc)
         add_executable(fuzz-${format} EXCLUDE_FROM_ALL fuzz_${format}.cpp)
         target_link_libraries(fuzz-${format} PRIVATE fileio legacy_api utility libgromacs)
         target_include_directories(fuzz-${format} PRIVATE ${PROJECT_SOURCE_DIR}/src/include ${CMAKE_BINARY_DIR}/src/include ${PROJECT_SOURCE_DIR}/src)

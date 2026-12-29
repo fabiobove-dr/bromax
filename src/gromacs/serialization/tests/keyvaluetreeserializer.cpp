@@ -46,12 +46,14 @@
 #include "gromacs/serialization/inmemoryserializer.h"
 #include "gromacs/serialization/iserializer.h"
 #include "gromacs/utility/arrayref.h"
+#include "gromacs/utility/exceptions.h"
 #include "gromacs/utility/gmxassert.h"
 #include "gromacs/utility/keyvaluetree.h"
 #include "gromacs/utility/keyvaluetreebuilder.h"
 #include "gromacs/utility/real.h"
 
 #include "testutils/refdata.h"
+#include "testutils/testasserts.h"
 
 namespace gmx
 {
@@ -168,6 +170,40 @@ TEST_F(KeyValueTreeSerializerTest, ObjectWithObjects)
     obj2.addValue<std::string>("d", "bar");
     builder_.rootObject().addValue<int>("foo", 3);
     runTest();
+}
+
+TEST(KeyValueTreeDeserializationTest, ThrowsOnDamagedData)
+{
+    // Writes \p count entries of an object, where the nested ones are objects as well
+    const auto readEntries = [](int count, const std::string& key, unsigned char typeTag, int numNested)
+    {
+        InMemorySerializer serializer;
+        std::string        serializedKey = key;
+        int                one           = 1;
+        for (int i = 0; i < numNested; i++)
+        {
+            unsigned char objectTag = 'O';
+            serializer.doInt(&one);
+            serializer.doString(&serializedKey);
+            serializer.doUChar(&objectTag);
+        }
+        serializer.doInt(&count);
+        for (int i = 0; i < count; i++)
+        {
+            serializer.doString(&serializedKey);
+            serializer.doUChar(&typeTag);
+            serializer.doInt(&one);
+        }
+        const std::vector<char> buffer = serializer.finishAndGetBuffer();
+        InMemoryDeserializer    deserializer(buffer, false);
+        deserializeKeyValueTree(&deserializer);
+    };
+    EXPECT_NO_THROW_GMX(readEntries(1, "a", 'i', 5));
+    EXPECT_THROW_GMX(readEntries(1, "a", '?', 0), InvalidInputError);
+    EXPECT_THROW_GMX(readEntries(2, "a", 'i', 0), InvalidInputError);
+    EXPECT_THROW_GMX(readEntries(1, "a", 'i', 1000), InvalidInputError);
+    // The depth is counted from zero again after an error
+    EXPECT_NO_THROW_GMX(readEntries(1, "a", 'i', 5));
 }
 
 } // namespace
