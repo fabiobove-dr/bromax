@@ -1,3 +1,5 @@
+.. Modified for Bromax since 2026-10-12, see the Git history for the date of each change.
+
 .. Note that this must be a single rst file in order for Sphinx
    to build into into a single plain-text file to place in the
    installation tarball.

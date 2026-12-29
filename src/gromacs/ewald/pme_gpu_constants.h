@@ -31,6 +31,7 @@
  * To help us fund GROMACS development, we humbly ask that you cite
  * the research papers on the package. Check out https://www.gromacs.org.
  */
+// Modified for Bromax since 2026-12-27, see the Git history for the date of each change.
 /*! \internal \file
  * \brief This file defines the PME GPU compile-time constants/macros,
  * used both in device and host code.

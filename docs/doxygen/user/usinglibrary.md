@@ -1,6 +1,8 @@
 Using \Gromacs as a library {#page_usinglibrary}
 ===========================
 
+<!-- Modified for Bromax since 2026-10-12, see the Git history for the date of each change. -->
+
 Getting started
 ===============
 

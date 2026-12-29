@@ -79,6 +79,8 @@ jobs:
         env:
           MERGE_BASE: ${{ steps.changes.outputs.base }}
         run: admin/copyright.sh --rev="$MERGE_BASE" check 2>&1 | tee copyright.log
+      - name: Check notices of change
+        run: python admin/change_notices.py selftest && python admin/change_notices.py check
       - name: Check changed Python
         run: python .github/scripts/pr-quality.py python 2>&1 | tee python-lint.log
       - name: Test changed container recipe helpers

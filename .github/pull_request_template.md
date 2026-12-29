@@ -1,5 +1,7 @@
 ## Issue and scope
 
+<!-- Modified for Bromax since 2026-10-12, see the Git history for the date of each change. -->
+
 Closes #<!-- issue number -->
 
 Describe the problem, resulting behavior and reason for this change.

@@ -1,6 +1,8 @@
 The modular simulator {#page_modularsimulator}
 ==============================================
 
+<!-- Modified for Bromax since 2026-10-12, see the Git history for the date of each change. -->
+
 A new modular approach to the GROMACS simulator is described. The
 simulator in GROMACS is the object which carries out a simulation. The
 simulator object is created and owned by the runner object, which is

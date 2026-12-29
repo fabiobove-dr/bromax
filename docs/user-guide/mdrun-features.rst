@@ -1,3 +1,5 @@
+.. Modified for Bromax since 2026-12-25, see the Git history for the date of each change.
+
 Useful mdrun features
 =======================
 This section discusses features in :ref:`gmx mdrun` that do not fit well

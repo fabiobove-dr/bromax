@@ -1,3 +1,4 @@
+# Modified for Bromax since 2026-10-12, see the Git history for the date of each change.
 cmake_minimum_required(VERSION 3.28)
 cmake_policy(VERSION 3.28)
 # If you are using this repository as a template, you should probably change the

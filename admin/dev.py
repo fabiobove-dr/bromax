@@ -148,6 +148,7 @@ def lint(base, paths):
     os.environ["CLANG_FORMAT"] = formatter
     failed = run(["admin/clang-format.sh", f"--rev={base}", "check"])
     failed |= run(["admin/copyright.sh", f"--rev={base}", "check"])
+    failed |= run(["admin/change_notices.py", "check"])
     python = [p for p in paths if p.endswith(".py") and (ROOT / p).is_file()]
     if python:
         require("black", "flake8")

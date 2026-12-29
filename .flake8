@@ -1,3 +1,4 @@
+# Modified for Bromax since 2026-10-12, see the Git history for the date of each change.
 [flake8]
 # These settings are chosen to avoid conflicts with Black code style.
 # Ref: https://black.readthedocs.io/en/stable/guides/using_black_with_other_tools.html#flake8

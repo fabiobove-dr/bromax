@@ -30,6 +30,8 @@
 #
 # To help us fund GROMACS development, we humbly ask that you cite
 # the research papers on the package. Check out https://www.gromacs.org.
+#
+# Modified for Bromax since 2026-12-25, see the Git history for the date of each change.
 
 # Make a static library for test infrastructure code that we re-use
 # in multiple test executables across the repository.

@@ -1,3 +1,5 @@
+.. Modified for Bromax since 2026-11-12, see the Git history for the date of each change.
+
 .. NOTE: Below is a useful bash one-liner to verify whether there are variables in this file
 ..        no longer present in the code.
 .. ( export INPUT_FILE='docs/user-guide/environment-variables.rst' GIT_PAGER="cat "; for s in $(grep '^`'  $INPUT_FILE | sed 's/`//g' | sed 's/,/ /g'); do count=$(git grep $s | grep -v $INPUT_FILE | wc -l); [ $count -eq 0 ] && printf "%-30s%s\n" $s $count; done ; )

@@ -1,3 +1,5 @@
+.. Modified for Bromax since 2026-10-12, see the Git history for the date of each change.
+
 Guidelines for creating meaningful issue reports
 ================================================
 This section gives some started on how to generate useful issues on the
