@@ -46,6 +46,7 @@ gmx_add_unit_test(FileIOTests fileio-test
         mrcdensitymapheader.cpp
         readinp.cpp
         ${tng_sources}
+        trrio.cpp
         trxio.cpp
         xdr_serializer.cpp
         xtcio.cpp
@@ -55,8 +56,10 @@ target_link_libraries(fileio-test PRIVATE fileio legacy_api math)
 
 if (GMX_BUILD_FUZZERS)
     # The library has to be instrumented as well, see the preset "fuzz"
-    add_executable(fuzz-xtc EXCLUDE_FROM_ALL fuzz_xtc.cpp)
-    target_link_libraries(fuzz-xtc PRIVATE fileio legacy_api utility libgromacs)
-    target_include_directories(fuzz-xtc PRIVATE ${PROJECT_SOURCE_DIR}/src/include ${CMAKE_BINARY_DIR}/src/include ${PROJECT_SOURCE_DIR}/src)
-    target_link_options(fuzz-xtc PRIVATE -fsanitize=fuzzer)
+    foreach(format xtc trr)
+        add_executable(fuzz-${format} EXCLUDE_FROM_ALL fuzz_${format}.cpp)
+        target_link_libraries(fuzz-${format} PRIVATE fileio legacy_api utility libgromacs)
+        target_include_directories(fuzz-${format} PRIVATE ${PROJECT_SOURCE_DIR}/src/include ${CMAKE_BINARY_DIR}/src/include ${PROJECT_SOURCE_DIR}/src)
+        target_link_options(fuzz-${format} PRIVATE -fsanitize=fuzzer)
+    endforeach()
 endif()

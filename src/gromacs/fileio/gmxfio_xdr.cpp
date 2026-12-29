@@ -40,6 +40,7 @@
 #include <cstring>
 
 #include <algorithm>
+#include <array>
 #include <filesystem>
 #include <limits>
 
@@ -110,15 +111,17 @@ static void gmx_fio_check_nitem(InputOutputType eio, std::size_t nitem, const ch
 {
     if ((nitem != 1)
         && !((eio == InputOutputType::RVecArray) || (eio == InputOutputType::UnsignedCharArray)
-             || (eio == InputOutputType::CharArray) || (eio == InputOutputType::Opaque)))
+             || (eio == InputOutputType::CharArray) || (eio == InputOutputType::Opaque)
+             || (eio == InputOutputType::String)))
     {
         gmx_fatal(FARGS,
-                  "nitem may differ from 1 only for %s, %s, %s or %s, not for %s"
+                  "nitem may differ from 1 only for %s, %s, %s, %s or %s, not for %s"
                   "(%s, %d)",
                   enumValueToString(InputOutputType::UnsignedCharArray),
                   enumValueToString(InputOutputType::RVecArray),
                   enumValueToString(InputOutputType::CharArray),
                   enumValueToString(InputOutputType::Opaque),
+                  enumValueToString(InputOutputType::String),
                   enumValueToString(eio),
                   file,
                   line);
@@ -376,25 +379,10 @@ static gmx_bool do_xdr(t_fileio*       fio,
             break;
         case InputOutputType::String:
         {
-            char* c;
-            int   slen;
-
-            if (item)
-            {
-                if (!fio->bRead)
-                {
-                    slen = std::strlen(static_cast<char*>(item)) + 1;
-                }
-                else
-                {
-                    slen = 0;
-                }
-            }
-            else
-            {
-                slen = 0;
-            }
-
+            // The length is in the file twice: with the terminating zero here, without it in
+            // the XDR string. Reading is limited by the size of the buffer, not by the file.
+            char* c    = static_cast<char*>(item);
+            int   slen = fio->bRead ? 0 : std::strlen(c) + 1;
             if (xdr_int(fio->xdr, &slen) <= 0)
             {
                 gmx_fatal(FARGS,
@@ -405,26 +393,7 @@ static gmx_bool do_xdr(t_fileio*       fio,
                           srcfile,
                           line);
             }
-            if (!item && fio->bRead)
-            {
-                snew(c, slen);
-            }
-            else
-            {
-                c = static_cast<char*>(item);
-            }
-            if (c)
-            {
-                res = xdr_string(fio->xdr, &c, slen);
-            }
-            else
-            {
-                res = 1;
-            }
-            if (!item && fio->bRead)
-            {
-                sfree(c);
-            }
+            res = xdr_string(fio->xdr, &c, fio->bRead ? nitem - 1 : slen);
             break;
         }
         case InputOutputType::Opaque:
@@ -528,11 +497,9 @@ gmx_bool gmx_fio_doe_int64(t_fileio* fio, int64_t* item, const char* desc, const
     return ret;
 }
 
-gmx_bool gmx_fio_doe_string(t_fileio* fio, char* item, const char* desc, const char* srcfile, int line)
+gmx_bool gmx_fio_doe_string(t_fileio* fio, gmx::ArrayRef<char> item, const char* desc, const char* srcfile, int line)
 {
-    gmx_bool ret;
-    ret = do_xdr(fio, item, 1, InputOutputType::String, desc, srcfile, line);
-    return ret;
+    return do_xdr(fio, item.data(), item.size(), InputOutputType::String, desc, srcfile, line);
 }
 
 /* Array reading & writing */
@@ -619,7 +586,17 @@ gmx_bool gmx_fio_ndoe_string(t_fileio* fio, char* item[], int n, const char* des
     int      i;
     for (i = 0; i < n; i++)
     {
-        ret = ret && do_xdr(fio, &(item[i]), 1, InputOutputType::String, desc, srcfile, line);
+        if (fio->bRead)
+        {
+            std::array<char, STRLEN> buffer = { 0 };
+            ret = ret && gmx_fio_doe_string(fio, buffer, desc, srcfile, line);
+            sfree(item[i]);
+            item[i] = gmx_strdup(buffer.data());
+        }
+        else
+        {
+            ret = ret && do_xdr(fio, item[i], 1, InputOutputType::String, desc, srcfile, line);
+        }
     }
     return ret;
 }

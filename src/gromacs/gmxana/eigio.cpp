@@ -41,6 +41,7 @@
 
 #include "gromacs/fileio/trrio.h"
 #include "gromacs/utility/basedefinitions.h"
+#include "gromacs/utility/fatalerror.h"
 #include "gromacs/utility/futil.h"
 #include "gromacs/utility/smalloc.h"
 #include "gromacs/utility/vec.h"
@@ -97,6 +98,10 @@ void read_eigenvectors(const char* file,
             *xref = nullptr;
         }
         gmx_trr_read_frame_header(status, &head, &bOK);
+        if (head.natoms != *natoms)
+        {
+            gmx_fatal(FARGS, "The frames of %s do not have the same number of atoms", file);
+        }
         gmx_trr_read_frame_data(status, &head, box, *xav, nullptr, nullptr);
     }
     else
@@ -131,6 +136,10 @@ void read_eigenvectors(const char* file,
     *nvec = 0;
     while (gmx_trr_read_frame_header(status, &head, &bOK))
     {
+        if (head.natoms != *natoms)
+        {
+            gmx_fatal(FARGS, "The frames of %s do not have the same number of atoms", file);
+        }
         gmx_trr_read_frame_data(status, &head, box, x, nullptr, nullptr);
         if (*nvec >= snew_size)
         {

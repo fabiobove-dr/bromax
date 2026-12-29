@@ -35,10 +35,13 @@
 
 #include "trrio.h"
 
+#include <cstdint>
 #include <cstdio>
 #include <cstring>
 
+#include <filesystem>
 #include <string>
+#include <system_error>
 
 #include "gromacs/fileio/gmxfio.h"
 #include "gromacs/fileio/gmxfio_xdr.h"
@@ -52,6 +55,10 @@ static int nFloatSize(gmx_trr_header_t* sh)
 {
     int nflsize = 0;
 
+    if (sh->natoms < 0 || (sh->natoms == 0 && sh->box_size == 0))
+    {
+        gmx_fatal(FARGS, "Invalid number of atoms (%d) in trr file", sh->natoms);
+    }
     if (sh->box_size)
     {
         nflsize = sh->box_size / (DIM * DIM);
@@ -94,7 +101,7 @@ static gmx_bool do_trr_frame_header(t_fileio* fio, bool bRead, gmx_trr_header_t*
     const int       magicValue = 1993;
     int             magic      = magicValue;
     static gmx_bool bFirst     = TRUE;
-    char            buf[256];
+    char            buf[256]   = "";
 
     *bOK = TRUE;
 
@@ -146,8 +153,21 @@ static gmx_bool do_trr_frame_header(t_fileio* fio, bool bRead, gmx_trr_header_t*
     {
         return *bOK;
     }
-    const bool fileRealIsDouble = (nFloatSize(sh) == sizeof(double));
+    const int  floatSize        = nFloatSize(sh);
+    const bool fileRealIsDouble = (floatSize == sizeof(double));
     gmx_fio_setprecision(fio, fileRealIsDouble);
+
+    if (bRead)
+    {
+        // The size is only known for a regular file, else it is the maximum
+        std::error_code      error;
+        const std::uintmax_t fileSize = std::filesystem::file_size(gmx_fio_getname(fio), error);
+        const int numVectors = int(sh->x_size != 0) + int(sh->v_size != 0) + int(sh->f_size != 0);
+        if (static_cast<std::uintmax_t>(sh->natoms) * numVectors * DIM * floatSize > fileSize)
+        {
+            gmx_fatal(FARGS, "The trr file is too short for a frame with %d atoms", sh->natoms);
+        }
+    }
 
     if (bRead && bFirst)
     {
@@ -234,6 +254,7 @@ static gmx_bool do_trr_frame(t_fileio* fio,
     }
     if (!do_trr_frame_header(fio, bRead, sh, &bOK))
     {
+        sfree(sh);
         return FALSE;
     }
     if (bRead)
