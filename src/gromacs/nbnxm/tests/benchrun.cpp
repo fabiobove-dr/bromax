@@ -58,16 +58,19 @@ namespace
 {
 
 //! Prepares and runs the kernel \p kernel twice with \p coulombType
-void runKernelTwice(const NbnxmBenchMarkKernels kernel, const NbnxmBenchMarkCoulomb coulombType)
+void runKernelTwice(const NbnxmBenchMarkKernels kernel,
+                    const NbnxmBenchMarkCoulomb coulombType,
+                    const int                   numPairsearchThreads = GMX_OPENMP ? 2 : 1,
+                    const int                   numNonbondedThreads  = GMX_OPENMP ? 2 : 1)
 {
     NbnxmKernelBenchOptions options;
-    options.numThreads   = GMX_OPENMP ? 2 : 1;
+    options.numThreads   = numNonbondedThreads;
     options.nbnxmSimd    = kernel;
     options.coulombType  = coulombType;
     options.ewaldcoeff_q = calc_ewaldcoeff_q(options.pairlistCutoff, 1e-5);
 
-    gmx_omp_nthreads_set(ModuleMultiThread::Pairsearch, options.numThreads);
-    gmx_omp_nthreads_set(ModuleMultiThread::Nonbonded, options.numThreads);
+    gmx_omp_nthreads_set(ModuleMultiThread::Pairsearch, numPairsearchThreads);
+    gmx_omp_nthreads_set(ModuleMultiThread::Nonbonded, numNonbondedThreads);
 
     std::function<void()> run;
     ASSERT_NO_THROW(run = prepareKernelBenchRun(2, options));
@@ -90,6 +93,15 @@ TEST(PrepareKernelBenchRunTest, RunsAvailableKernels)
         }
     }
 }
+
+#if GMX_OPENMP
+// The number of threads can be set separately for the two, see gmx_omp_nthreads.h
+TEST(PrepareKernelBenchRunTest, RunsWithDifferentNumbersOfSearchAndNonbondedThreads)
+{
+    runKernelTwice(NbnxmBenchMarkKernels::SimdNo, NbnxmBenchMarkCoulomb::Pme, 8, 1);
+    runKernelTwice(NbnxmBenchMarkKernels::SimdNo, NbnxmBenchMarkCoulomb::Pme, 1, 8);
+}
+#endif
 
 } // namespace
 } // namespace test

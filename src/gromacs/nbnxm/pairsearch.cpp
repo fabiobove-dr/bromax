@@ -46,6 +46,10 @@
 
 #include <cstdlib>
 
+#include <algorithm>
+
+#include "gromacs/mdlib/gmx_omp_nthreads.h"
+
 #include "atompairlist.h"
 #include "pairlist.h"
 
@@ -88,6 +92,12 @@ PairsearchWork::PairsearchWork() :
 #endif // !DOXYGEN
 
 PairsearchWork::~PairsearchWork() = default;
+
+int maxNumPairSearchThreads()
+{
+    return std::max(gmx_omp_nthreads_get(ModuleMultiThread::Pairsearch),
+                    gmx_omp_nthreads_get(ModuleMultiThread::Nonbonded));
+}
 
 PairSearch::PairSearch(const PbcType               pbcType,
                        const bool                  doTestParticleInsertion,

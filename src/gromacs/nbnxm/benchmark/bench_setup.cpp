@@ -240,8 +240,15 @@ static std::unique_ptr<nonbonded_verlet_t> setupNbnxmForBenchInstance(const Nbnx
 
     auto pairlistSets = std::make_unique<PairlistSets>(pairlistParams, false, 0, hostAllocationPolicy);
 
-    auto pairSearch = std::make_unique<PairSearch>(
-            PbcType::Xyz, false, nullptr, nullptr, pairlistParams.pairlistType, false, false, numThreads, hostAllocationPolicy);
+    auto pairSearch = std::make_unique<PairSearch>(PbcType::Xyz,
+                                                   false,
+                                                   nullptr,
+                                                   nullptr,
+                                                   pairlistParams.pairlistType,
+                                                   false,
+                                                   false,
+                                                   maxNumPairSearchThreads(),
+                                                   hostAllocationPolicy);
 
     auto atomData = std::make_unique<nbnxm_atomdata_t>(hostAllocationPolicy,
                                                        MDLogger(),

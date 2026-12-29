@@ -732,7 +732,7 @@ std::unique_ptr<nonbonded_verlet_t> init_nb_verlet(const gmx::MDLogger& mdlog,
                                                    pairlistParams.pairlistType,
                                                    bFEP_NonBonded,
                                                    localAtomOrderMatchesNbnxmOrder,
-                                                   gmx_omp_nthreads_get(ModuleMultiThread::Pairsearch),
+                                                   maxNumPairSearchThreads(),
                                                    hostAllocationPolicy);
 
     std::unique_ptr<ExclusionChecker> exclusionChecker;

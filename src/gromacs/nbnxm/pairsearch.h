@@ -178,6 +178,13 @@ struct PairsearchWork
     gmx_cache_protect_t cp1;
 };
 
+/*! \brief Returns the number of threads for which PairSearch needs work data
+ *
+ * Atoms are put on the grid with the pair-search threads, but there is one
+ * pair list, and one thread that makes it, for each non-bonded thread.
+ */
+int maxNumPairSearchThreads();
+
 //! Main pair-search struct, contains the grid(s), not the pair-list(s) \internal
 class PairSearch
 {
