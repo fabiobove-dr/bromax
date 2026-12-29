@@ -77,14 +77,6 @@
 int xdr3dfcoord(XDR* xdrs, float* fp, int* size, float* precision, int magic_number);
 
 
-/* Read or write a *real* value (stored as float) */
-int xdr_real(XDR* xdrs, real* r);
-
-/* Read or write reduced precision *real* coordinates.
- */
-int xdr3drcoord(XDR* xdrs, real* fp, int* size, real* precision, int magic_number);
-
-
 //! Read or write a int32_t value.
 int xdr_int32(XDR* xdrs, int32_t* i);
 

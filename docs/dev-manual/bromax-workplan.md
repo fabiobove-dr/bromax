@@ -69,7 +69,7 @@ and inconclusive ones.
 | #90 trajectory and checkpoint I/O, many replicas | Not started: profile first |
 | #29 GPU task readiness, then #27 output reduction, then #17 transfer scheduling | After #85 and #25, and only with evidence of a bottleneck |
 | #19 displacement-based DD limits, #23 GPU virtual sites | After a representative workload is qualified (#51) |
-| #91 reachability and duplication audits | [Inventory](bromax-reachability.md) with a baseline of eight configurations, `admin/reachability.py compare` for new candidates, and a review of duplicated code; removing three functions is open |
+| #91 reachability and duplication audits | [Inventory](bromax-reachability.md) with a baseline of eight configurations, `admin/reachability.py compare` for new candidates, and a review of duplicated code |
 | #106 fuzzing of file readers | XTC, TRR, energy, checkpoint and run input file readers and seeking in XTC files fuzzed and fixed, run by hand with the `fuzz` preset |
 
 Held as hypotheses until a qualified workload or other hardware shows a

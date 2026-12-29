@@ -168,7 +168,7 @@ The audit is advisory and not part of CI. One configuration, for example `cpu`,
 is enough for a routine check, such as after an upstream import. Update the
 baseline when all eight were measured.
 
-Of the functions without a caller, three can be removed: `xdr_real`,
+Of the functions without a caller, three were removed after the measurement: `xdr_real`,
 `xdr3drcoord` and `pullCheckPbcWithinGroups`. Nothing in the tree has called them
 for years, and the review in #63 did not list them. The others stay:
 `gmx_run_cmain` and `runCommandLineModule` are documented for programs that use
