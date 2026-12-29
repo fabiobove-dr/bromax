@@ -89,6 +89,8 @@ the CPU, and single timings of the same settings differed by a factor of two.
 
 ### Against the stable release
 
+Method: [comparing Bromax with a GROMACS release](bromax-release-comparison.md).
+
 GROMACS 2026.4 (official source archive, SHA256 `58eda609...1098b6`), the
 baseline and `main` at `653227687c` on the same `benchMEM` input with the same
 build options and layout as above, `-notunepme`, 20,000 steps with the counters
