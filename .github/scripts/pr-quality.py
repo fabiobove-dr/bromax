@@ -41,7 +41,7 @@ import subprocess
 
 
 CPP_SUFFIXES = {".c", ".cpp", ".h", ".hpp", ".cu", ".cuh", ".cl", ".clh"}
-DOC_NAMES = {"README", "AUTHORS", "COPYING", "CITATION.cff"}
+DOC_NAMES = {"README", "AUTHORS", "COPYING", "CITATION.cff", "CITATION-GROMACS.cff"}
 # Directories that neither the gmx executable nor the integrator validation use
 NOT_IN_GMX = (
     "admin/benchmarks/",
