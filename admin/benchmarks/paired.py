@@ -86,8 +86,8 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def command(args, cwd, log):
-    environment = os.environ.copy()
+def command(args, cwd, log, extra=None):
+    environment = {**os.environ, **(extra or {})}
     environment.pop("OMP_NUM_THREADS", None)
     with log.open("w") as output:
         subprocess.run(
@@ -167,6 +167,48 @@ def selections(log):
     if not any("nonbonded short-range kernels" in line for line in lines):
         raise ValueError("The run log does not name its nonbonded kernel")
     return lines
+
+
+def gpu_placement(log):
+    """Return the lines of an mdrun log that state what ran on the GPU"""
+    lines = re.findall(r"^(?:PP|PME) tasks? will .+ on the GPU$", log, re.M)
+    if not any("interactions on the GPU" in line for line in lines):
+        raise ValueError("The run log does not state nonbonded work on the GPU")
+    return lines
+
+
+def gpu_stages(log):
+    """Return the stage times that mdrun prints with GMX_ENABLE_GPU_TIMING.
+
+    A stage includes waiting for other streams when they overlap, so the times
+    must not be added up; the total of the log is left out.
+    """
+    table = re.search(r"^ GPU timings\n-+\n.*\n-+\n((?:.*\n)*)", log, re.M)
+    rows = re.findall(
+        r"^ (\*?\S.*?) {2,}(\d+) +(\d+\.\d+) +(\d+\.\d+) +\d+\.\d+$",
+        table[1] if table else "",
+        re.M,
+    )
+    if not rows:
+        raise ValueError("The run log has no GPU stage times")
+    return {
+        "overlap": "ran in more than one GPU stream" in log,
+        "stages": {
+            name: {
+                "count": int(count),
+                "seconds": float(time),
+                "ms_per_call": float(ms),
+            }
+            for name, count, time, ms in rows
+        },
+    }
+
+
+def gpu_device():
+    fields = "name,driver_version,memory.total"
+    return subprocess.check_output(
+        ["nvidia-smi", f"--query-gpu={fields}", "--format=csv,noheader"], text=True
+    ).splitlines()
 
 
 def libraries(executable, build):
@@ -328,6 +370,35 @@ def prepare(case, source, executable, folder, seed):
     }
 
 
+def launch(executable, folder, case, cuda):
+    """Return the mdrun command of a run on one rank with two threads"""
+    # Without PME support for a case, "auto" leaves its PME work on the CPU
+    placement = ("gpu", "auto") if cuda else ("cpu", "cpu")
+    return [
+        str(executable),
+        "mdrun",
+        "-s",
+        str(folder / "run.tpr"),
+        "-deffnm",
+        "run",
+        "-ntmpi",
+        "1",
+        "-ntomp",
+        "2",
+        "-pin",
+        "on",
+        "-nb",
+        placement[0],
+        "-pme",
+        placement[1],
+        "-update",
+        "cpu",
+        "-notunepme",
+        "-resetstep",
+        str(case["benchmark"]["warmup_steps"]),
+    ]
+
+
 def scientific_text(path):
     return "\n".join(
         line.split(";", 1)[0].strip()
@@ -361,9 +432,35 @@ def tpr_physics(path):
     return text.split("\ninputrec:\n", 1)[1]
 
 
+def gpu_table(case):
+    timed = case["gpu_stages"]
+    names = dict.fromkeys(name for build in timed.values() for name in build["stages"])
+    lines = [
+        "",
+        f"## GPU stages of {case['name']}, one separate run per build",
+        "",
+        "Milliseconds per call. Not part of the timing above, because recording them",
+        "costs time. Stages can overlap and include waiting; do not add them up.",
+        "",
+        "| Stage | Baseline | Candidate |",
+        "| --- | --- | --- |",
+    ]
+    for name in names:
+        values = [
+            (
+                f"{timed[label]['stages'][name]['ms_per_call']:.3f}"
+                if name in timed[label]["stages"]
+                else "-"
+            )
+            for label in ("baseline", "candidate")
+        ]
+        lines.append(f"| {name} | {' | '.join(values)} |")
+    return lines
+
+
 def summarize(result):
     lines = [
-        "# Bromax paired CPU benchmark",
+        f"# Bromax paired {result.get('backend', 'cpu').upper()} benchmark",
         "",
         f"Status: {result['status']}",
         "",
@@ -381,19 +478,28 @@ def summarize(result):
                 f"| {case['name']} | {value['candidate_time_ratio']:.4f} | "
                 f"{lower:.4f}–{upper:.4f} | {value['outcome']} |"
             )
+    for case in result["cases"]:
+        if "gpu_stages" in case:
+            lines.extend(gpu_table(case))
     if "error" in result:
         lines.extend(["", "Error: " + result["error"]])
     return "\n".join(lines) + "\n"
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Paired canonical CPU benchmark")
+    parser = argparse.ArgumentParser(description="Paired canonical benchmark")
     parser.add_argument("--baseline", type=Path, required=True)
     parser.add_argument("--candidate", type=Path, required=True)
     parser.add_argument("--baseline-build", type=Path, required=True)
     parser.add_argument("--candidate-build", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--tag", action="append", default=[])
+    parser.add_argument(
+        "--cuda",
+        action="store_true",
+        help="compare CUDA builds, with the nonbonded and, where supported, PME work "
+        "on the GPU, and record their GPU stage times in separate runs",
+    )
     args = parser.parse_args()
     args.output = args.output.resolve()
     args.output.mkdir(parents=True, exist_ok=False)
@@ -408,13 +514,16 @@ def main():
         "affinity": sorted(os.sched_getaffinity(0)),
         "ranks": 1,
         "threads": 2,
-        "gpu_driver_runtime": "unavailable: CPU-only corpus v1",
+        "backend": "cuda" if args.cuda else "cpu",
+        "gpu_driver_runtime": "not used",
         "thermal_power_clocks": "Readable sysfs snapshots per sample; not controlled",
         "started_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
     }
     try:
         selected_cases = select_cases(manifest, args.tag)
         command(["lscpu", "--json"], args.output, args.output / "cpu.json")
+        if args.cuda:
+            result["gpu_driver_runtime"] = gpu_device()
         trees = {
             "baseline": (args.baseline.resolve(), args.baseline_build.resolve()),
             "candidate": (args.candidate.resolve(), args.candidate_build.resolve()),
@@ -438,7 +547,9 @@ def main():
             check_corpus(manifest, source)
             folder = args.output / label
             folder.mkdir()
-            result["builds"][label] = build_info(source, build, folder)
+            result["builds"][label] = build_info(
+                source, build, folder, gpu="CUDA" if args.cuda else "disabled"
+            )
             command(
                 [
                     "ctest",
@@ -509,29 +620,7 @@ def main():
                     run = folders[label] / f"sample-{sample}"
                     run.mkdir()
                     executable = trees[label][1] / "bin/gmx"
-                    command_args = [
-                        str(executable),
-                        "mdrun",
-                        "-s",
-                        str(folders[label] / "run.tpr"),
-                        "-deffnm",
-                        "run",
-                        "-ntmpi",
-                        "1",
-                        "-ntomp",
-                        "2",
-                        "-pin",
-                        "on",
-                        "-nb",
-                        "cpu",
-                        "-pme",
-                        "cpu",
-                        "-update",
-                        "cpu",
-                        "-notunepme",
-                        "-resetstep",
-                        str(case["benchmark"]["warmup_steps"]),
-                    ]
+                    command_args = launch(executable, folders[label], case, args.cuda)
                     before = telemetry()
                     start = time.perf_counter()
                     command(command_args, run, run / "console.log")
@@ -541,7 +630,9 @@ def main():
                     pair[label] = {
                         **performance(text),
                         "command": command_args,
-                        "selected": selections(text),
+                        "selected": (
+                            gpu_placement(text) if args.cuda else selections(text)
+                        ),
                         "wallcycle_rows": [
                             line.strip()
                             for line in text.splitlines()
@@ -556,7 +647,26 @@ def main():
                 (args.output / "results.json").write_text(
                     json.dumps(result, indent=2) + "\n"
                 )
+                if args.cuda and (
+                    pair["baseline"]["selected"] != pair["candidate"]["selected"]
+                ):
+                    raise ValueError(f"GPU work differs: {case['name']}")
             record["comparison"] = comparison(record["pairs"])
+            if args.cuda:
+                record["gpu_stages"] = {}
+                for label, folder in folders.items():
+                    run = folder / "gpu-stages"
+                    run.mkdir()
+                    executable = trees[label][1] / "bin/gmx"
+                    command(
+                        launch(executable, folder, case, True),
+                        run,
+                        run / "console.log",
+                        {"GMX_ENABLE_GPU_TIMING": "1"},
+                    )
+                    record["gpu_stages"][label] = gpu_stages(
+                        (run / "run.log").read_text()
+                    )
         result["status"] = "complete"
     except Exception as error:
         result["status"] = "failed"
