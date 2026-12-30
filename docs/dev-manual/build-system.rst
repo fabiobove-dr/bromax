@@ -83,7 +83,7 @@ preset of the current checkout. Timing and statistical tests are not suited to
 this: one run of them says too little about a revision.
 
 Fuzzing file readers
-~~~~~~~~~~~~~~~~~~~~
+^^^^^^^^^^^^^^^^^^^^
 
 The ``fuzz`` preset builds the library with the address and undefined behavior
 sanitizers and with the instrumentation of libFuzzer, which needs Clang. The targets
