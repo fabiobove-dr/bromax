@@ -1,0 +1,46 @@
+name: Performance
+description: Something that is slow, or an idea to make it faster
+title: "perf: "
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Look at the [evidence ledger](https://github.com/fabiobove-dr/bromax/blob/main/docs/dev-manual/bromax-evidence.md)
+        first. It lists what was measured, and the ideas that brought nothing.
+  - type: textarea
+    id: idea
+    attributes:
+      label: What is slow, or what could be faster?
+      description: Say which part is measured and which is a guess.
+    validations:
+      required: true
+  - type: textarea
+    id: workload
+    attributes:
+      label: Workload
+      description: >-
+        Number of atoms, kind of system, and the .mdp settings that matter. A
+        public input is best. Do not attach data that you may not share.
+    validations:
+      required: true
+  - type: textarea
+    id: measurement
+    attributes:
+      label: Measurement
+      description: >-
+        The exact mdrun command, how many runs, their spread, and the time table
+        at the end of the log file. Write "none yet" if there is none.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: version
+    attributes:
+      label: Output of gmx --version, CPU, GPU and driver
+      description: Also the version you compare with, if there is one.
+      render: text
+  - type: textarea
+    id: accuracy
+    attributes:
+      label: Does it change results?
+      description: Bitwise equal, equal within the test tolerances, or only statistically equal.

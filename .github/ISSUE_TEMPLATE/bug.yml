@@ -1,0 +1,50 @@
+name: Error or wrong result
+description: A crash, a failed build or test, or a result that differs from what it should be
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Issues are public. Do not attach unpublished structures or trajectories,
+        credentials, or data that you may not share.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened, and what did you expect?
+      description: For a wrong result, give both values, their units and the tolerance you expect.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How to reproduce it
+      description: >-
+        The exact commands, and the smallest input that shows the problem, as an
+        attachment or a link to public data.
+    validations:
+      required: true
+  - type: textarea
+    id: version
+    attributes:
+      label: Output of gmx --version
+      description: >-
+        It has the commit, compiler, precision, SIMD and GPU support. If the build
+        fails, give the commit, the cmake command and the compiler version.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: hardware
+    attributes:
+      label: Hardware and run layout
+      description: CPU, GPU and driver, ranks and threads. The start of the log file has them.
+  - type: input
+    id: upstream
+    attributes:
+      label: Does it also happen with official GROMACS?
+      description: The version you tried, or "not tried".
+  - type: textarea
+    id: log
+    attributes:
+      label: Error message or part of the log file
+      render: text

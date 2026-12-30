@@ -1,0 +1,20 @@
+name: Feature or other change
+description: Something new, or a change of the build, tests or documentation
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What do you need, and what for?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change
+      description: The smallest version that would help, and how one could check that it is correct.
+  - type: input
+    id: upstream
+    attributes:
+      label: Is it in GROMACS, or planned there?
+      description: A link, or "not checked".
