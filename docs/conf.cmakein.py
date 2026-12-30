@@ -286,7 +286,6 @@ rst_epilog += """
 .. _download: ../download.html
 .. |thisyear| replace:: {thisyear_string}
 """.format(
-    gmx_version_string=gmx_version_string,
     gmxapi_version_string=gmxapi_version_string,
     regressiontest_version=regressiontest_version,
     thisyear_string=thisyear_string,
