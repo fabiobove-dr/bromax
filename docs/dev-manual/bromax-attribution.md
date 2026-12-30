@@ -21,6 +21,11 @@ It is a reading of the license by the project and not legal advice.
 
 - Programs and log files report the version with the suffix `bromax`. There is no
   Bromax version number yet (#94).
+- `gmx --version` and the log files also show the Bromax commit and, as
+  `Branched from`, the GROMACS commit it is based on. A build from the source
+  archive of GitHub or of `git archive` shows the commit with the note
+  `source archive`, because later changes to its files cannot be detected. A
+  plain copy of the files without Git has no commit.
 - `CITATION.cff` describes Bromax, with GROMACS and its papers as references.
   `CITATION-GROMACS.cff` is the unchanged file of GROMACS 2026.3. Bromax has no
   DOI. Do not invent one, and do not use the one of GROMACS for Bromax.

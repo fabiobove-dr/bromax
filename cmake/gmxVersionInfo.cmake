@@ -172,23 +172,13 @@
 #                the HEAD commit from which the code was built.  The abbreviated
 #                hash is the hash of that commit (the full hash is available in
 #                'gmx -version' output).
-#                If the HEAD hash is not identified as coming from branches in
-#                "authoritative" GROMACS repositories, 'gmx -version' will show
-#                the nearest ancestor commit that is identified as such (but see
-#                the '-local' and '-unknown' suffixes below).
+#                'gmx -version' also shows the GROMACS commit that Bromax is
+#                based on, as declared in docs/dev-manual/bromax-upstream.md.
+#                Outside a git repository, sources made by 'git archive' still
+#                show the full hash there, marked as a source archive.
 #   2018.1-dev-YYYYMMDD-1234abc-dirty
 #                As above, but there were local modifications in the source tree
 #                when the code was built.
-#   2018.1-dev-YYYYMMDD-1234abc-unknown
-#                As above, but there were no remotes in the repository that
-#                could be identified as "authoritative" GROMACS repositories.
-#                This happens if the code is not cloned from git.gromacs.org
-#                or gerrit.gromacs.org.
-#   2018.1-dev-YYYYMMDD-1234abc-local
-#                As above, but there were no commits in the recent history of
-#                the branch that could be identified as coming from
-#                "authoritative" GROMACS repositories.  This should be
-#                relatively rare.
 #
 # Other variables set here are not intended for use outside this file.
 # The scripts gmxGenerateVersionInfo.cmake and gmxConfigureVersionInfo.cmake
@@ -369,12 +359,10 @@ set(VERSION_INFO_CMAKEIN_FILE_PARTIAL
     ${PROJECT_BINARY_DIR}/VersionInfo-partial.cmake.cmakein)
 # Leave these to be substituted by the targets below.
 set(GMX_VERSION_STRING_FULL       "\@GMX_VERSION_STRING_FULL\@")
+set(GMX_VERSION_FULL_HASH         "\@GMX_VERSION_FULL_HASH\@")
+set(GMX_VERSION_CENTRAL_BASE_HASH "\@GMX_VERSION_CENTRAL_BASE_HASH\@")
 
 if (GMX_GIT_VERSION_INFO)
-    # Leave these to be substituted by the custom target below.
-    # Specific for building from git.
-    set(GMX_VERSION_FULL_HASH         "\@GMX_VERSION_FULL_HASH\@")
-    set(GMX_VERSION_CENTRAL_BASE_HASH "\@GMX_VERSION_CENTRAL_BASE_HASH\@")
     # If generating the version info, create a target that runs on every build
     # and does the actual git calls, storing the results into a CMake script.
     # This needs to be run at build time to update the version information
@@ -396,8 +384,6 @@ if (GMX_GIT_VERSION_INFO)
         COMMENT "Generating git version information")
     list(APPEND VERSION_INFO_DEPS git-version-info)
 else()
-    # Leave these to be substituted by the custom target below.
-    # Specific for building from source tarball.
     gmx_add_custom_output_target(release-version-info RUN_ALWAYS
         OUTPUT ${VERSION_INFO_CMAKE_FILE}
         COMMAND ${CMAKE_COMMAND}

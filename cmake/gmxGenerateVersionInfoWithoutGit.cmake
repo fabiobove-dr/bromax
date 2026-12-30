@@ -30,6 +30,8 @@
 #
 # To help us fund GROMACS development, we humbly ask that you cite
 # the research papers on the package. Check out https://www.gromacs.org.
+#
+# Modified for Bromax since 2026-12-30, see the Git history for the date of each change.
 
 # Generate GROMACS release build version information, as well as build
 # directory integrity checking.
@@ -80,6 +82,17 @@ set(GMX_VERSION_STRING_FULL          ${PROJECT_VERSION})
 # if the .git folder is present and SOURCE_IS_GIT_REPOSITORY is true.
 # Don't issue warnings in this case.
 set(GMX_VERSION_STRING_FULL "${GMX_VERSION_STRING_FULL}")
+
+# git archive, and so the source downloads of GitHub, write the commit into this
+# file. Whether the files were changed after that is not known.
+set(GMX_VERSION_FULL_HASH "")
+if (EXISTS "${PROJECT_SOURCE_DIR}/admin/.isreposource")
+    file(STRINGS "${PROJECT_SOURCE_DIR}/admin/.isreposource" ARCHIVE_COMMIT REGEX "^[0-9a-f]+$")
+    if (ARCHIVE_COMMIT)
+        set(GMX_VERSION_FULL_HASH "${ARCHIVE_COMMIT} (source archive)")
+    endif()
+endif()
+include(${CMAKE_CURRENT_LIST_DIR}/gmxDeclaredBaseline.cmake)
 
 # Generate the output file.
 configure_file(${VERSION_CMAKEIN} ${VERSION_OUT})

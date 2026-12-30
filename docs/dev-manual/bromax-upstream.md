@@ -7,6 +7,9 @@ upstream GROMACS `main` at
 tree. This is an upstream commit, not a released Bromax version or a statement
 that all 2027 features are validated.
 
+Builds read the first commit on this page and report it as `Branched from`, and
+`admin/change_notices.py` compares with it. Keep the baseline first.
+
 ## Remote roles and cadence
 
 `origin` is `git@github.com:fabiobove-dr/bromax.git` and the only push/PR

@@ -49,6 +49,8 @@ jobs:
         run: python admin/test_dev.py
       - name: Test the evidence file and its summary
         run: python admin/test_evidence.py
+      - name: Test the version information of builds
+        run: python admin/test_version_info.py
       - name: Check canonical corpus integrity and selection
         run: python -m unittest discover -s tests/corpus
       - name: Test change classification and header analysis selection
