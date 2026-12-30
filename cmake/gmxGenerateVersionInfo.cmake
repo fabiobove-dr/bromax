@@ -30,6 +30,8 @@
 #
 # To help us fund GROMACS development, we humbly ask that you cite
 # the research papers on the package. Check out https://www.gromacs.org.
+#
+# Modified for Bromax since 2026-12-30, see the Git history for the date of each change.
 
 # Generate Gromacs development build version information.
 
@@ -52,8 +54,7 @@
 #
 # GMX_VERSION_STRING_FULL       - version string
 # GMX_VERSION_FULL_HASH         - git hash of current local HEAD
-# GMX_VERSION_CENTRAL_BASE_HASH - git hash of the first ancestor commit from the
-#                                 main Gromacs repository
+# GMX_VERSION_CENTRAL_BASE_HASH - GROMACS commit that Bromax is based on
 #
 # Szilard Pall (pszilard@cbr.su.se)
 # Teemu Murtola (teemu.murtola@gmail.com)
@@ -130,89 +131,7 @@ string(REGEX REPLACE "-" "" HEAD_DATE "${HEAD_DATE}")
 # compile the version string suffix
 set(VERSION_STR_SUFFIX "${HEAD_DATE}-${HEAD_HASH_SHORT}${DIRTY_STR}")
 
-# find the names of remotes that are located on the official gromacs
-# git servers
-execute_process(COMMAND ${GIT_EXECUTABLE} config --get-regexp
-                "remote\\..*\\.url" "\\gitlab\\.com[:/]gromacs.gromacs(\\.git)?$"
-    WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}
-    OUTPUT_VARIABLE GMX_REMOTES
-    ERROR_VARIABLE EXEC_ERR
-    OUTPUT_STRIP_TRAILING_WHITESPACE
-)
-
-# if there are remotes from the gromacs git servers, try to find ancestor
-# commits of the current HEAD from this remote;
-# otherwise, label the build "unknown"
-if("${GMX_REMOTES}" STREQUAL "")
-    if (NOT DEFINED VERSION_NO_REMOTE_HASH)
-        set(VERSION_STR_SUFFIX "${VERSION_STR_SUFFIX}-unknown")
-    endif()
-    set(GMX_VERSION_CENTRAL_BASE_HASH "unknown")
-else()
-    # Check whether git knows "git name-rev --annotate-stdin", which
-    # was new in 2.36.0. Using the former name for the parameter with
-    # such git versions issues a deprecation warning, which we must
-    # avoid for use in CI.
-    set(TEMPORARY_EMPTY_FILE_NAME "${PROJECT_BINARY_DIR}/empty.tmp")
-    file(TOUCH "${TEMPORARY_EMPTY_FILE_NAME}")
-    execute_process(COMMAND ${GIT_EXECUTABLE} name-rev --annotate-stdin
-        RESULT_VARIABLE GIT_NAME_REV_KNOWS_ANNOTATE_STDIN
-        INPUT_FILE "${TEMPORARY_EMPTY_FILE_NAME}"
-        OUTPUT_QUIET ERROR_QUIET)
-    file(REMOVE "${TEMPORARY_EMPTY_FILE_NAME}")
-    if (GIT_NAME_REV_KNOWS_ANNOTATE_STDIN EQUAL 0)
-        set(GIT_NAME_REV_ARGUMENT "--annotate-stdin")
-    else()
-        set(GIT_NAME_REV_ARGUMENT "--stdin")
-    endif()
-
-    string(REPLACE "\n" ";" GMX_REMOTES ${GMX_REMOTES})
-    # construct a command pipeline that produces a reverse-time-ordered
-    # list of commits and their annotated names in GMX_REMOTES
-    # the max-count limit is there to put an upper bound on the execution time
-    set(BASEREVCOMMAND "COMMAND ${GIT_EXECUTABLE} rev-list --max-count=1000 HEAD")
-    foreach(REMOTE ${GMX_REMOTES})
-        string(REGEX REPLACE "remote\\.(.*)\\.url.*" "\\1" REMOTE ${REMOTE})
-        set(BASEREVCOMMAND "${BASEREVCOMMAND} COMMAND ${GIT_EXECUTABLE} name-rev ${GIT_NAME_REV_ARGUMENT} --refs=refs/remotes/${REMOTE}/*")
-    endforeach(REMOTE)
-    # this is necessary for CMake to properly split the variable into
-    # parameters for execute_process().
-    string(REPLACE " " ";" BASEREVCOMMAND ${BASEREVCOMMAND})
-    # find the first ancestor in the list provided by rev-list (not
-    # necessarily the last though) which is in GMX_REMOTE, extract the
-    # hash and the number of commits HEAD is ahead with
-    execute_process(${BASEREVCOMMAND}
-        WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}
-        OUTPUT_VARIABLE ANCESTOR_LIST
-    )
-    string(REGEX REPLACE "\n" ";" ANCESTOR_LIST "${ANCESTOR_LIST}")
-
-    set(AHEAD 0)
-    set(GMX_VERSION_CENTRAL_BASE_HASH "")
-    foreach(ANCESTOR ${ANCESTOR_LIST})
-        string(REPLACE "\n" "" HASH_AND_REVNAMES "${ANCESTOR}")
-        string(REPLACE " " ";" HASH_AND_REVNAMES "${HASH_AND_REVNAMES}")
-        list(LENGTH HASH_AND_REVNAMES COUNT)
-        # stop and set the hash if we have a hit, otherwise loop and count
-        # how far ahead is the local repo
-        if(COUNT GREATER 1)
-            list(GET HASH_AND_REVNAMES 0 GMX_VERSION_CENTRAL_BASE_HASH)
-            break()
-        endif()
-        math(EXPR AHEAD ${AHEAD}+1)
-    endforeach(ANCESTOR)
-    # mark the build "local" if didn't find any commits that are from
-    # remotes/${GMX_REMOTE}/*
-    if("${GMX_VERSION_CENTRAL_BASE_HASH}" STREQUAL "")
-        set(GMX_VERSION_CENTRAL_BASE_HASH "unknown")
-        set(VERSION_STR_SUFFIX "${VERSION_STR_SUFFIX}-local")
-    # don't print the remote hash if there are no local commits
-    elseif("${GMX_VERSION_CENTRAL_BASE_HASH}" STREQUAL "${HEAD_HASH}")
-        set(GMX_VERSION_CENTRAL_BASE_HASH "")
-    else()
-        set(GMX_VERSION_CENTRAL_BASE_HASH "${GMX_VERSION_CENTRAL_BASE_HASH} (${AHEAD} newer local commits)")
-    endif()
-endif()
+include(${CMAKE_CURRENT_LIST_DIR}/gmxDeclaredBaseline.cmake)
 
 # Compile final version string.
 set(GMX_VERSION_STRING_FULL "${PROJECT_VERSION}-${VERSION_STR_SUFFIX}")

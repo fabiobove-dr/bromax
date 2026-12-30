@@ -1,3 +1,4 @@
+# Modified for Bromax since 2026-12-30, see the Git history for the date of each change.
 # Generic rules
 *.c     filter=complete_formatting gmx-doxygen
 *.cpp   filter=complete_formatting gmx-doxygen
@@ -46,6 +47,8 @@ src/gromacs/selection/parser.cpp        -filter -gmx-doxygen
 src/gromacs/selection/parser.h          -filter -gmx-doxygen
 src/gromacs/selection/scanner.cpp       -filter -gmx-doxygen
 src/gromacs/selection/scanner_flex.h    -filter
+# git archive writes the commit into this file
+admin/.isreposource                     export-subst
 *.eps                                   binary
 *.jpg                                   binary
 *.svg                                   binary
