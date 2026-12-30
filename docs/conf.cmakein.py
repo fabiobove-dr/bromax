@@ -246,10 +246,8 @@ substitutions.extend(
 rst_epilog = "\n".join(substitutions)
 rst_epilog += """
 .. |Gromacs| replace:: GROMACS
-.. _gmx-manual: manual-{gmx_version_string}.pdf
-.. _gmx-manual-parent-dir: ../manual-{gmx_version_string}.pdf
-.. |gmx-source-package-ftp| replace:: As ftp ftp://ftp.gromacs.org/gromacs/gromacs-{gmx_version_string}.tar.gz
-.. |gmx-source-package-http| replace:: As https https://ftp.gromacs.org/gromacs/gromacs-{gmx_version_string}.tar.gz
+.. _gmx-manual: https://manual.gromacs.org/current/reference-manual/index.html
+.. _gmx-manual-parent-dir: https://manual.gromacs.org/current/reference-manual/index.html
 .. |gmx-regressiontests-package| replace:: https://ftp.gromacs.org/regressiontests/regressiontests-{regressiontest_version}.tar.gz
 .. |gmxapi-version| replace:: {gmxapi_version_string}
 .. _up-to-date installation instructions: https://manual.gromacs.org/documentation/current/install-guide/index.html
@@ -305,8 +303,12 @@ html_theme = "furo"
 # further.  For a list of options available for each theme, see the
 # documentation.
 html_theme_options = {
-    # Hide project title in sidebar, since we are using a logo instead.
-    "sidebar_hide_name": True,
+    # On every page
+    "announcement": (
+        "Bromax is an unofficial fork of GROMACS. Most of this documentation is"
+        " the work of the GROMACS authors. For GROMACS releases read the"
+        ' <a href="https://manual.gromacs.org">official documentation</a>.'
+    ),
     # Add an "edit" button to the rendered web pages.
     "source_repository": "https://github.com/fabiobove-dr/bromax/",
     "source_branch": "main",
@@ -318,14 +320,12 @@ html_theme_path = [""]
 
 # The name for this set of Sphinx documents.  If None, it defaults to
 # "<project> v<release> documentation".
-html_title = "GROMACS " + release + " documentation"
+html_title = "Bromax " + release + " documentation"
 
 # A shorter title for the navigation bar.  Default is the same as html_title.
-html_short_title = "GROMACS " + version
+html_short_title = "Bromax " + version
 
-# The name of an image file (relative to this directory) to place at the top
-# of the sidebar.
-html_logo = "reference-manual/plots/GMX_logos/gmx_logo_blue.svg"
+# No logo: the one of GROMACS must not present Bromax.
 
 # The name of an image file (within the static path) to use as favicon of the
 # docs.  This file should be a Windows icon file (.ico) being 16x16 or 32x32
