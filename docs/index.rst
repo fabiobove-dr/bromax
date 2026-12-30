@@ -1,8 +1,8 @@
 .. Modified for Bromax since 2026-12-30, see the Git history for the date of each change.
 
-===============================
-Welcome to Bromax documentation
-===============================
+====================
+Bromax documentation
+====================
 
 Bromax is an independently maintained fork of |Gromacs|. It is not an official
 |Gromacs| release and is not endorsed by the |Gromacs| authors, who wrote most of

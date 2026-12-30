@@ -303,11 +303,10 @@ html_theme = "furo"
 # further.  For a list of options available for each theme, see the
 # documentation.
 html_theme_options = {
-    # On every page
+    # On every page; longer text does not fit on a phone
     "announcement": (
-        "Bromax is an unofficial fork of GROMACS. Most of this documentation is"
-        " the work of the GROMACS authors. For GROMACS releases read the"
-        ' <a href="https://manual.gromacs.org">official documentation</a>.'
+        "Unofficial fork of GROMACS."
+        ' <a href="https://manual.gromacs.org">Official documentation</a>'
     ),
     # Add an "edit" button to the rendered web pages.
     "source_repository": "https://github.com/fabiobove-dr/bromax/",
