@@ -175,12 +175,15 @@ jobs:
       - name: Install documentation dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install --no-install-recommends ninja-build libfftw3-dev graphviz imagemagick
+          sudo apt-get install --no-install-recommends ninja-build libfftw3-dev graphviz imagemagick ghostscript
           python -m pip install -r docs/requirements.txt
       - name: Configure documentation
         run: cmake -S . -B build -G Ninja -DGMX_GPU=OFF -DGMX_SIMD=None -DGMX_BUILD_MANUAL=OFF -DREGRESSIONTEST_DOWNLOAD=OFF 2>&1 | tee configure.log
       - name: Build documentation
-        run: cmake --build build --target webpage-sphinx --parallel 2 2>&1 | tee documentation.log
+        run: |
+          cmake --build build --target webpage-sphinx --parallel 2 2>&1 | tee documentation.log
+          # Left out without an error when images cannot be converted
+          test -e build/docs/html/reference-manual/algorithms/algorithms.html
       - name: Upload documentation and logs
         if: always()
         uses: actions/upload-artifact@v4

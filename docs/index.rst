@@ -1,17 +1,19 @@
-=======================================
-Welcome to the |Gromacs| documentation!
-=======================================
+.. Modified for Bromax since 2026-12-30, see the Git history for the date of each change.
 
-..  todo::
+====================
+Bromax documentation
+====================
 
-    Consolidate at least some of the material in the
-    Documentation links below into the new user guide, along with all
-    of http://www.gromacs.org/Documentation/Cut-off_schemes,
-    http://www.gromacs.org/Documentation/Acceleration_and_parallelization
-    and http://www.gromacs.org/Documentation/Performance_checklist)
+Bromax is an independently maintained fork of |Gromacs|. It is not an official
+|Gromacs| release and is not endorsed by the |Gromacs| authors, who wrote most of
+the code and of this documentation. Where these pages say |Gromacs|, they
+describe what Bromax inherited from it.
 
-The complete documentation is also available as a `printable PDF here`_. The documentation
-for other versions of |Gromacs| can be found at http://manual.gromacs.org/documentation
+* `Source code and state of the project <https://github.com/fabiobove-dr/bromax>`_
+* `Measured results <https://github.com/fabiobove-dr/bromax/blob/main/docs/dev-manual/bromax-evidence.md>`_
+* :ref:`Performance and accuracy contract <bromax-performance-accuracy>`
+* `Report a problem with Bromax <https://github.com/fabiobove-dr/bromax/issues>`_
+* `Official documentation of GROMACS releases <https://manual.gromacs.org>`_
 
 .. toctree::
    :maxdepth: 1
@@ -36,7 +38,5 @@ Indices and tables
 
 * :ref:`genindex`
 
-
-.. _printable PDF here: `gmx-manual`_
 
 
