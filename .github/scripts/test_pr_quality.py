@@ -52,7 +52,7 @@ spec.loader.exec_module(quality)
 class QualityGateTests(unittest.TestCase):
     def test_documentation_skips_build_but_deleted_source_does_not(self):
         self.assertFalse(
-            quality.needs_build(["docs/CMakeLists.txt", "README", "notes.md"])
+            quality.needs_build(["docs/CMakeLists.txt", "AUTHORS", "notes.md"])
         )
         self.assertTrue(quality.needs_build(["src/removed.cpp", "docs/guide.rst"]))
         self.assertTrue(quality.needs_build([".github/workflows/linux.yml"]))

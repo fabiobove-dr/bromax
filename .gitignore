@@ -27,6 +27,8 @@ build
 _build
 CMakeLists.txt.user
 /VersionInfo*.cmake
+# Written by .github/scripts/pr-quality.py
+/changed-files.json
 Testing
 /.vs
 /CMakeSettings.json
