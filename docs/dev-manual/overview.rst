@@ -1,9 +1,11 @@
+.. Modified for Bromax since 2026-12-30, see the Git history for the date of each change.
+
 Codebase overview
 =================
 
 The root directory of the |Gromacs| repository only contains :file:`CMakeLists.txt`
 (the root file for the CMake build system), a few files supporting the build
-system, and a few standard informative files (:file:`README` etc.).  The
+system, and a few standard informative files (:file:`README.md` etc.).  The
 :file:`INSTALL` is generated for source packages from
 :file:`docs/install-guide/index.rst`.
 

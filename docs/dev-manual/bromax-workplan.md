@@ -83,10 +83,12 @@ Reopen it only with a workload or machine that shows a need.
 
 ### Lane D: community and distribution
 
-#93 (attribution, citation, license) comes first, then #92 (README), #94
-(version identity and preview releases), #95 (documentation site) and #96
-(contribution guidance). None is started. Do not distribute a stable release
-that is not qualified, and do not invent a DOI, a version or a release claim.
+#93 (attribution, citation, license) is done except for what a first release
+needs, see [attribution](bromax-attribution.md). #92 is the
+[README](../../README.md). Open: #94 (version identity and preview releases),
+#95 (documentation site) and #96 (contribution guidance). Do not distribute a
+stable release that is not qualified, and do not invent a DOI, a version or a
+release claim.
 
 ## Change and merge discipline
 
