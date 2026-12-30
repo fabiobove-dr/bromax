@@ -85,10 +85,11 @@ Reopen it only with a workload or machine that shows a need.
 
 #93 (attribution, citation, license) is done except for what a first release
 needs, see [attribution](bromax-attribution.md). #92 is the
-[README](../../README.md). Open: #94 (version identity and preview releases),
-#95 (documentation site) and #96 (contribution guidance). Do not distribute a
-stable release that is not qualified, and do not invent a DOI, a version or a
-release claim.
+[README](../../README.md). #96 is [CONTRIBUTING.md](../../CONTRIBUTING.md) and the
+issue forms; a private way to report security problems needs a decision of the
+maintainer. Open: #94 (version identity and preview releases) and #95
+(documentation site). Do not distribute a stable release that is not qualified,
+and do not invent a DOI, a version or a release claim.
 
 ## Change and merge discipline
 

@@ -130,7 +130,8 @@ Report errors and ideas in the
 [pull requests](https://github.com/fabiobove-dr/bromax/pulls) to `main` of this
 repository, one topic each. Changes to simulations need tests and numerical
 validation, and claims about speed need repeated measurements before and after.
-[AGENTS.md](AGENTS.md) has the full rules, for people and for coding agents.
+[CONTRIBUTING.md](CONTRIBUTING.md) explains how, and [AGENTS.md](AGENTS.md) has
+the full rules, for people and for coding agents.
 
 Bromax takes changes from GROMACS and does not send branches or pull requests
 there.
