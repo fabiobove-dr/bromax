@@ -8,7 +8,11 @@ python3 -m unittest discover -s admin/reproducibility
 python3 admin/reproducibility/cpu.py --build build --output reproducibility
 ```
 
-To repeat one failing configuration, select it by the name of its output folder:
+Download the failed job's artifact (for example, `linux-gcc-Release-mpi`).
+Read `reproducibility/summary.md` and find the failing configuration's folder.
+For a mismatch, open its `divergence-<run>.txt` to locate the first visible
+difference. Rebuild the same revision with the job's settings, then use the
+folder name as an anchored pattern and write to a fresh directory:
 
 ```sh
 python3 admin/reproducibility/cpu.py --build build --output again \
@@ -16,14 +20,28 @@ python3 admin/reproducibility/cpu.py --build build --output again \
 ```
 
 `--only` takes a regular expression. A run with a selection reports the status
-`partial` and says in its summary that it is not a pass of the check.
+`partial` even on success because the selection can skip other layouts.
 
 The runner reuses the canonical, checksummed corpus and benchmark helpers for
 build provenance and subprocess handling. It rejects dirty tracked sources,
 stale executables, GPU builds, builds without MPI, and existing output directories.
-The CI calls it after ordinary CTest in the Release jobs with thread-MPI (GCC
-and Clang, mixed precision; GCC, double precision; GCC, AVX2_256) and in the GCC
-job with an external MPI library.
+
+## Linux Release coverage
+
+After CTest, the Linux workflow runs the following CPU jobs. Each row
+represents one build, so options from different rows are not combined.
+
+| Compiler | Mode | MPI | Precision | SIMD |
+| --- | --- | --- | --- | --- |
+| GCC | `thread-mpi` | thread-MPI | mixed | None |
+| Clang | `thread-mpi` | thread-MPI | mixed | None |
+| GCC | `double` | thread-MPI | double | None |
+| GCC | `simd` | thread-MPI | mixed | AVX2_256 |
+| GCC | `mpi` | external MPI | mixed | None |
+
+The runner accepts a double-precision external MPI build, but these jobs
+do not test that combination or multi-node execution.
+
 Linux and quality workflow steps explicitly use Bash with pipeline failure
 propagation, so a failing compiler/test cannot be hidden by `tee` logs. Clang
 OpenMP development headers are explicitly installed.
@@ -78,8 +96,8 @@ difference is reported as not visible. Existing outputs are never silently
 overwritten. A restart appends only after mdrun
 validates the checkpoint and existing output files.
 
-GPU, external MPI, double precision, more than four ranks, more than one
+GPU execution, more than four ranks, more than one
 separate PME rank, dynamic load balancing, changing compiler/hardware,
 signal-driven stopping and other integrators/features are outside this check.
 See the user performance guide for the adaptive-choice audit and equivalence
-tiers. This representative coverage does not close all of issue #30.
+tiers. Issue #30 is closed. The table above describes the current coverage.

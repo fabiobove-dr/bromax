@@ -126,12 +126,13 @@ Distinguish three claims:
 Each claim requires its own evidence. Timing-based tuning must respect
 ``-reprod``; checkpoint/restart behavior also needs tests when changing state,
 algorithm selection or ownership. Consult :doc:`mdrun-features` and
-:doc:`managing-simulations` for inherited execution/restart behavior. Issue
-`#30 <https://github.com/fabiobove-dr/bromax/issues/30>`_ tracks remaining coverage.
+:doc:`managing-simulations` for inherited execution/restart behavior. The closed
+`issue #30 <https://github.com/fabiobove-dr/bromax/issues/30>`_ records the
+original coverage request.
 
-CPU repeat/restart checks run in the Release GitHub jobs with thread-MPI (GCC
-and Clang in mixed precision, GCC in double precision, GCC with AVX2_256) and in
-the GCC job with an external MPI library. Each canonical NVE water, NVT water
+See the `Linux Release coverage table <https://github.com/fabiobove-dr/bromax/blob/main/admin/reproducibility/README.md#linux-release-coverage>`_
+for the CPU builds tested in CI. External MPI and double precision run in
+separate jobs. The 11 layouts cover one host. Each canonical NVE water, NVT water
 and NPT argon case runs on one rank with one or two OpenMP threads and on two
 ranks with domain decomposition; the
 two PME water cases also run on three particle-particle ranks with one separate
